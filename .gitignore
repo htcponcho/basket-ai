@@ -1,0 +1,18 @@
+# Lično: nikad na GitHub
+snimci/
+specifikacija/
+*.mp4
+*.mov
+*.webm
+*.mkv
+rezervna-kopija*.json
+
+# Pravi se samo
+node_modules/
+dist/
+public/mediapipe/
+*.log
+.claude/settings.local.json
+
+# Lične beleške, ostaju samo na ovom računaru
+PLAN.md

@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "gotova", "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe", "runtimeArgs": ["node_modules/vite/bin/vite.js", "preview"], "port": 4173 },
+    { "name": "razvoj", "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe", "runtimeArgs": ["node_modules/vite/bin/vite.js"], "port": 5173 }
+  ]
+}

@@ -1,0 +1,84 @@
+:root {
+  --podloga: #faf7f2;
+  --kartica: #ffffff;
+  --tekst: #221a14;
+  --tisi: #6b5d52;
+  --linija: #e6ddd2;
+  --glavna: #b94f12;
+  --na-glavnoj: #ffffff;
+  --dobro: #1b6b45;
+  --lose: #a8231c;
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
+  color: var(--tekst);
+  background: var(--podloga);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --podloga: #17120e;
+    --kartica: #221b15;
+    --tekst: #f3ebe3;
+    --tisi: #b5a598;
+    --linija: #3a2f26;
+    --glavna: #f08a48;
+    --na-glavnoj: #221208;
+    --dobro: #6fd3a2;
+    --lose: #ff9a90;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  display: grid;
+  gap: 1rem;
+}
+h1 { margin: 0; font-size: 1.75rem; }
+h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+p { margin: 0; }
+header p { color: var(--tisi); }
+section {
+  background: var(--kartica);
+  border: 1px solid var(--linija);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+.zastita { color: var(--tisi); }
+.zastita.dobro { color: var(--dobro); }
+.zastita.lose, .greska { color: var(--lose); }
+dl { margin: 0; }
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--linija);
+}
+dl div:last-child { border-bottom: 0; }
+dt { color: var(--tisi); }
+dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+button, .dugme {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--glavna);
+  color: var(--na-glavnoj);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+section button { margin-top: 1rem; }
+button:disabled, .iskljuceno { opacity: 0.45; cursor: default; }
+.sporedno { background: transparent; color: var(--glavna); border: 1px solid currentColor; }
+.dugme input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.dugme:focus-within, button:focus-visible { outline: 3px solid var(--tekst); outline-offset: 2px; }
+.radi { display: grid; gap: 0.4rem; }
+progress { width: 100%; accent-color: var(--glavna); }
+canvas { width: 100%; height: auto; border-radius: 0.75rem; }
