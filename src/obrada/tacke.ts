@@ -8,10 +8,13 @@ export const PO_SLICI = BROJ_TACAKA * POLJA;
 export const GORNJI_DEO = 25 * POLJA;
 
 export type Strana = 'desna' | 'leva';
+export const STRANE: Strana[] = ['desna', 'leva'];
 
 export const NOS = 0;
-/** Leva strana tela. Desna tačka je uvek za jedan veća. */
-const LEVA = { uho: 7, rame: 11, lakat: 13, saka: 15, prsti: 19, kuk: 23, koleno: 25, clanak: 27, stopalo: 31 };
+/** Spoljni ugao oka. */
+export const OKO: Record<Strana, number> = { leva: 3, desna: 6 };
+/** Leva strana tela. Desna tačka je uvek za jedan veća. Na šaci su to koreni kažiprsta i malog prsta. */
+const LEVA = { uho: 7, rame: 11, lakat: 13, saka: 15, mali: 17, prsti: 19, kuk: 23, koleno: 25, clanak: 27, stopalo: 31 };
 export type Deo = keyof typeof LEVA;
 
 export function tacka(deo: Deo, strana: Strana): number {
@@ -41,6 +44,10 @@ export interface T {
 export function uzmi(tacke: Float32Array, slika: number, redniBroj: number): T {
   const o = slika * PO_SLICI + redniBroj * POLJA;
   return { x: tacke[o]!, y: tacke[o + 1]!, v: tacke[o + 2]! };
+}
+
+export function medijana(v: number[]): number {
+  return v.length ? [...v].sort((a, b) => a - b)[v.length >> 1]! : NaN;
 }
 
 export const imaTelo = (tacke: Float32Array, slika: number): boolean => !Number.isNaN(tacke[slika * PO_SLICI]);

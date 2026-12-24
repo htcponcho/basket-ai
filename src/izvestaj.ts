@@ -51,7 +51,8 @@ export function redoviObrade(m: MerenjeObrade): Red[] {
   return [
     ['Obrađuje', m.procesor === 'GPU' ? 'grafički čip (GPU)' : 'procesor (CPU), sporije'],
     ['Priprema', trajanje(m.pripremaMs / 1000)],
-    ['Obrada jedne slike', `${broj(m.poSliciMs, 1)} ms`],
+    ['Traženje šuteva', `${m.pregledano} slika za ${trajanje(m.pregledMs / 1000)}`],
+    ['Merenje šuteva', `${m.slika} slika, ${broj(m.poSliciMs, 1)} ms po slici`],
     ['Cela obrada', trajanje(m.ukupnoMs / 1000)],
     ['Telo pronađeno', `${m.saTelom} od ${m.slika} slika`],
     ['Ponovo provereno', `${m.provereno} slika, nejasnih ostalo ${m.nejasnih}`],

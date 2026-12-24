@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PO_SLICI, type Pokret, POLJA } from './tacke.ts';
-import { ublazi } from './ublazavanje.ts';
+import { ublazi, ublaziDeo } from './ublazavanje.ts';
 
 const SAKA = 16;
 
@@ -59,5 +59,28 @@ describe('ublaži', () => {
     const obican = ublazi(pokret(120, 0.5, s));
     const usporen = ublazi(pokret(120, 0.5, s, 4));
     for (let i = 0; i < 60; i++) expect(x(usporen, i)).toBeCloseTo(x(obican, i), 2);
+  });
+});
+
+describe('ublaži deo', () => {
+  it('menja samo zadati deo snimka', () => {
+    const p = pokret(120, 1, (t, i) => [100 * t + (i % 2 ? 4 : -4), 500]);
+    const pre = Float32Array.from(p.tacke);
+    ublaziDeo(p, 40, 80, 1);
+    expect([...p.tacke.subarray(0, 40 * PO_SLICI)]).toEqual([...pre.subarray(0, 40 * PO_SLICI)]);
+    expect([...p.tacke.subarray(81 * PO_SLICI)]).toEqual([...pre.subarray(81 * PO_SLICI)]);
+    expect(x(p.tacke, 60)).toBeCloseTo(50, 0);
+  });
+
+  it('kad je obrađena svaka druga ili svaka osma slika, popuni one između i izbaci skok', () => {
+    for (const [fps, korak] of [[240, 2], [960, 8]] as const) {
+      const p = pokret(fps, 0.5, (t) => [100 + 900 * t + 4000 * t * t, 500]);
+      const tacno = Float32Array.from(p.tacke);
+      const doo = p.vremena.length - 1;
+      for (let i = 0; i <= doo; i++) if (i % korak) p.tacke.fill(NaN, i * PO_SLICI, (i + 1) * PO_SLICI);
+      p.tacke[20 * korak * PO_SLICI + SAKA * POLJA] = 5000;
+      ublaziDeo(p, 0, doo, korak);
+      for (let i = 0; i <= doo - korak; i++) expect(Math.abs(x(p.tacke, i) - x(tacno, i))).toBeLessThan(1);
+    }
   });
 });

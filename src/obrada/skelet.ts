@@ -1,4 +1,4 @@
-import { type Deo, druga, NOS, type Pokret, type Strana, type T, tacka, uzmi } from './tacke.ts';
+import { type Deo, druga, OKO, type Pokret, type Strana, type T, tacka, uzmi } from './tacke.ts';
 import { NAJMANJA_VIDLJIVOST } from './uglovi.ts';
 
 const RUKA: [Deo, Deo][] = [['rame', 'lakat'], ['lakat', 'saka'], ['saka', 'prsti']];
@@ -35,7 +35,7 @@ export function nacrtajSkelet(c: CanvasRenderingContext2D, p: Pokret, slika: num
   for (const s of [pomocna, glavna]) {
     for (const [a, b] of OSTALO) linija(t(a, s), t(b, s), TELO, osnovna);
     for (const [a, b] of RUKA) linija(t(a, s), t(b, s), s === glavna ? GLAVNA_RUKA : TELO, osnovna * (s === glavna ? 1.6 : 1));
-    linija(t('uho', s), uzmi(p.tacke, slika, NOS), TELO, osnovna);
+    linija(t('uho', s), uzmi(p.tacke, slika, OKO[s]), TELO, osnovna);
   }
   c.restore();
 }

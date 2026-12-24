@@ -3,7 +3,7 @@
  * Sve se računa u ravni slike, zato mesto kamere mora da bude kao u uputstvu za snimanje.
  */
 import { broj } from '../izvestaj.ts';
-import { type Deo, druga, imaTelo, NOS, type Pokret, type Strana, type T, tacka, uzmi } from './tacke.ts';
+import { type Deo, druga, imaTelo, medijana, NOS, OKO, type Pokret, type Strana, STRANE, type T, tacka, uzmi } from './tacke.ts';
 
 export type Pogled = 'strana' | 'spreda';
 
@@ -15,6 +15,9 @@ export const NAJMANJA_VIDLJIVOST = 0.5;
  * skelet pogrešan, najčešće zato što je model loptu ispred lica zamenio za glavu. Vidljivost to ne otkriva.
  */
 const NAJVECA_PROMENA_TRUPA = 0.15;
+
+/** Kad se gleda pravo ispred sebe, oko je iznad uha: linija od uha do oka ide ovoliko stepeni naviše. */
+const OKO_IZNAD_UHA = 15;
 
 const STEPEN = 180 / Math.PI;
 
@@ -32,10 +35,6 @@ export function odVertikale(dole: T, gore: T): number {
 const sredina = (a: T, b: T): T => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, v: Math.min(a.v, b.v) });
 const duzina = (a: T, b: T) => Math.hypot(a.x - b.x, a.y - b.y);
 
-function medijana(v: number[]): number {
-  return v.length ? [...v].sort((a, b) => a - b)[v.length >> 1]! : NaN;
-}
-
 const duzinaTrupa = (tacke: Float32Array, i: number) =>
   duzina(
     sredina(uzmi(tacke, i, tacka('rame', 'leva')), uzmi(tacke, i, tacka('rame', 'desna'))),
@@ -44,8 +43,9 @@ const duzinaTrupa = (tacke: Float32Array, i: number) =>
 
 /** Ono što važi za ceo snimak i služi kao mera za pojedinačne slike. */
 export interface Osobine {
-  /** Uobičajena dužina trupa i razmak ramena, u pikselima. */
+  /** Uobičajena dužina trupa, u pikselima. */
   trup: number;
+  /** Uobičajen razmak ramena dok su ruke spuštene, jer se sa podignutim rukama smanji za oko petinu. */
   ramena: number;
   /** Spreda se ramena vide široko, sa strane se preklapaju. */
   pogled: Pogled;
@@ -56,16 +56,18 @@ export interface Osobine {
 export function osobine(tacke: Float32Array, brojSlika: number): Osobine | null {
   const trup: number[] = [];
   const ramena: number[] = [];
+  const spustene: number[] = [];
   const smer: number[] = [];
   for (let i = 0; i < brojSlika; i++) {
     if (!imaTelo(tacke, i)) continue;
     const t = (d: Deo, s: Strana) => uzmi(tacke, i, tacka(d, s));
     trup.push(duzinaTrupa(tacke, i));
     ramena.push(Math.abs(t('rame', 'leva').x - t('rame', 'desna').x));
+    if (STRANE.every((s) => t('saka', s).y > t('rame', s).y)) spustene.push(ramena.at(-1)!);
     smer.push(uzmi(tacke, i, NOS).x - (t('uho', 'leva').x + t('uho', 'desna').x) / 2);
   }
   if (!trup.length) return null;
-  const o = { trup: medijana(trup), ramena: medijana(ramena) };
+  const o = { trup: medijana(trup), ramena: medijana(spustene.length ? spustene : ramena) };
   return {
     ...o,
     // Na probnim snimcima je odnos sa strane oko 0,07, a spreda oko 0,55.
@@ -85,7 +87,8 @@ export function skeletMoguc(tacke: Float32Array, slika: number, o: Osobine): boo
 interface Slika {
   glavna: (d: Deo) => T;
   pomocna: (d: Deo) => T;
-  nos: T;
+  /** Oko sa strane glavne ruke. */
+  oko: T;
   o: Osobine;
   /** 1 ako je glavna ruka na desnoj strani slike. Spreda je desna ruka na levoj strani slike. */
   stranaGlavne: 1 | -1;
@@ -107,6 +110,7 @@ const saSmerom = (plus: string, minus: string) => (v: number) =>
   Math.abs(v) < 1 ? 'pravo' : `${stepeni(v)} ${v > 0 ? plus : minus}`;
 
 const NAGIB_U_STRANU = saSmerom('ka glavnoj ruci', 'ka pomoćnoj ruci');
+const OD_LOPTE = saSmerom('od lopte', 'ka lopti');
 
 const SA_STRANE: Mera[] = [
   {
@@ -152,10 +156,10 @@ const SA_STRANE: Mera[] = [
   {
     id: 'glava',
     naziv: 'Glava',
-    objasnjenje: 'Linija od uha do nosa. Kad se gleda pravo, nos je malo niže od uha. Važno je koliko se menja tokom šuta.',
-    racunaj: ({ glavna: g, nos, o }) => {
+    objasnjenje: 'Nagib glave. „Pravo“ je kad se gleda pravo ispred sebe. Računa se po liniji od uha do oka.',
+    racunaj: ({ glavna: g, oko, o }) => {
       const uho = g('uho');
-      return { v: Math.atan2(uho.y - nos.y, (nos.x - uho.x) * o.smer) * STEPEN, koristi: [uho, nos] };
+      return { v: Math.atan2(uho.y - oko.y, (oko.x - uho.x) * o.smer) * STEPEN - OKO_IZNAD_UHA, koristi: [uho, oko] };
     },
     ispis: saSmerom('nagore', 'nadole'),
   },
@@ -171,6 +175,16 @@ const SPREDA: Mera[] = [
       koristi: [g('lakat'), g('saka')],
     }),
     ispis: podlaktica(saSmerom('od glave', 'ka glavi')),
+  },
+  {
+    id: 'pomocna-saka',
+    naziv: 'Pomoćna šaka',
+    objasnjenje: 'Kuda su okrenuti prsti pomoćne ruke. „Pravo“ je pravo naviše.',
+    racunaj: ({ pomocna: p, stranaGlavne }) => {
+      const prsti = sredina(p('prsti'), p('mali'));
+      return { v: -odVertikale(p('saka'), prsti) * stranaGlavne, koristi: [p('saka'), prsti] };
+    },
+    ispis: (v) => (Math.abs(v) > 90 ? 'prsti su nadole' : OD_LOPTE(v)),
   },
   {
     id: 'kolena',
@@ -228,7 +242,7 @@ export function izmeri(mera: Mera, p: Pick<Pokret, 'tacke'>, slika: number, ruka
   const { v, koristi } = mera.racunaj({
     glavna: (d) => uzmi(p.tacke, slika, tacka(d, ruka)),
     pomocna: (d) => uzmi(p.tacke, slika, tacka(d, druga(ruka))),
-    nos: uzmi(p.tacke, slika, NOS),
+    oko: uzmi(p.tacke, slika, OKO[ruka]),
     o,
     stranaGlavne: ruka === 'desna' ? -1 : 1,
   });

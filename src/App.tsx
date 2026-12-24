@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { preostalo, type Red, redoviObrade, redoviOpisa, tekstIzvestaja, ukratko } from './izvestaj.ts';
-import type { Korak, MerenjeObrade, Odgovor, OpisSnimka } from './obrada/poruke.ts';
-import type { Pokret } from './obrada/tacke.ts';
-import { Pregled } from './Pregled.tsx';
+import type { Korak, MerenjeObrade, Nalaz, Odgovor, OpisSnimka } from './obrada/poruke.ts';
+import { Pregled, type PregledRef } from './Pregled.tsx';
 import { useRadnik } from './useRadnik.ts';
 
 type Rad = { korak: 'citanje' | 'priprema' } | { korak: Korak; deo: number; ostalo: number | null };
@@ -10,8 +9,9 @@ type Rad = { korak: 'citanje' | 'priprema' } | { korak: Korak; deo: number; osta
 const OPIS_RADA: Record<Rad['korak'], string> = {
   citanje: 'Čitam snimak',
   priprema: 'Pripremam prepoznavanje tela',
-  skelet: 'Tražim telo na svakoj slici',
-  provera: 'Proveravam nejasne slike',
+  pregled: 'Korak 1 od 2: tražim šuteve',
+  skelet: 'Korak 2 od 2: merim',
+  provera: 'Još jednom proveravam nejasne slike',
 };
 
 /** Da li pregledač ume da pusti snimak, jer se tako prikazuje ispod skeleta. */
@@ -53,11 +53,13 @@ export function App() {
   const [opis, setOpis] = useState<OpisSnimka | null>(null);
   const [obicanRadi, setObicanRadi] = useState<boolean | null>(null);
   const [rad, setRad] = useState<Rad | null>(null);
-  const [rezultat, setRezultat] = useState<{ pokret: Pokret; merenje: MerenjeObrade } | null>(null);
+  const [rezultat, setRezultat] = useState<{ nalaz: Nalaz; merenje: MerenjeObrade } | null>(null);
+  const [nemaSuteva, setNemaSuteva] = useState(false);
   const [greska, setGreska] = useState<string | null>(null);
   const [kopirano, setKopirano] = useState<string | null>(null);
   const izabran = useRef<File | null>(null);
   const pocetak = useRef(0);
+  const pregled = useRef<PregledRef>(null);
 
   const { zastita, blokirano, posalji, prekini } = useRadnik((o: Odgovor) => {
     switch (o.vrsta) {
@@ -70,8 +72,11 @@ export function App() {
         const deo = o.uradjeno / o.ukupno;
         return setRad({ korak: o.korak, deo, ostalo: proslo > 3 ? (proslo / deo) * (1 - deo) : null });
       }
-      case 'pokret':
-        setRezultat({ pokret: o.pokret, merenje: o.merenje });
+      case 'nalaz':
+        setRezultat({ nalaz: o.nalaz, merenje: o.merenje });
+        return setRad(null);
+      case 'nemaSuteva':
+        setNemaSuteva(true);
         return setRad(null);
       case 'greska':
         setGreska(o.poruka);
@@ -111,6 +116,7 @@ export function App() {
     setOpis(null);
     setObicanRadi(null);
     setRezultat(null);
+    setNemaSuteva(false);
     setGreska(null);
     setKopirano(null);
     setRad({ korak: 'citanje' });
@@ -121,8 +127,9 @@ export function App() {
   function obradi() {
     if (!snimak || !opis) return;
     setGreska(null);
+    setNemaSuteva(false);
     setRad({ korak: 'priprema' });
-    posalji({ vrsta: 'obrada', snimak, opis });
+    posalji({ vrsta: 'obrada', snimak, opis, ceo: nemaSuteva });
   }
 
   const podaci: [string, Red[]][] = [];
@@ -130,8 +137,10 @@ export function App() {
   if (rezultat) podaci.push(['Obrada', redoviObrade(rezultat.merenje)]);
 
   async function kopiraj() {
+    const sutevi = pregled.current?.redovi() ?? [];
     const tekst = tekstIzvestaja([
       ...podaci,
+      ...(sutevi.length ? [['Šutevi', sutevi] satisfies [string, Red[]]] : []),
       ['Zaštita', [
         ['Blokada radi', zastita ? 'da' : 'ne'],
         ['Zaustavljeno', blokirano.join(', ') || 'ništa'],
@@ -176,11 +185,17 @@ export function App() {
       {opis && !rezultat && !rad && (
         <section>
           <p>{ukratko(opis)}</p>
+          {nemaSuteva && (
+            <p>
+              Na ovom snimku nema šuta koji mogu da prepoznam. Ceo snimak može da se obradi i bez toga, ali to traje duže i
+              prikazuje samo skelet i uglove na svakoj slici.
+            </p>
+          )}
           {obicanRadi === false && (
             <p className="greska">Ovaj pregledač ne ume da pusti snimak, pa se posle obrade ne bi video. Probaj u Chrome-u.</p>
           )}
           {opis.mozeTacno ? (
-            <button type="button" onClick={obradi} disabled={!zastita}>Obradi snimak</button>
+            <button type="button" onClick={obradi} disabled={!zastita}>{nemaSuteva ? 'Obradi ceo snimak' : 'Obradi snimak'}</button>
           ) : (
             <p className="greska">Ovaj format ne može da se čita sliku po sliku. Snimi u formatu 1080p.</p>
           )}
@@ -205,7 +220,9 @@ export function App() {
         </section>
       )}
 
-      {rezultat && snimak && <Pregled key={snimak.name + snimak.lastModified} snimak={snimak} pokret={rezultat.pokret} />}
+      {rezultat && snimak && (
+        <Pregled key={snimak.name + snimak.lastModified} ref={pregled} snimak={snimak} nalaz={rezultat.nalaz} />
+      )}
 
       {podaci.length > 0 && !rad && (
         <details>

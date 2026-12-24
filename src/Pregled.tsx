@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { broj } from './izvestaj.ts';
+import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { broj, type Red } from './izvestaj.ts';
+import type { Nalaz } from './obrada/poruke.ts';
+import { izmeriSut, MERE_SUTA } from './obrada/sazetak.ts';
 import { nacrtajSkelet } from './obrada/skelet.ts';
-import { najblizaSlika, type Pokret, type Strana } from './obrada/tacke.ts';
-import { izmeri, MERE, osobine, type Pogled } from './obrada/uglovi.ts';
+import { nadjiTrenutke, pogodiRuku, sekunda } from './obrada/sutevi.ts';
+import { najblizaSlika, type Strana } from './obrada/tacke.ts';
+import { izmeri, MERE, type Pogled } from './obrada/uglovi.ts';
+import { Sazetak } from './Sazetak.tsx';
 
 const BRZINE: [number, string][] = [[1, '1×'], [1 / 2, '1/2'], [1 / 4, '1/4'], [1 / 8, '1/8']];
 const KLJUC_RUKE = 'glavna-ruka';
@@ -29,22 +33,83 @@ function Izbor<V extends string | number>({ naziv, vrednost, ponuda, promeni }: 
   );
 }
 
-/** Snimak sa skeletom, sliku po sliku, i uglovi za sliku koja se vidi. */
-export function Pregled({ snimak, pokret }: { snimak: File; pokret: Pokret }) {
-  const { vremena, usporenje, tacke } = pokret;
-  const n = vremena.length;
-  const o = useMemo(() => osobine(tacke, n), [tacke, n]);
+/** Ručno upisana ruka važi i za sledeće snimke. Bez nje se ruka prepoznaje iz snimka. */
+function upisanaRuka(): Strana | null {
+  const r = localStorage.getItem(KLJUC_RUKE);
+  return r === 'leva' || r === 'desna' ? r : null;
+}
 
+/** Vreme u odnosu na izbačaj, rečima. */
+function odIzbacaja(s: number): string {
+  if (Math.abs(s) < 0.002) return 'izbačaj';
+  return `${broj(Math.abs(s), 2)} s ${s < 0 ? 'pre' : 'posle'} izbačaja`;
+}
+
+export interface PregledRef {
+  /** Brojevi svih šuteva za kopiranje. */
+  redovi: () => Red[];
+}
+
+/** Snimak sa skeletom, šut po šut i sliku po sliku, i ono što je izmereno. */
+export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; ref: Ref<PregledRef> }) {
+  const { pokret, osobine: o, sutevi } = nalaz;
+  const { vremena, usporenje } = pokret;
+  const n = vremena.length;
+
+  const [pogled, setPogled] = useState<Pogled>(o.pogled);
+  const [ruka, setRuka] = useState<Strana>(() => upisanaRuka() ?? pogodiRuku(pokret, sutevi, o));
+  const [izabran, setIzabran] = useState(0);
+  /** Izbačaji koje je korisnik sam pomerio, i šutevi za koje je rekao da nisu šutevi. */
+  const [ispravke, setIspravke] = useState<Record<number, number>>({});
+  const [izostavljeni, setIzostavljeni] = useState<number[]>([]);
+
+  const nadjeni = useMemo(() => sutevi.map((s) => nadjiTrenutke(pokret, s, ruka, pogled, o)), [pokret, sutevi, ruka, pogled, o]);
+  const trenuci = useMemo(
+    () =>
+      nadjeni.map((t, k) =>
+        ispravke[k] === undefined ? t : nadjiTrenutke(pokret, sutevi[k]!, ruka, pogled, o, ispravke[k]),
+      ),
+    [nadjeni, ispravke, pokret, sutevi, ruka, pogled, o],
+  );
+  /** Po meri, pa po šutu. */
+  const vrednosti = useMemo(
+    () =>
+      MERE_SUTA[pogled].map((m) =>
+        sutevi.map((s, k) => (izostavljeni.includes(k) ? null : izmeriSut(m, pokret, s, trenuci[k]!, ruka, pogled, o))),
+      ),
+    [pogled, sutevi, izostavljeni, pokret, trenuci, ruka, o],
+  );
+
+  const deo = (k: number) => sutevi[k] ?? { od: 0, doo: n - 1 };
+  const granice = useRef(deo(0));
   const video = useRef<HTMLVideoElement>(null);
   const platno = useRef<HTMLCanvasElement>(null);
-  const cilj = useRef(0);
+  const cilj = useRef(trenuci[0]?.izbacaj ?? granice.current.od);
   const trazeno = useRef(-1);
-  const [slika, setSlika] = useState(0);
-  const [klizac, setKlizac] = useState(0);
+  const [slika, setSlika] = useState(cilj.current);
+  const [klizac, setKlizac] = useState(cilj.current);
   const [pusta, setPusta] = useState(false);
   const [brzina, setBrzina] = useState(1 / 4);
-  const [pogled, setPogled] = useState<Pogled>(o?.pogled ?? 'strana');
-  const [ruka, setRuka] = useState<Strana>(() => (localStorage.getItem(KLJUC_RUKE) === 'leva' ? 'leva' : 'desna'));
+
+  useImperativeHandle(ref, () => ({
+    redovi: () =>
+      sutevi.map((_, k) => {
+        const { izbacaj, dizanje } = trenuci[k]!;
+        const pomeren = ispravke[k] !== undefined && nadjeni[k]!.izbacaj !== null
+          ? [`izbačaj ručno pomeren za ${broj(1000 * (sekunda(pokret, ispravke[k]!) - sekunda(pokret, nadjeni[k]!.izbacaj!)))} ms`]
+          : [];
+        const naziv = `Šut ${k + 1}${izbacaj === null ? '' : `, izbačaj na ${broj(sekunda(pokret, izbacaj) - sekunda(pokret, 0), 2)} s`}`;
+        if (izostavljeni.includes(k)) return [naziv, 'nije šut'];
+        const kretanje = izbacaj === null || dizanje === null
+          ? []
+          : [`lopta kreće gore ${odIzbacaja(sekunda(pokret, dizanje) - sekunda(pokret, izbacaj))}`];
+        const mere = MERE_SUTA[pogled].map((m, i) => {
+          const v = vrednosti[i]![k]!;
+          return `${m.naziv}: ${v === null ? 'nije izmereno' : m.ispis(v)}`;
+        });
+        return [naziv, [...pomeren, ...kretanje, ...mere].join('; ')];
+      }),
+  }));
 
   /** Sredina trajanja slike: na samoj granici pregledač ume da prikaže susednu. */
   const sredina = (i: number) => {
@@ -55,7 +120,7 @@ export function Pregled({ snimak, pokret }: { snimak: File; pokret: Pokret }) {
   function idi(i: number) {
     const v = video.current;
     if (!v) return;
-    cilj.current = Math.min(n - 1, Math.max(0, i));
+    cilj.current = Math.min(granice.current.doo, Math.max(granice.current.od, i));
     setKlizac(cilj.current);
     if (!v.paused) v.pause();
     // Dok traje jedno premotavanje pamti se samo poslednji cilj, da brzo pomeranje klizača ne zaguši telefon.
@@ -86,6 +151,7 @@ export function Pregled({ snimak, pokret }: { snimak: File; pokret: Pokret }) {
       if (!v.paused) {
         cilj.current = najblizaSlika(vremena, m.mediaTime);
         setSlika(cilj.current);
+        if (cilj.current >= granice.current.doo) v.pause();
       }
       id = v.requestVideoFrameCallback(naSliku);
     };
@@ -103,7 +169,7 @@ export function Pregled({ snimak, pokret }: { snimak: File; pokret: Pokret }) {
   function pustiIliStani() {
     const v = video.current!;
     if (!v.paused) return v.pause();
-    if (slika >= n - 2) v.currentTime = 0;
+    if (slika >= granice.current.doo - 1) v.currentTime = sredina(granice.current.od);
     v.playbackRate = brzinaPustanja(brzina * usporenje);
     v.play().catch(() => undefined);
   }
@@ -118,7 +184,17 @@ export function Pregled({ snimak, pokret }: { snimak: File; pokret: Pokret }) {
     localStorage.setItem(KLJUC_RUKE, r);
   }
 
+  function izaberiSut(k: number) {
+    setIzabran(k);
+    granice.current = deo(k);
+    idi(trenuci[k]!.izbacaj ?? deo(k).od);
+  }
+
   const pozicija = pusta ? slika : klizac;
+  const { od, doo } = deo(izabran);
+  const trenutak = trenuci[izabran];
+  const izostavljen = izostavljeni.includes(izabran);
+  const vreme = sekunda(pokret, pozicija);
 
   return (
     <>
@@ -152,16 +228,28 @@ export function Pregled({ snimak, pokret }: { snimak: File; pokret: Pokret }) {
         <canvas ref={platno} width={1080} height={Math.round((1080 * pokret.visina) / pokret.sirina)} aria-hidden="true" />
       </div>
 
+      {sutevi.length > 0 && (
+        <Izbor
+          naziv="Šut"
+          vrednost={izabran}
+          ponuda={sutevi.map((_, k) => [k, izostavljeni.includes(k) ? `${k + 1} ✕` : String(k + 1)])}
+          promeni={izaberiSut}
+        />
+      )}
+
       <div className="komande">
         <input
           type="range"
-          min={0}
-          max={n - 1}
+          min={od}
+          max={doo}
           value={pozicija}
           onChange={(e) => idi(Number(e.target.value))}
           aria-label="Mesto u snimku"
         />
-        <output>{broj((vremena[pozicija]! - vremena[0]!) / usporenje, 2)} s</output>
+        <output>
+          {broj(vreme - sekunda(pokret, 0), 2)} s
+          {trenutak && trenutak.izbacaj !== null && `, ${odIzbacaja(vreme - sekunda(pokret, trenutak.izbacaj))}`}
+        </output>
         <div className="dugmad">
           <button type="button" className="sporedno" onClick={() => idi(cilj.current - 10)} aria-label="10 slika nazad">−10</button>
           <button type="button" className="sporedno" onClick={() => idi(cilj.current - 1)} aria-label="Slika nazad">−1</button>
@@ -169,19 +257,53 @@ export function Pregled({ snimak, pokret }: { snimak: File; pokret: Pokret }) {
           <button type="button" className="sporedno" onClick={() => idi(cilj.current + 1)} aria-label="Slika napred">+1</button>
           <button type="button" className="sporedno" onClick={() => idi(cilj.current + 10)} aria-label="10 slika napred">+10</button>
         </div>
+        {trenutak && (
+          <div className="trenuci">
+            <button type="button" className="sporedno" disabled={trenutak.dizanje === null} onClick={() => idi(trenutak.dizanje!)}>
+              Lopta kreće gore
+            </button>
+            <button type="button" className="sporedno" disabled={trenutak.cucanj === null} onClick={() => idi(trenutak.cucanj!)}>
+              Najdublji čučanj
+            </button>
+            <button type="button" className="sporedno" disabled={trenutak.izbacaj === null} onClick={() => idi(trenutak.izbacaj!)}>
+              Izbačaj
+            </button>
+          </div>
+        )}
       </div>
 
-      <ul className="mere">
-        {MERE[pogled].map((m) => {
-          const v = o && izmeri(m, pokret, slika, ruka, o);
-          return (
-            <li key={m.id}>
-              <span>{m.naziv}</span>
-              {v === null ? <em>ne može pouzdano da se izmeri</em> : <strong>{m.ispis(v)}</strong>}
-            </li>
-          );
-        })}
-      </ul>
+      {trenutak && (
+        <>
+          <details>
+            <summary>Izbačaj nije na pravom mestu, ili ovo nije šut</summary>
+            <p>Nađi prvu sliku na kojoj lopta više ne dodiruje šaku, pa pritisni:</p>
+            <button type="button" onClick={() => setIspravke({ ...ispravke, [izabran]: slika })}>Izbačaj je na ovoj slici</button>
+            {ispravke[izabran] !== undefined && (
+              <button
+                type="button"
+                className="sporedno"
+                onClick={() => setIspravke(Object.fromEntries(Object.entries(ispravke).filter(([k]) => Number(k) !== izabran)))}
+              >
+                Vrati izbačaj koji je nađen
+              </button>
+            )}
+            <button
+              type="button"
+              className="sporedno"
+              onClick={() => setIzostavljeni(izostavljen ? izostavljeni.filter((k) => k !== izabran) : [...izostavljeni, izabran])}
+            >
+              {izostavljen ? 'Ipak jeste šut' : 'Ovo nije šut'}
+            </button>
+          </details>
+          {izostavljen ? (
+            <p>Ovo je označeno da nije šut, pa se ne računa.</p>
+          ) : trenutak.izbacaj === null ? (
+            <p>Izbačaj na ovom šutu nije nađen, pa nema brojeva. Možeš da ga postaviš iznad.</p>
+          ) : (
+            <Sazetak mere={MERE_SUTA[pogled]} vrednosti={vrednosti} izabran={izabran} />
+          )}
+        </>
+      )}
 
       <section className="podesavanja">
         <Izbor naziv="Brzina" vrednost={brzina} ponuda={BRZINE} promeni={promeniBrzinu} />
@@ -189,8 +311,19 @@ export function Pregled({ snimak, pokret }: { snimak: File; pokret: Pokret }) {
         <Izbor naziv="Snimano" vrednost={pogled} ponuda={[['strana', 'Sa strane'], ['spreda', 'Spreda']]} promeni={setPogled} />
       </section>
 
-      <details>
-        <summary>Šta znače ovi brojevi</summary>
+      <details open={!sutevi.length}>
+        <summary>Uglovi na slici koja se vidi</summary>
+        <ul className="mere">
+          {MERE[pogled].map((m) => {
+            const v = izmeri(m, pokret, slika, ruka, o);
+            return (
+              <li key={m.id}>
+                <span>{m.naziv}</span>
+                {v === null ? <em>ne može pouzdano da se izmeri</em> : <strong>{m.ispis(v)}</strong>}
+              </li>
+            );
+          })}
+        </ul>
         <dl className="objasnjenja">
           {MERE[pogled].map((m) => (
             <div key={m.id}>

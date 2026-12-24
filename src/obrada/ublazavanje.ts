@@ -52,6 +52,27 @@ export function ublazi(p: Pokret, prozorMs = PROZOR_MS): Float32Array {
   return rezultat;
 }
 
+/**
+ * Ublažava jedan obrađeni deo snimka, od prve do poslednje slike. Kad je obrađena tek svaka `korak`-ta slika,
+ * jer je snimak brži nego što merenju treba, one između se popune pravom linijom. Tu pokret traje najviše 8 ms.
+ */
+export function ublaziDeo(p: Pokret, od: number, doo: number, korak: number): void {
+  const slike: number[] = [];
+  for (let i = od; i <= doo; i += korak) slike.push(i);
+  const deo = new Float32Array(slike.length * PO_SLICI);
+  slike.forEach((i, k) => deo.set(p.tacke.subarray(i * PO_SLICI, (i + 1) * PO_SLICI), k * PO_SLICI));
+  const mirno = ublazi({ ...p, vremena: Float64Array.from(slike, (i) => p.vremena[i]!), tacke: deo });
+
+  slike.forEach((i, k) => {
+    for (let m = 0; m < korak && i + m <= doo && (m === 0 || k + 1 < slike.length); m++) {
+      for (let j = 0; j < PO_SLICI; j++) {
+        const pre = mirno[k * PO_SLICI + j]!;
+        p.tacke[(i + m) * PO_SLICI + j] = m ? pre + ((mirno[(k + 1) * PO_SLICI + j]! - pre) * m) / korak : pre;
+      }
+    }
+  });
+}
+
 /** Slike na kojima je tačka naglo odskočila i odmah se vratila. */
 function skokovi(x: Float64Array, y: Float64Array, prva: Int32Array, poslednja: Int32Array, sum: number): number[] {
   const n = x.length;

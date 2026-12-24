@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { suter } from './proba-suter.ts';
+import { izmeriSut, MERE_SUTA, raspon } from './sazetak.ts';
+import { nadjiSuteve, nadjiTrenutke } from './sutevi.ts';
+import type { Pokret } from './tacke.ts';
+import { osobine, type Pogled } from './uglovi.ts';
+
+const mera = (pogled: Pogled, id: string) => MERE_SUTA[pogled].find((m) => m.id === id)!;
+
+function meri(p: Pokret, pogled: Pogled, id: string): number | null {
+  const o = osobine(p.tacke, p.vremena.length)!;
+  const s = nadjiSuteve(p, o)[0]!;
+  return izmeriSut(mera(pogled, id), p, s, nadjiTrenutke(p, s, 'desna', pogled, o), 'desna', pogled, o);
+}
+
+describe('mere jednog šuta', () => {
+  it('koleno se meri u najdubljem čučnju', () => {
+    expect(meri(suter({ izbacaji: [2], koleno: 105 }), 'strana', 'koleno-cucanj')).toBeCloseTo(105, 0);
+    expect(meri(suter({ izbacaji: [2], koleno: 130 }), 'strana', 'koleno-cucanj')).toBeCloseTo(130, 0);
+  });
+
+  it('glava se meri kad lopta krene gore, a ne kasnije kad se podigne', () => {
+    for (const glava of [-25, 0, 20]) {
+      expect(Math.abs(meri(suter({ izbacaji: [2], glava }), 'strana', 'glava-dizanje')! - glava)).toBeLessThan(2);
+    }
+  });
+
+  it('od čučnja do izbačaja prođe četvrt sekunde', () => {
+    expect(meri(suter({ izbacaji: [2] }), 'strana', 'ritam')).toBeCloseTo(0.25, 1);
+  });
+
+  it('meri koliko dugo ruka ostaje gore, a kad se snimak završi pre toga ne pogađa', () => {
+    const kratko = meri(suter({ izbacaji: [2], drzi: 0.4 }), 'strana', 'ruka-gore')!;
+    const dugo = meri(suter({ izbacaji: [2], drzi: 1.2 }), 'strana', 'ruka-gore')!;
+    expect(dugo - kratko).toBeCloseTo(0.8, 1);
+    expect(meri(suter({ izbacaji: [2], drzi: 5 }), 'strana', 'ruka-gore')).toBeNull();
+  });
+
+  it('pomoćna ruka: koliko pre izbačaja je stala', () => {
+    // Glavna ruka tu ide 3,5 dužina trupa u sekundi, pa je pretekne posle oko 6 ms.
+    expect(meri(suter({ izbacaji: [2], pogled: 'spreda', pomocna: 0.06 }), 'spreda', 'pomocna-pusta')).toBeCloseTo(0.054, 2);
+    expect(meri(suter({ izbacaji: [2], pogled: 'spreda', pomocna: -0.2 }), 'spreda', 'pomocna-pusta')).toBe(0);
+  });
+
+  it('prsti pomoćne ruke se mere posle izbačaja', () => {
+    expect(meri(suter({ izbacaji: [2], pogled: 'spreda' }), 'spreda', 'pomocna-saka-posle')).toBeCloseTo(0);
+  });
+
+  it('stav se deli širinom ramena, bez obzira na to koliko su dugo ruke bile gore', () => {
+    const kratko = meri(suter({ izbacaji: [2], pogled: 'spreda', trajanje: 8 }), 'spreda', 'stav');
+    expect(kratko).toBeCloseTo(0.8, 2);
+    expect(meri(suter({ izbacaji: [1.5], pogled: 'spreda', drzi: 2, trajanje: 4 }), 'spreda', 'stav')).toBeCloseTo(0.8, 2);
+  });
+
+  it('bez izbačaja nema nijednog broja', () => {
+    const p = suter({ izbacaji: [2] });
+    const o = osobine(p.tacke, p.vremena.length)!;
+    for (const m of MERE_SUTA.strana) {
+      expect(izmeriSut(m, p, { od: 0, doo: 100 }, { dizanje: null, cucanj: null, izbacaj: null }, 'desna', 'strana', o)).toBeNull();
+    }
+  });
+});
+
+describe('prikaz', () => {
+  it('orijentir se bar delom vidi na skali', () => {
+    for (const m of [...MERE_SUTA.strana, ...MERE_SUTA.spreda]) {
+      expect(m.osa[0]).toBeLessThan(m.osa[1]);
+      const zona = m.orijentir?.zona;
+      if (zona) expect(Math.max(zona[0], m.osa[0])).toBeLessThan(Math.min(zona[1], m.osa[1]));
+    }
+  });
+
+  it('raspon ne ponavlja jedinicu i smer', () => {
+    expect(raspon(mera('strana', 'koleno-cucanj'), [107, 98, 109])).toBe('98° do 109°');
+    expect(raspon(mera('spreda', 'podlaktica-pre'), [-24, -36, -31])).toBe('24° do 36° ka glavi');
+    expect(raspon(mera('spreda', 'podlaktica-izbacaj'), [-2, 3])).toBe('2° ka glavi do 3° od glave');
+    expect(raspon(mera('spreda', 'pomocna-pusta'), [0.031, 0.052])).toBe('0,03 do 0,05 s pre izbačaja');
+    expect(raspon(mera('strana', 'ruka-gore'), [0.91, 0.93])).toBe('0,9 s');
+    expect(raspon(mera('strana', 'trup-izbacaj'), [0.2, -0.4])).toBe('pravo');
+    expect(raspon(mera('strana', 'glava-dizanje'), [-4, 0, -2])).toBe('pravo do 4° nadole');
+    expect(raspon(mera('strana', 'glava-dizanje'), [0, 3])).toBe('pravo do 3° nagore');
+  });
+});

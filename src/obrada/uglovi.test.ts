@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { type Deo, GORNJI_DEO, NOS, PO_SLICI, POLJA, type Strana, tacka } from './tacke.ts';
+import { type Deo, GORNJI_DEO, NOS, OKO, PO_SLICI, POLJA, type Strana, tacka } from './tacke.ts';
 import { izmeri, MERE, odVertikale, osobine, type Pogled, skeletMoguc, ugao } from './uglovi.ts';
 
 type XY = [number, number];
 const t = ([x, y]: XY) => ({ x, y, v: 1 });
 
 /** Uspravno telo; pojedine tačke se zadaju po potrebi. */
-function telo(pogled: Pogled, izmene: Partial<Record<`${Deo}:${Strana}` | 'nos', XY>> = {}): Float32Array {
+function telo(pogled: Pogled, izmene: Partial<Record<`${Deo}:${Strana}` | 'nos' | 'oko', XY>> = {}): Float32Array {
   const pola = pogled === 'spreda' ? 80 : 5;
   const podrazumevano: Record<Deo, number> = {
-    uho: 300, rame: 400, lakat: 550, saka: 680, prsti: 720, kuk: 700, koleno: 950, clanak: 1200, stopalo: 1220,
+    uho: 300, rame: 400, lakat: 550, saka: 680, prsti: 720, mali: 720, kuk: 700, koleno: 950, clanak: 1200, stopalo: 1220,
   };
   const slika = new Float32Array(PO_SLICI);
   const upisi = (j: number, [x, y]: XY) => slika.set([x, y, 1], j * POLJA);
@@ -19,6 +19,7 @@ function telo(pogled: Pogled, izmene: Partial<Record<`${Deo}:${Strana}` | 'nos',
     upisi(tacka(deo, 'leva'), izmene[`${deo}:leva`] ?? [500 + (deo === 'uho' ? pola / 3 : pola), y]);
   }
   upisi(NOS, izmene.nos ?? (pogled === 'spreda' ? [500, 310] : [560, 310]));
+  if (izmene.oko) for (const oko of Object.values(OKO)) upisi(oko, izmene.oko);
   return slika;
 }
 
@@ -47,6 +48,13 @@ describe('prepoznavanje pogleda', () => {
     expect(osobine(telo('strana', { nos: [440, 310] }), 1)!.smer).toBe(-1);
   });
 
+  it('širinu ramena uzima samo dok su ruke spuštene', () => {
+    const gore = { 'saka:desna': [450, 200], 'saka:leva': [550, 200], 'rame:desna': [440, 390], 'rame:leva': [560, 390] } as const;
+    const tacke = new Float32Array(PO_SLICI * 3);
+    [telo('spreda'), telo('spreda', { ...gore } as never), telo('spreda', { ...gore } as never)].forEach((s, i) => tacke.set(s, i * PO_SLICI));
+    expect(osobine(tacke, 3)!.ramena).toBeCloseTo(160);
+  });
+
   it('bez tela nema osobina', () => {
     expect(osobine(new Float32Array(PO_SLICI).fill(NaN), 1)).toBeNull();
   });
@@ -68,9 +76,16 @@ describe('mere sa strane', () => {
     expect(meri('strana', 'podlaktica', levak, 'leva', osobine(levak, 1)!)).toBeCloseTo(45);
   });
 
-  it('glava: nos iznad uha je nagore', () => {
-    expect(meri('strana', 'glava', telo('strana', { 'uho:desna': [500, 300], nos: [600, 200] }))).toBeCloseTo(45);
-    expect(meri('strana', 'glava', telo('strana', { 'uho:desna': [500, 300], nos: [600, 400] }))).toBeCloseTo(-45);
+  it('glava: kad se gleda pravo oko je 15° iznad uha, a više od toga je nagore', () => {
+    const pravo: XY = [500 + 100 * Math.cos(Math.PI / 12), 300 - 100 * Math.sin(Math.PI / 12)];
+    expect(meri('strana', 'glava', telo('strana', { 'uho:desna': [500, 300], oko: pravo }))).toBeCloseTo(0);
+    expect(meri('strana', 'glava', telo('strana', { 'uho:desna': [500, 300], oko: [600, 200] }))).toBeCloseTo(30);
+    expect(meri('strana', 'glava', telo('strana', { 'uho:desna': [500, 300], oko: [600, 300] }))).toBeCloseTo(-15);
+  });
+
+  it('glava se kod levaka meri na levoj strani, i kad gleda ulevo', () => {
+    const levak = telo('strana', { nos: [440, 310], 'uho:leva': [500, 300], oko: [400, 200] });
+    expect(meri('strana', 'glava', levak, 'leva', osobine(levak, 1)!)).toBeCloseTo(30);
   });
 });
 
@@ -79,6 +94,19 @@ describe('mere spreda', () => {
     // Desna ruka je na levoj strani slike, pa je „ka glavi“ udesno.
     expect(meri('spreda', 'podlaktica-bocno', telo('spreda', { 'lakat:desna': [380, 380], 'saka:desna': [430, 330] }))).toBeCloseTo(-45);
     expect(meri('spreda', 'podlaktica-bocno', telo('spreda', { 'lakat:leva': [620, 380], 'saka:leva': [570, 330] }), 'leva')).toBeCloseTo(-45);
+  });
+
+  it('prsti pomoćne ruke od lopte su pozitivni i kad je pomoćna leva i kad je desna', () => {
+    // Pomoćna ruka dešnjaka je na desnoj strani slike, pa je „od lopte“ udesno.
+    const desnjak = { 'saka:leva': [560, 300], 'prsti:leva': [590, 270], 'mali:leva': [610, 250] } as const;
+    expect(meri('spreda', 'pomocna-saka', telo('spreda', { ...desnjak } as never))).toBeCloseTo(45);
+    const levak = { 'saka:desna': [440, 300], 'prsti:desna': [410, 270], 'mali:desna': [390, 250] } as const;
+    expect(meri('spreda', 'pomocna-saka', telo('spreda', { ...levak } as never), 'leva')).toBeCloseTo(45);
+  });
+
+  it('dok pomoćna ruka visi ne prikazuje ugao prstiju', () => {
+    const visi = meri('spreda', 'pomocna-saka', telo('spreda'))!;
+    expect(MERE.spreda.find((m) => m.id === 'pomocna-saka')!.ispis(visi)).toBe('prsti su nadole');
   });
 
   it('kolena: 1 je iznad članaka, manje od 1 je ka unutra', () => {

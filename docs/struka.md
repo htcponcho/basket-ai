@@ -8,7 +8,7 @@ Sakupljeno 23.12.2026, dopunjeno 24.12.2026. Ocena „koliko je dokazano“ je n
 1. **Ne postoji jedan ispravan ugao.** I kod iskusnih igrača različiti stilovi daju sličan procenat [1].
 2. **Doslednost je važnija od idealnog položaja.** Što manje varira brzina kojom igrač izbacuje loptu, to je procenat bolji (korelacija −0,96 za trojke i −0,88 za slobodna, 12 igrača) [2].
 3. **Pogodak i promašaj istog dobrog šutera se jedva razlikuju po uglovima.** U jednom radu se razlikovalo samo bočno odstupanje podlaktice: 7,2° kod pogodaka i 10,7° kod promašaja [3]. U drugom, sa 3D sistemom od devet kamera, nijedan ugao zgloba nije pokazao razliku [4].
-4. **Razlike između boljih i slabijih šutera su veće** i zato su korisnije kao orijentir [3].
+4. **Uglovi slabo razlikuju i bolje šutere od slabijih.** Rad [3] (17 ispitanika) je našao razliku za koleno, lakat i podlakticu, a noviji rad istih autora [4] (34 ispitanika) ni za jedan od ta tri ugla. U njemu su bolji šutirali mirnije, uspravnije i sa veće visine.
 5. **Ispitanici su uglavnom odrasli.** Brojke odraslih se ne primenjuju na dete kao norma.
 
 ## 2. Šta merimo i šta o tome kažu istraživanja
@@ -17,20 +17,43 @@ Sakupljeno 23.12.2026, dopunjeno 24.12.2026. Ocena „koliko je dokazano“ je n
 
 | Šta merimo | Kamera | Nalaz | Koliko je dokazano |
 |---|---|---|---|
-| Bočno odstupanje podlaktice od vertikale, na početku šuta | spreda | Bolji 7,9° ± 7,2, slabiji 19,8° ± 17,6. Jedini ugao koji je razlikovao i pogodak od promašaja [3] | Srednje: najjači signal, ali jedan rad |
-| Ugao lakta na početku šuta | sa strane | Bolji 71,9° ± 5,6, slabiji 80,5° ± 6,3 [3]. Rad iz 2023. nije našao razliku [4] | Slabo: radovi se ne slažu |
-| Savijenost kolena u pripremi | sa strane | Bolji 108,5° ± 9,8, slabiji 117,9° ± 16,3 [3]. Isto za trojke [5]. Za slobodna rad [4] nije našao razliku | Srednje |
+| Bočno odstupanje podlaktice od vertikale, na početku šuta | spreda | Bolji 7,9° ± 7,2, slabiji 19,8° ± 17,6. Jedini ugao koji je razlikovao i pogodak od promašaja [3]. Rad [4] nije našao razliku: 35,3° ± 8,3 i 35,2° ± 6,9, a pri izbačaju 13,6° i 13,1° | Slabo: radovi se ne slažu ni oko razlike ni oko uobičajene vrednosti |
+| Ugao lakta na početku šuta | sa strane | Bolji 71,9° ± 5,6, slabiji 80,5° ± 6,3 [3]. Rad [4] nije našao razliku: 85,1° ± 20,6 i 78,0° ± 27,4 | Slabo: radovi se ne slažu |
+| Savijenost kolena u pripremi | sa strane | Bolji 108,5° ± 9,8, slabiji 117,9° ± 16,3 [3]. Isto za trojke [5]. Rad [4] nije našao razliku: 113,3° ± 9,1 i 107,3° ± 14,9 | Slabo za razliku, ali se radovi slažu oko uobičajene vrednosti |
 | Mirnoća pokreta (brzina opružanja kolena) | sa strane | Bolji šutiraju smirenije: 213°/s naspram 269°/s [4] | Srednje |
-| Nagib trupa napred pri izbačaju | sa strane | Bolji su uspravniji, razlika je oko 3° [4] | Srednje, ali je manja od naše greške merenja |
+| Nagib trupa pri izbačaju | sa strane | Bolji 1,1° nazad ± 3,5, slabiji 1,9° napred ± 3,3 [4] | Srednje, ali je manja od naše greške merenja |
 | Visina izbačaja | sa strane | Bolji izbacuju više [4] | Srednje, zavisi od visine igrača |
 | Širina stava | spreda | Bolji šuteri trojki imaju širi stav [5] | Slabo: jedan rad |
 | Ispruženost lakta pri izbačaju | sa strane | Oko 160° i kod boljih i kod slabijih [4] | Ne razlikuje šutere, služi za proveru merenja |
 | Dubina čučnja | sa strane | Bolji savijaju kolena više, ne manje [3], [5]. Nismo našli rad koji kaže od kog ugla je čučanj predubok | Granica za „previše“ ne postoji, pa se prati samo da li je dubina ista iz šuta u šut |
 | Kolena ka unutra: razmak kolena podeljen razmakom članaka, 1 znači koleno iznad članka | spreda | Mera iz običnog videa se dobro slaže sa 3D sistemom [12] i bolja je od ugla kolena spreda [13] | Merenje: srednje, ispitano na doskoku, ne na šutu. Za vezu sa procentom šuta nemamo izvor |
-| Položaj glave: nagib od početka pokreta do izbačaja | sa strane, bočni nagib spreda | Stručnjaci duže drže pogled na meti, a igrači do 16 godina kraće od profesionalaca [14]. To su radovi o pogledu, ne o glavi | Slabo za samu glavu |
-| Pomoćna ruka: kada se odvaja od lopte i da li pri izbačaju ide ka njoj | spreda | Samo trenerska iskustva [8], [9] | Slabo, nismo našli nijedan rad |
+| Položaj glave kad lopta krene naviše | sa strane, bočni nagib spreda | Vrhunski igrači su trojke bolje pogađali kad su ranije pogledali u obruč i duže ga gledali dok se lopta diže, 12 igrača [16]. Igrači do 16 godina kraće drže pogled na meti od profesionalaca [14]. Mali rad iz 2015, koji [14] navodi, nije našao jasnu vezu. Treneri: oči na meti od početka do kraja šuta [8], [17] | Srednje za pogled, slabo za samu glavu |
+| Pomoćna ruka: kada se odvaja od lopte i kako tada stoji šaka | spreda | Treneri se slažu: šaka je ravna, sa strane lopte, samo je pridržava, ostaje na njoj do izbačaja i ne gura je, a posle su prsti naviše [18], [19], [20]. Guranje palcem vrti loptu i skreće je levo ili desno [9], [18] | Slabo, nismo našli nijedan rad, ni broj |
 | Ugao izbačaja lopte | sa strane, uz praćenje lopte | Preporuke: 52° za slobodna bacanja [15], 45–60° [9]. Najbolji ugao zavisi od igrača i njegovih grešaka [15] | Srednje, ali nema jednog ugla za sve |
 | Ponovljivost svega navedenog | obe | Vidi zaključak 2. Kod promašaja je veća i neusklađenost lakta i šake neposredno pre izbačaja [6] | Najbolje dokazano |
+
+### Orijentiri koje aplikacija sme da prikaže
+
+Orijentir važi samo u navedenom trenutku šuta, jer isti ugao u drugom trenutku ne znači ništa. Za koleno, lakat i trup je izveden iz radova [3] i [4]: odrasli muškarci rekreativci, slobodna bacanja. Za dete je to samo gruba slika, a ne cilj. Uz orijentir uvek stoji i uobičajena vrednost samog igrača, jer je doslednost bolje dokazana (zaključak 2).
+
+| Mera | Trenutak | Orijentir | Odakle |
+|---|---|---|---|
+| Glava | lopta kreće naviše | ka košu: pravo ili do 30° nagore | Pogled treba da je na obruču dok se lopta diže [16], [17]. Broj je naš račun iz visine obruča (3,05 m): za igrača od 1,8 i 1,5 m obruč je 18–21° iznad očiju sa slobodnih bacanja i 25–29° sa 3 m. Deo tog ugla mogu da daju oči, pa je i ravna glava u redu |
+| Pomoćna ruka pušta loptu | izbačaj | tik pre izbačaja, bez broja | Na lopti je do samog izbačaja [18], [20] |
+| Pomoćna šaka | prvih 0,12 s posle izbačaja | prsti naviše, do 30° u stranu | Opis trenera [18], [19]. Dozvoljenih 30° smo odredili mi |
+| Koleno | najdublji čučanj | oko 100–125° | Proseci grupa su 107–118°, a u ovom rasponu je oko dve trećine ispitanika (naš račun iz proseka i rasipanja) [3], [4] |
+| Lakat | najviše u prvih 0,25 s posle izbačaja | 160° ili više | Pri samom izbačaju je bio oko 160° i kod boljih i kod slabijih [4], a posle toga se ruka još malo ispruži. Sam trenutak izbačaja ne koristimo, jer ga i nalazimo po ispružanju ruke |
+| Trup | izbačaj | skoro uspravno, do 5° napred ili nazad | [4]. Naša greška je oko 3°, a dodaje se i nagib telefona, pa se manja razlika ne tumači |
+| Razmak kolena spreda | najdublji čučanj | 1 ili više, kolena nisu unutra od članaka | Opis položaja, bez izvora za šut |
+| Širina stava | najdublji čučanj | oko 1, širina ramena | Trenerska preporuka [8]. U radu [4] su stopala bila razmaknuta 30–32 (jedinica u tabeli je pogrešna, verovatno cm), bez razlike između boljih i slabijih |
+| Koliko dugo ruka ostaje gore | posle izbačaja | dok lopta ne stigne do koša | Trenerska preporuka [10]. Sa slobodnih bacanja je to oko 0,9 s (naš račun leta lopte pod 52°) |
+
+**Bez orijentira**, prati se samo da li je isto iz šuta u šut:
+
+- podlaktica spreda, jer radovi daju proseke od 8° do 35°;
+- lakat na početku šuta, jer se radovi ne slažu, a naša greška je tada oko 14°;
+- podlaktica sa strane i bočni nagib glave i trupa, jer za njih nemamo brojke;
+- vreme od čučnja do izbačaja.
 
 Pravilo „lakat mora biti 90°“ **ne koristimo**: često se ponavlja među trenerima, ali ga ovi radovi ne potvrđuju.
 
@@ -52,7 +75,7 @@ Ovo su trenerska iskustva, ne naučni dokazi. Aplikacija ih prikazuje kao „mog
 | Promašaji idu u stranu | Stopala nisu okrenuta ka košu ili lakat beži [9] | Prvo proveriti stav, pa lakat |
 | Lopta se zavrti po obruču i izađe | Bočna rotacija zbog šake ili palca [9] | Šut jednom rukom izbliza |
 | Ruka se spušta odmah posle izbačaja | Nedovršen pokret | Zadržati ruku gore dok lopta ne stigne do koša [10] |
-| Pomoćna ruka gura loptu (promašaji levo i desno, lopta se vrti u stranu) | Palac pomoćne ruke gura loptu [9]. Kod mlađih često zato što im treba snaga [8] | Palac uz kažiprst, zatim šut jednom rukom izbliza [9] |
+| Pomoćna ruka gura loptu (promašaji levo i desno, lopta se vrti u stranu) | Palac pomoćne ruke gura loptu [9], [18]. Kod mlađih često zato što im treba snaga [8] | Palac uz kažiprst, zatim šut jednom rukom izbliza [9] |
 | Telo se uvija ili naginje pri šutu | Stopala nisu poravnata ili se pomoćna ruka prerano spušta [9] | Poravnati stopala, pomoćnu ruku zadržati gore [9] |
 | Glava ide nadole ili se pomera tokom šuta | Pogled nije na meti | Izabrati metu pre šuta i gledati je do kraja [8] |
 | Doskok je svaki put na drugom mestu | Slaba ravnoteža [8] | Stav u širini ramena, kraća udaljenost |
@@ -66,13 +89,14 @@ Redosled ispravljanja kod mladih: prvo stav i ravnoteža, zatim završni pokret,
 ### Šta kamera ne može da izmeri
 
 - **Koliko jako pomoćna ruka dodiruje loptu.** Vidi se položaj i pokret ruke, a uticaj se procenjuje tek iz skretanja lopte kad je budemo pratili.
+- **Da li su prsti pomoćne ruke ispruženi i da li palac gura loptu.** Model celog tela na šaci ima samo zglob i korene prstiju. Za prste postoji poseban model šake sa 21 tačkom (MediaPipe Hand Landmarker, 7,8 MB), koji nismo probali. Do tada se to gleda okom na slici izbačaja, a na snimku spreda se šaka jasno vidi.
 - **Kuda gledaju oči.** Vidi se samo položaj glave.
 - **Rotaciju lopte**, bar ne na ovoj udaljenosti i rezoluciji.
 
 ## 5. Koliko naše merenje može da se veruje
 
 - **Greška modela u literaturi:** prosečno 9–10° u sportskim pokretima, najveća kod lakta [11]. Taj rad nije ispitivao naš model na košarkaškom šutu, pa smo grešku izmerili sami.
-- **Naša greška** (24.12.2026): poređenje sa tačkama koje smo ručno obeležili na četiri snimka jedne odrasle osobe, snimana noću. Uzorak je mali, pa su ovo okvirne vrednosti. Ponoviti na snimku po danu.
+- **Naša greška** (24.12.2026): poređenje sa tačkama koje smo ručno obeležili na snimcima jedne odrasle osobe, snimana noću. Uzorak je mali, pa su ovo okvirne vrednosti. Ponoviti na snimku po danu.
 
   | Mera | Kamera | Prosečna greška | Najveća | Slika | Napomena |
   |---|---|---|---|---|---|
@@ -81,14 +105,21 @@ Redosled ispravljanja kod mladih: prvo stav i ravnoteža, zatim završni pokret,
   | Lakat, ruka jako savijena | sa strane | 14° | 19° | 8 | Uvek pokazuje **više** nego što jeste |
   | Podlaktica | sa strane | 5° | 10° | 15 | Uvek pokazuje više ka košu |
   | Trup | sa strane | 3° | 4° | 9 | |
-  | Glava | sa strane | 8° | 18° | 15 | Uvek pokazuje više nadole, pa je promena tokom šuta pouzdanija od samog broja |
+  | Glava kad lopta krene naviše | sa strane | 8° | 12° | 16 | Uvek pokazuje **manje** nagore nego što jeste |
+  | Glava van šuta, od 11° nadole do 16° nagore | sa strane | 3° | 8° | 17 | Oko nule, gde je granica orijentira, nema stalnog odstupanja |
   | Podlaktica u stranu | spreda | 4° | 13° | 14 | Na još 6 slika aplikacija nije htela da meri |
   | Razmak kolena kroz razmak članaka | spreda | 4% | 8% | 4 | |
+  | Smer pomoćne šake posle izbačaja | spreda | 11° | 17° | 42 | Najčešće pokazuje više ka lopti. U ostalim položajima ruke prosečno 10°, najviše 39° |
 
 - **Lakat na početku šuta** zbog toga ne sme da se poredi sa vrednostima iz radova (oko 72° [3]) dok se ova greška ne ispravi ili ne potvrdi na boljem snimku. Poređenje igrača sa samim sobom je u redu.
+- **Nagib glave** se računa po liniji od uha do spoljnog ugla oka. Kad se gleda pravo ispred sebe ta linija ide oko 15° naviše, pa se toliko oduzima. Nula je određena po dršci naočara na našim snimcima. Ona ide skoro kao linija od vrha uha do korena nosa, a ta linija je kod 40 odraslih, dok gledaju pravo, u proseku na 1° od vodoravne [21]. Drška je nekoliko stepeni strmija, a i među ljudima postoji razlika od oko 5° [21], pa kod drugog igrača nula može da bude pomerena za toliko. Dok igrač na našim snimcima između šuteva gleda u loptu u rukama, mera pokazuje od 11° nadole do 2° nagore, a kad lopta krene naviše 13–19° nagore.
 - **Lopta ispred lica:** kad se snima spreda, model na nekim slikama zameni loptu za glavu i pomeri ceo gornji deo tela, a pri tome tvrdi da sve dobro vidi. Prepoznaje se po dužini trupa, koja se tada promeni za više od 15%. Na takvim slikama telo tražimo iznova, a ako ni to ne uspe, gornji deo tela se ne prikazuje i ne meri. Na najtežem snimku je tako ostalo oko 3% slika.
 - **Broj slika u sekundi:** pri izbačaju se lakat dečaka opruža oko 600°/s [1], a na našim snimcima odrasle osobe 630–840°/s. Razlika između dva susedna frejma je oko 20–28° na 30 fps, 10–14° na 60, 5–7° na 120 i oko 3° na 240. Zato snimamo na **120 fps**.
 - **Ublažavanje:** podrhtavanje tačaka se uklanja gledanjem 50 ms pre i posle svake slike, bez kašnjenja. Ublažavanje ugrađeno u MediaPipe kasni 10–24 ms i pri izbačaju pomera ugao lakta i do 21°, pa ga ne koristimo.
+- **Nalaženje šuteva** (24.12.2026): na pet snimaka iste odrasle osobe nađeno je svih 25 šuteva, a hvatanje lopte iznad glave nije prijavljeno kao šut.
+- **Trenutak izbačaja** se računa iz pokreta ruke, ne iz lopte. Na 25 šuteva, obrađenih u samoj aplikaciji, na 9 je pogođena ista slika koju smo ručno obeležili, na 14 susedna, a na 2 druga po redu. To je najviše 0,017 s. Snimak 4 pri podešavanju nije korišćen i na njemu je razlika najviše jedna slika. Svi snimci su iste osobe, pa kod igrača koji šutira drugačije greška može da bude veća. Zato izbačaj može i ručno da se pomeri.
+- **Trenutak kad lopta krene naviše** se računa iz visine šake glavne ruke. Na 25 šuteva se od ručno procenjenog razlikuje najviše 0,06 s, prosečno 0,03 s, a toliko je nesigurna i sama ručna procena. Glava se tada pomera sporo, pa to na njen nagib ne utiče.
+- **Trenutak kad pomoćna ruka pušta loptu** se računa iz toga kada je glavna ruka pretekne. Na 10 ručno obeleženih šuteva odstupa najviše oko 0,015 s, a obe ruke su se tada razdvajale 0,04–0,08 s pre izbačaja. Nije provereno na igraču koji pomoćnom rukom gura loptu.
 - **Broj šuteva:** za razliku od 3,5°, kolika je nađena u radu [3], treba oko **85 pogodaka i 85 promašaja**. Sa po 12 pouzdano se vidi tek razlika od oko 9°. (Naš račun: snaga testa 80%, prag 5%, rasipanje 8,2°.)
 
 Zato aplikacija:
@@ -102,8 +133,8 @@ Zato aplikacija:
 
 1. França i sar. 2021, pregled radova o skok-šutu mladih: https://www.mdpi.com/1660-4601/18/6/3283
 2. Doslednost izbačaja i procenat šuta, 2021: https://pmc.ncbi.nlm.nih.gov/articles/PMC8256521/
-3. Cabarkapa i sar. 2021, slobodna bacanja, video analiza: https://pdfs.semanticscholar.org/f8cc/3a170fddfea0dae543e01dc3db62f3113240.pdf
-4. Cabarkapa i sar. 2023, slobodna bacanja, 3D sistem: https://www.frontiersin.org/articles/10.3389/fspor.2023.1208915
+3. Cabarkapa i sar. 2021, slobodna bacanja, senzori na telu, 17 ispitanika: https://pdfs.semanticscholar.org/f8cc/3a170fddfea0dae543e01dc3db62f3113240.pdf
+4. Cabarkapa i sar. 2023, slobodna bacanja, 3D sistem sa devet kamera, 34 ispitanika: https://www.frontiersin.org/articles/10.3389/fspor.2023.1208915
 5. Cabarkapa i sar. 2026, trojke (pročitan sažetak): https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2026.1732293
 6. Mullineaux i Uhl 2010, promašaji i čisti pogoci (pročitan samo opis sažetka): https://scholars.uky.edu/en/publications/coordination-variability-and-kinematics-of-misses-versus-swishes-/
 7. Okazaki i Rodacki 2018, deca i odrasli: https://doi.org/10.5114/hm.2018.73615
@@ -115,3 +146,9 @@ Zato aplikacija:
 13. Mizner i sar. 2012, razmak kolena i članaka naspram ugla kolena, 36 studentkinja sportistkinja: https://pmc.ncbi.nlm.nih.gov/articles/PMC3340567/
 14. Pogled pri skok-šutu, igrači do 16 godina i profesionalci, 2023: https://pmc.ncbi.nlm.nih.gov/articles/PMC10694728/
 15. Barzykina 2017, fizika slobodnog bacanja (navodi i raniju preporuku od 52°): https://arxiv.org/abs/1702.07234
+16. Vickers i sar. 2019, pogled u obruč i pogodak trojki, 12 vrhunskih igrača: https://pmc.ncbi.nlm.nih.gov/articles/PMC6836760/
+17. Sportplan, šut kod mladih (trenerski članak): https://www.sportplan.net/drills/Basketball/trends/form-shooting-youth-foundation-2025-02.jsp
+18. Basketball For Coaches, osnove šuta (trenerski članak): https://www.basketballforcoaches.com/two-steps-great-shooter/
+19. Under Armour, kako se šutira (trenerski članak): https://www.underarmour.com/en-us/t/playbooks/basketball/how-to-shoot-a-basketball-better
+20. Human Kinetics, odlomak iz knjige Hala Wissela: https://us.humankinetics.com/blogs/excerpt/develop-your-shot-with-shooting-mechanics
+21. El Kattan i sar. 2018, vodoravna ravan glave, 40 odraslih: https://pmc.ncbi.nlm.nih.gov/articles/PMC5985866/

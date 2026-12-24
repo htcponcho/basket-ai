@@ -37,8 +37,10 @@ describe('izveštaj', () => {
 
   it('prikazuje šta je obrada uradila', () => {
     const r = new Map(redoviObrade({
-      procesor: 'GPU', slika: 240, saTelom: 238, provereno: 12, nejasnih: 3, pripremaMs: 900, poSliciMs: 40, ukupnoMs: 72_000,
+      procesor: 'GPU', pregledano: 245, pregledMs: 9_800, slika: 240, saTelom: 238, provereno: 12, nejasnih: 3, pripremaMs: 900,
+      poSliciMs: 40, ukupnoMs: 72_000,
     }));
+    expect(r.get('Traženje šuteva')).toBe('245 slika za 9,8 s');
     expect(r.get('Telo pronađeno')).toBe('238 od 240 slika');
     expect(r.get('Cela obrada')).toBe('1 min 12 s');
     expect(r.get('Ponovo provereno')).toBe('12 slika, nejasnih ostalo 3');

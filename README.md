@@ -4,7 +4,9 @@ Web aplikacija za telefon koja iz snimka košarkaškog šuta meri pokret tela.
 
 - Sve se obrađuje na uređaju. Nema servera, naloga ni praćenja.
 - Slanje na druge adrese blokira sam pregledač (Content-Security-Policy). Ako blokada ne radi, aplikacija ne otvara snimak.
-- Prikazuje skelet preko snimka, sliku po sliku, i uglove tela za snimak sa strane ili spreda.
+- Sama nađe svaki šut na snimku i njegove trenutke: kad lopta krene gore, najdublji čučanj i izbačaj. Radi za snimak sa strane i spreda.
+- Uz svaki izmereni broj prikazuje orijentir iz stručnih izvora, kad postoji, i ostale šuteve sa istog snimka.
+- Prikazuje skelet preko snimka, sliku po sliku.
 - Šta se meri, odakle su podaci i koliko merenje greši: [docs/struka.md](docs/struka.md).
 
 ## Pokretanje
