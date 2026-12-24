@@ -58,3 +58,15 @@ export function umanji(sirina: number, visina: number, najduza: number): [number
   const k = Math.min(1, najduza / Math.max(sirina, visina));
   return [Math.round(sirina * k), Math.round(visina * k)];
 }
+
+/** Uzastopne slike za koje važi uslov, kao parovi [prva, poslednja]. */
+export function opsezi(broj: number, uslov: (slika: number) => boolean): [number, number][] {
+  const rezultat: [number, number][] = [];
+  for (let i = 0; i < broj; i++) {
+    if (!uslov(i)) continue;
+    const poslednji = rezultat.at(-1);
+    if (poslednji && poslednji[1] === i - 1) poslednji[1] = i;
+    else rezultat.push([i, i]);
+  }
+  return rezultat;
+}

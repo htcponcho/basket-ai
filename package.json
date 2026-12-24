@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "predev": "node alati/kopiraj-mediapipe.mjs",
+    "predev": "node alati/kopiraj-mediapipe.mjs razvoj",
     "prebuild": "node alati/kopiraj-mediapipe.mjs",
     "postbuild": "node alati/proveri-dist.mjs"
   },

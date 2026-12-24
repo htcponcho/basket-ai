@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { type Deo, GORNJI_DEO, NOS, PO_SLICI, POLJA, type Strana, tacka } from './tacke.ts';
+import { izmeri, MERE, odVertikale, osobine, type Pogled, skeletMoguc, ugao } from './uglovi.ts';
+
+type XY = [number, number];
+const t = ([x, y]: XY) => ({ x, y, v: 1 });
+
+/** Uspravno telo; pojedine tačke se zadaju po potrebi. */
+function telo(pogled: Pogled, izmene: Partial<Record<`${Deo}:${Strana}` | 'nos', XY>> = {}): Float32Array {
+  const pola = pogled === 'spreda' ? 80 : 5;
+  const podrazumevano: Record<Deo, number> = {
+    uho: 300, rame: 400, lakat: 550, saka: 680, prsti: 720, kuk: 700, koleno: 950, clanak: 1200, stopalo: 1220,
+  };
+  const slika = new Float32Array(PO_SLICI);
+  const upisi = (j: number, [x, y]: XY) => slika.set([x, y, 1], j * POLJA);
+  for (const [deo, y] of Object.entries(podrazumevano) as [Deo, number][]) {
+    // Spreda je desna strana tela na levoj strani slike.
+    upisi(tacka(deo, 'desna'), izmene[`${deo}:desna`] ?? [500 - (deo === 'uho' ? pola / 3 : pola), y]);
+    upisi(tacka(deo, 'leva'), izmene[`${deo}:leva`] ?? [500 + (deo === 'uho' ? pola / 3 : pola), y]);
+  }
+  upisi(NOS, izmene.nos ?? (pogled === 'spreda' ? [500, 310] : [560, 310]));
+  return slika;
+}
+
+function meri(pogled: Pogled, id: string, tacke: Float32Array, ruka: Strana = 'desna', o = osobine(telo(pogled), 1)!) {
+  return izmeri(MERE[pogled].find((m) => m.id === id)!, { tacke }, 0, ruka, o);
+}
+
+describe('osnovni uglovi', () => {
+  it('ugao u zglobu', () => {
+    expect(ugao(t([0, 0]), t([0, 100]), t([0, 200]))).toBeCloseTo(180);
+    expect(ugao(t([0, 0]), t([0, 100]), t([100, 100]))).toBeCloseTo(90);
+    expect(ugao(t([100, 100]), t([0, 100]), t([0, 0]))).toBeCloseTo(90);
+  });
+
+  it('otklon od vertikale', () => {
+    expect(odVertikale(t([100, 200]), t([100, 100]))).toBeCloseTo(0);
+    expect(odVertikale(t([100, 200]), t([200, 100]))).toBeCloseTo(45);
+    expect(odVertikale(t([100, 200]), t([0, 100]))).toBeCloseTo(-45);
+  });
+});
+
+describe('prepoznavanje pogleda', () => {
+  it('razlikuje snimak spreda od snimka sa strane i vidi kuda igrač gleda', () => {
+    expect(osobine(telo('spreda'), 1)!.pogled).toBe('spreda');
+    expect(osobine(telo('strana'), 1)).toMatchObject({ pogled: 'strana', smer: 1 });
+    expect(osobine(telo('strana', { nos: [440, 310] }), 1)!.smer).toBe(-1);
+  });
+
+  it('bez tela nema osobina', () => {
+    expect(osobine(new Float32Array(PO_SLICI).fill(NaN), 1)).toBeNull();
+  });
+});
+
+describe('mere sa strane', () => {
+  it('koleno i lakat', () => {
+    expect(meri('strana', 'koleno', telo('strana'))).toBeCloseTo(180);
+    const cucanj = telo('strana', { 'kuk:desna': [495, 700], 'koleno:desna': [645, 850], 'clanak:desna': [495, 1000] });
+    expect(meri('strana', 'koleno', cucanj)).toBeCloseTo(90);
+    const savijen = telo('strana', { 'lakat:desna': [645, 400], 'saka:desna': [645, 260] });
+    expect(meri('strana', 'lakat', savijen)).toBeCloseTo(90);
+  });
+
+  it('podlaktica i trup idu ka košu i kad igrač šutira ulevo', () => {
+    const udesno = telo('strana', { 'lakat:desna': [600, 400], 'saka:desna': [700, 300] });
+    expect(meri('strana', 'podlaktica', udesno)).toBeCloseTo(45);
+    const levak = telo('strana', { nos: [440, 310], 'lakat:leva': [400, 400], 'saka:leva': [300, 300] });
+    expect(meri('strana', 'podlaktica', levak, 'leva', osobine(levak, 1)!)).toBeCloseTo(45);
+  });
+
+  it('glava: nos iznad uha je nagore', () => {
+    expect(meri('strana', 'glava', telo('strana', { 'uho:desna': [500, 300], nos: [600, 200] }))).toBeCloseTo(45);
+    expect(meri('strana', 'glava', telo('strana', { 'uho:desna': [500, 300], nos: [600, 400] }))).toBeCloseTo(-45);
+  });
+});
+
+describe('mere spreda', () => {
+  it('podlaktica ka glavi je negativna i za desnu i za levu ruku', () => {
+    // Desna ruka je na levoj strani slike, pa je „ka glavi“ udesno.
+    expect(meri('spreda', 'podlaktica-bocno', telo('spreda', { 'lakat:desna': [380, 380], 'saka:desna': [430, 330] }))).toBeCloseTo(-45);
+    expect(meri('spreda', 'podlaktica-bocno', telo('spreda', { 'lakat:leva': [620, 380], 'saka:leva': [570, 330] }), 'leva')).toBeCloseTo(-45);
+  });
+
+  it('kolena: 1 je iznad članaka, manje od 1 je ka unutra', () => {
+    expect(meri('spreda', 'kolena', telo('spreda'))).toBeCloseTo(1);
+    expect(meri('spreda', 'kolena', telo('spreda', { 'koleno:desna': [460, 950], 'koleno:leva': [540, 950] }))).toBeCloseTo(0.5);
+  });
+
+  it('kad su stopala spojena, razmak kolena se ne meri', () => {
+    expect(meri('spreda', 'kolena', telo('spreda', { 'clanak:desna': [495, 1200], 'clanak:leva': [505, 1200] }))).toBeNull();
+  });
+
+  it('nagib glave ka glavnoj ruci je pozitivan', () => {
+    const o = meri('spreda', 'glava-bocno', telo('spreda', { 'uho:desna': [470, 330], 'uho:leva': [530, 270] }));
+    expect(o).toBeCloseTo(45);
+  });
+});
+
+describe('pouzdanost', () => {
+  it('ne prikazuje broj kad model tačku ne vidi dobro', () => {
+    const s = telo('strana');
+    s[tacka('koleno', 'desna') * POLJA + 2] = 0.3;
+    expect(meri('strana', 'koleno', s)).toBeNull();
+    expect(meri('strana', 'lakat', s)).not.toBeNull();
+  });
+
+  it('kad je gornji deo tela obrisan, noge se i dalje mere', () => {
+    const s = telo('spreda').fill(NaN, 0, GORNJI_DEO);
+    expect(meri('spreda', 'podlaktica-bocno', s)).toBeNull();
+    expect(meri('spreda', 'glava-bocno', s)).toBeNull();
+    expect(meri('spreda', 'kolena', s)).toBeCloseTo(1);
+  });
+
+  it('dok ruka visi ne prikazuje ugao podlaktice', () => {
+    const visi = meri('spreda', 'podlaktica-bocno', telo('spreda'))!;
+    expect(MERE.spreda[0]!.ispis(visi)).toBe('šaka je ispod lakta');
+  });
+
+  it('odbacuje skelet kome je trup nemoguće dugačak, i kad je vidljivost odlična', () => {
+    const o = osobine(telo('spreda'), 1)!;
+    // Kao na probnom snimku: ramena „pobegnu“ na visinu lica jer je lopta zamenjena za glavu.
+    const pogresan = telo('spreda', { 'rame:desna': [420, 320], 'rame:leva': [580, 320] });
+    expect(skeletMoguc(pogresan, 0, o)).toBe(false);
+    // Podignute ruke normalno podignu i ramena, za oko 10%.
+    expect(skeletMoguc(telo('spreda', { 'rame:desna': [430, 370], 'rame:leva': [570, 370] }), 0, o)).toBe(true);
+  });
+});

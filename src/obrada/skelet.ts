@@ -1,32 +1,41 @@
-import type { NormalizedLandmark } from '@mediapipe/tasks-vision';
+import { type Deo, druga, NOS, type Pokret, type Strana, type T, tacka, uzmi } from './tacke.ts';
+import { NAJMANJA_VIDLJIVOST } from './uglovi.ts';
 
-/** Parovi tačaka tela (MediaPipe numeracija) koje spajamo linijom. Lice i prsti nam ne trebaju. */
-const VEZE: [number, number][] = [
-  [11, 12], [11, 23], [12, 24], [23, 24],
-  [11, 13], [13, 15], [12, 14], [14, 16],
-  [23, 25], [25, 27], [27, 31], [24, 26], [26, 28], [28, 32],
-];
+const RUKA: [Deo, Deo][] = [['rame', 'lakat'], ['lakat', 'saka'], ['saka', 'prsti']];
+const OSTALO: [Deo, Deo][] = [['rame', 'kuk'], ['kuk', 'koleno'], ['koleno', 'clanak'], ['clanak', 'stopalo']];
 
-/** Ispod ovoga model sam kaže da tačku ne vidi dobro, pa se ne crta. */
-export const NAJMANJA_VIDLJIVOST = 0.5;
+const GLAVNA_RUKA = '#ffb02e';
+const TELO = '#3df0b4';
 
-export function nacrtajSkelet(c: CanvasRenderingContext2D, tacke: NormalizedLandmark[]): void {
-  const { width: w, height: h } = c.canvas;
-  const vidljiva = (i: number) => (tacke[i]?.visibility ?? 0) >= NAJMANJA_VIDLJIVOST;
-  c.lineWidth = Math.max(2, h / 250);
-  c.strokeStyle = '#00e5a8';
-  c.fillStyle = '#ffffff';
-  for (const [a, b] of VEZE) {
-    if (!vidljiva(a) || !vidljiva(b)) continue;
-    c.beginPath();
-    c.moveTo(tacke[a]!.x * w, tacke[a]!.y * h);
-    c.lineTo(tacke[b]!.x * w, tacke[b]!.y * h);
-    c.stroke();
+/** Crta skelet preko platna. Glavna ruka je istaknuta. Delovi koje model slabo vidi se ne crtaju. */
+export function nacrtajSkelet(c: CanvasRenderingContext2D, p: Pokret, slika: number, glavna: Strana): void {
+  const kx = c.canvas.width / p.sirina;
+  const ky = c.canvas.height / p.visina;
+  const t = (deo: Deo, s: Strana) => uzmi(p.tacke, slika, tacka(deo, s));
+  const pomocna = druga(glavna);
+  const osnovna = Math.max(2, c.canvas.height / 260);
+
+  const linija = (a: T, b: T, boja: string, debljina: number) => {
+    if (!(Math.min(a.v, b.v) >= NAJMANJA_VIDLJIVOST)) return;
+    // Tamna ivica, da se linija vidi i na svetloj odeći i na nebu.
+    for (const [b1, d] of [['#000a', debljina * 1.9], [boja, debljina]] as const) {
+      c.strokeStyle = b1;
+      c.lineWidth = d;
+      c.beginPath();
+      c.moveTo(a.x * kx, a.y * ky);
+      c.lineTo(b.x * kx, b.y * ky);
+      c.stroke();
+    }
+  };
+
+  c.save();
+  c.lineCap = 'round';
+  linija(t('rame', 'leva'), t('rame', 'desna'), TELO, osnovna);
+  linija(t('kuk', 'leva'), t('kuk', 'desna'), TELO, osnovna);
+  for (const s of [pomocna, glavna]) {
+    for (const [a, b] of OSTALO) linija(t(a, s), t(b, s), TELO, osnovna);
+    for (const [a, b] of RUKA) linija(t(a, s), t(b, s), s === glavna ? GLAVNA_RUKA : TELO, osnovna * (s === glavna ? 1.6 : 1));
+    linija(t('uho', s), uzmi(p.tacke, slika, NOS), TELO, osnovna);
   }
-  for (const i of new Set(VEZE.flat())) {
-    if (!vidljiva(i)) continue;
-    c.beginPath();
-    c.arc(tacke[i]!.x * w, tacke[i]!.y * h, c.lineWidth * 1.3, 0, 2 * Math.PI);
-    c.fill();
-  }
+  c.restore();
 }

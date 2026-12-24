@@ -1,4 +1,6 @@
-import type { OpisSnimka, RezultatMerenja } from './obrada/poruke.ts';
+import type { MerenjeObrade, OpisSnimka } from './obrada/poruke.ts';
+
+export type Red = [naziv: string, vrednost: string];
 
 /** Broj sa zarezom, kako se piše kod nas. */
 export function broj(v: number, decimala = 0): string {
@@ -6,21 +8,33 @@ export function broj(v: number, decimala = 0): string {
 }
 
 export function trajanje(sekundi: number): string {
-  if (sekundi < 60) return `${broj(sekundi, sekundi < 10 ? 1 : 0)} s`;
+  if (sekundi < 59.5) return `${broj(sekundi, sekundi < 9.95 ? 1 : 0)} s`;
   const s = Math.round(sekundi);
   return `${Math.floor(s / 60)} min ${s % 60} s`;
+}
+
+/** Preostalo vreme, grubo, da ne poskakuje na ekranu. */
+export function preostalo(sekundi: number): string {
+  if (sekundi < 10) return 'još malo';
+  if (sekundi < 55) return `još oko ${Math.ceil(sekundi / 10) * 10} s`;
+  const polovina = Math.round(sekundi / 30);
+  return `još oko ${broj(polovina / 2, polovina % 2)} min`;
 }
 
 export function megabajta(bajtova: number): string {
   return `${broj(bajtova / 1024 / 1024, 1)} MB`;
 }
 
-export function redoviOpisa(o: OpisSnimka, bajtova: number, obicanRadi: boolean | null): [string, string][] {
-  const fps = broj(o.frejmovi.fps, 1);
-  const redovi: [string, string][] = [
+/** Kratko, za ispod dugmeta. */
+export function ukratko(o: OpisSnimka): string {
+  return `${o.sirina} × ${o.visina}, ${broj(o.frejmovi.fps * o.usporenje)} slika u sekundi, ${trajanje(o.frejmovi.trajanje / o.usporenje)}`;
+}
+
+export function redoviOpisa(o: OpisSnimka, bajtova: number, obicanRadi: boolean | null): Red[] {
+  const redovi: Red[] = [
     ['Format', `${(o.kodek ?? 'nepoznat').toUpperCase()}${o.kodekTacno ? ` (${o.kodekTacno})` : ''}`],
     ['Slika', `${o.sirina} × ${o.visina}${o.rotacija ? `, okrenuta za ${o.rotacija}°` : ''}`],
-    ['Slika u sekundi', fps],
+    ['Slika u sekundi', broj(o.frejmovi.fps, 1)],
     ['Ukupno slika', String(o.frejmovi.broj)],
     ['Trajanje', trajanje(o.frejmovi.trajanje)],
     ['Veličina fajla', megabajta(bajtova)],
@@ -33,16 +47,18 @@ export function redoviOpisa(o: OpisSnimka, bajtova: number, obicanRadi: boolean 
   return redovi;
 }
 
-export function redoviMerenja(r: RezultatMerenja, o: OpisSnimka): [string, string][] {
+export function redoviObrade(m: MerenjeObrade): Red[] {
   return [
-    ['Priprema', trajanje(r.pripremaMs / 1000)],
-    ['Obrada jedne slike', `${broj(r.poSliciMs, 1)} ms`],
-    ['Telo pronađeno', `${r.saTelom} od ${r.frejmova} slika`],
-    ['Minut ovakvog snimka', `oko ${trajanje((60 * o.frejmovi.fps * r.poSliciMs) / 1000)} obrade`],
+    ['Obrađuje', m.procesor === 'GPU' ? 'grafički čip (GPU)' : 'procesor (CPU), sporije'],
+    ['Priprema', trajanje(m.pripremaMs / 1000)],
+    ['Obrada jedne slike', `${broj(m.poSliciMs, 1)} ms`],
+    ['Cela obrada', trajanje(m.ukupnoMs / 1000)],
+    ['Telo pronađeno', `${m.saTelom} od ${m.slika} slika`],
+    ['Ponovo provereno', `${m.provereno} slika, nejasnih ostalo ${m.nejasnih}`],
   ];
 }
 
-export function tekstIzvestaja(delovi: [string, [string, string][]][]): string {
+export function tekstIzvestaja(delovi: [string, Red[]][]): string {
   return delovi
     .map(([naslov, redovi]) => [naslov, ...redovi.map(([a, b]) => `- ${a}: ${b}`)].join('\n'))
     .join('\n\n');

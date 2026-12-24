@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brzinaKamere, statistikaFrejmova, umanji, usporenje } from './frejmovi.ts';
+import { brzinaKamere, opsezi, statistikaFrejmova, umanji, usporenje } from './frejmovi.ts';
 
 const ravnomerno = (n: number, fps: number) => Array.from({ length: n }, (_, i) => i / fps);
 
@@ -58,5 +58,13 @@ describe('umanji', () => {
     expect(umanji(1080, 1920, 960)).toEqual([540, 960]);
     expect(umanji(3840, 2160, 960)).toEqual([960, 540]);
     expect(umanji(640, 480, 960)).toEqual([640, 480]);
+  });
+});
+
+describe('opsezi', () => {
+  it('spaja uzastopne slike', () => {
+    const da = new Set([0, 1, 2, 5, 8, 9]);
+    expect(opsezi(10, (i) => da.has(i))).toEqual([[0, 2], [5, 5], [8, 9]]);
+    expect(opsezi(10, () => false)).toEqual([]);
   });
 });

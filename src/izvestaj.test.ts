@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { broj, redoviMerenja, redoviOpisa, tekstIzvestaja, trajanje } from './izvestaj.ts';
+import { broj, preostalo, redoviObrade, redoviOpisa, tekstIzvestaja, trajanje, ukratko } from './izvestaj.ts';
 import type { OpisSnimka } from './obrada/poruke.ts';
 
 const opis: OpisSnimka = {
@@ -12,8 +12,16 @@ describe('izveštaj', () => {
   it('piše brojeve i trajanje po naški', () => {
     expect(broj(3.14159, 2)).toBe('3,14');
     expect(trajanje(2.5)).toBe('2,5 s');
-    expect(trajanje(59.6)).toBe('60 s');
+    expect(trajanje(59.6)).toBe('1 min 0 s');
     expect(trajanje(119.7)).toBe('2 min 0 s');
+  });
+
+  it('preostalo vreme zaokružuje na pola minuta', () => {
+    expect(preostalo(4)).toBe('još malo');
+    expect(preostalo(31)).toBe('još oko 40 s');
+    expect(preostalo(58)).toBe('još oko 1 min');
+    expect(preostalo(95)).toBe('još oko 1,5 min');
+    expect(preostalo(215)).toBe('još oko 3,5 min');
   });
 
   it('kaže da je snimak usporen i kojom brzinom je sniman', () => {
@@ -23,11 +31,17 @@ describe('izveštaj', () => {
     expect(r.has('Obično puštanje')).toBe(false);
   });
 
-  it('procenjuje obradu jednog minuta', () => {
-    const m = { procesor: 'GPU' as const, frejmova: 120, saTelom: 118, pripremaMs: 900, poSliciMs: 40 };
-    const r = new Map(redoviMerenja(m, opis));
-    expect(r.get('Minut ovakvog snimka')).toBe('oko 1 min 12 s obrade');
-    expect(r.get('Telo pronađeno')).toBe('118 od 120 slika');
+  it('u kratkom opisu usporenog snimka piše stvarna brzina i stvarno trajanje', () => {
+    expect(ukratko(opis)).toBe('1080 × 1920, 120 slika u sekundi, 2,0 s');
+  });
+
+  it('prikazuje šta je obrada uradila', () => {
+    const r = new Map(redoviObrade({
+      procesor: 'GPU', slika: 240, saTelom: 238, provereno: 12, nejasnih: 3, pripremaMs: 900, poSliciMs: 40, ukupnoMs: 72_000,
+    }));
+    expect(r.get('Telo pronađeno')).toBe('238 od 240 slika');
+    expect(r.get('Cela obrada')).toBe('1 min 12 s');
+    expect(r.get('Ponovo provereno')).toBe('12 slika, nejasnih ostalo 3');
   });
 
   it('pravi tekst za kopiranje', () => {
