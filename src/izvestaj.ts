@@ -47,7 +47,15 @@ export function redoviOpisa(o: OpisSnimka, bajtova: number, obicanRadi: boolean 
   return redovi;
 }
 
+/** Koliko je telefon bio nagnut, rečima. Kad su uspravne stvari na slici nagnute ulevo, telefon je nagnut udesno. */
+export function opisNagiba(nagib: number | null): string {
+  if (nagib === null) return 'nije poznat';
+  if (Math.abs(nagib) < 0.05) return 'telefon je stajao pravo';
+  return `${broj(Math.abs(nagib), 1)}° ${nagib < 0 ? 'udesno' : 'ulevo'}`;
+}
+
 export function redoviObrade(m: MerenjeObrade): Red[] {
+  const { saka } = m;
   return [
     ['Obrađuje', m.procesor === 'GPU' ? 'grafički čip (GPU)' : 'procesor (CPU), sporije'],
     ['Priprema', trajanje(m.pripremaMs / 1000)],
@@ -56,6 +64,11 @@ export function redoviObrade(m: MerenjeObrade): Red[] {
     ['Cela obrada', trajanje(m.ukupnoMs / 1000)],
     ['Telo pronađeno', `${m.saTelom} od ${m.slika} slika`],
     ['Ponovo provereno', `${m.provereno} slika, nejasnih ostalo ${m.nejasnih}`],
+    ...(saka
+      ? [['Pomoćna šaka', 'greska' in saka
+        ? `nije merena: ${saka.greska}`
+        : `nađena na ${saka.nadjeno} od ${saka.slika} slika, za ${trajanje(saka.ukupnoMs / 1000)}`] satisfies Red]
+      : []),
   ];
 }
 

@@ -2,25 +2,38 @@
  * Pozadinski radnik: čita snimak i prepoznaje telo, da ekran ne stoji.
  * Uvozi se isključivo sa `?worker&inline`, jer samo tako nasleđuje blokadu spoljnih adresa.
  */
-import { FilesetResolver, PoseLandmarker, type PoseLandmarkerResult } from '@mediapipe/tasks-vision';
+import { FilesetResolver, HandLandmarker, PoseLandmarker, type PoseLandmarkerResult } from '@mediapipe/tasks-vision';
 import {
   ALL_FORMATS, BlobSource, EncodedPacketSink, Input, type InputVideoTrack, type VideoSample, VideoSampleSink,
 } from 'mediabunny';
 import { blokadaRadi, pratiBlokirano } from '../zastita/provera.ts';
 import { brzinaKamere, opsezi, statistikaFrejmova, umanji, usporenje } from './frejmovi.ts';
+import { nagibIzLinija, sabiracPozadine, uspravneLinije } from './nagib.ts';
 import type { MerenjeObrade, Odgovor, OpisSnimka, Procesor, Zahtev } from './poruke.ts';
-import { nadjiSuteve } from './sutevi.ts';
-import { BROJ_TACAKA, GORNJI_DEO, imaTelo, najblizaSlika, PO_SLICI, POLJA, type Pokret } from './tacke.ts';
-import { osobine, skeletMoguc } from './uglovi.ts';
-import { ublaziDeo } from './ublazavanje.ts';
+import { isecakSake, SAKA_POSLE_S, SAKA_PRE_S, upisiSaku } from './saka.ts';
+import { nadjiSuteve, nadjiTrenutke, pogodiRuku, type Sut } from './sutevi.ts';
+import {
+  BROJ_TACAKA, druga, GORNJI_DEO, imaTelo, medijana, najblizaSlika, PO_SACI, PO_SLICI, POLJA, type Pokret, type Saka,
+  type Strana, tacka, uzmi,
+} from './tacke.ts';
+import { type Osobine, osobine, skeletMoguc } from './uglovi.ts';
+import { popuniIzmedju, ublaziDeo } from './ublazavanje.ts';
 
 /** Koliko slika u stvarnoj sekundi se gleda dok se traže šutevi. Na probnim snimcima ih nađe sve i sa pet. */
 const PREGLED_FPS = 10;
 /** Za sam šut toliko je dovoljno i lakat se između dve slike opruži najviše 7°. Brži snimci se preskaču. */
 const MERENJE_FPS = 120;
+/** Za okrenutost dlana se uzima srednja vrednost kroz 0,15–0,2 s, pa je dovoljno i upola manje slika. */
+const SAKA_FPS = 60;
 
 /** Model iseca telo iz slike i smanjuje ga na 256×256, pa veća slika od ove samo troši vreme. */
 const NAJDUZA_STRANA = 960;
+/** Nagib telefona se vidi tek u oštroj slici: sa upola manjom greška je bila i preko pola stepena. */
+const DUZA_STRANA_POZADINE = 1920;
+/** Najviše toliko slika se sabira. Dovoljno je da igrač nestane iz pozadine. */
+const SLIKA_POZADINE = 12;
+/** Strana kvadrata koji dobija model šake. */
+const PLATNO_SAKE = 384;
 
 /**
  * Za model je svaka slika 10 s posle prethodne. Tako njegovo ugrađeno ublažavanje nema šta da ublaži:
@@ -70,32 +83,89 @@ async function opisi(snimak: File): Promise<OpisSnimka> {
   }
 }
 
-async function napraviModel(): Promise<{ model: PoseLandmarker; procesor: Procesor }> {
-  // Razvojni server pravi radnika kao modul, a modul traži drugu verziju istog fajla.
-  const wasm = await FilesetResolver.forVisionTasks(new URL('mediapipe', osnova).href, import.meta.env.DEV);
-  const napravi = (procesor: Procesor) =>
-    PoseLandmarker.createFromOptions(wasm, {
-      baseOptions: {
-        modelAssetPath: new URL('models/pose_landmarker_heavy.task', osnova).href,
-        delegate: procesor,
-      },
-      runningMode: 'VIDEO',
-      numPoses: 1,
-    });
+type Wasm = Awaited<ReturnType<typeof FilesetResolver.forVisionTasks>>;
+
+/** Pravi model na grafičkom čipu, a ako to ne uspe na procesoru. */
+async function napraviModel<M>(
+  fajl: string, napravi: (wasm: Wasm, osnovno: { modelAssetPath: string; delegate: Procesor }) => Promise<M>,
+): Promise<{ model: M; procesor: Procesor }> {
+  const na = async (procesor: Procesor) => {
+    // Razvojni server pravi radnika kao modul, a modul traži drugu verziju istog fajla.
+    const wasm = await FilesetResolver.forVisionTasks(new URL('mediapipe', osnova).href, import.meta.env.DEV);
+    // Modul se pod istom adresom učita samo jednom, a svakom modelu treba nov.
+    if (import.meta.env.DEV) wasm.wasmLoaderPath += `?${performance.now()}`;
+    return napravi(wasm, { modelAssetPath: new URL(`models/${fajl}`, osnova).href, delegate: procesor });
+  };
   try {
-    return { model: await napravi('GPU'), procesor: 'GPU' };
+    return { model: await na('GPU'), procesor: 'GPU' };
   } catch {
     // Na telefonu je oko tri puta sporije, ali radi.
-    return { model: await napravi('CPU'), procesor: 'CPU' };
+    return { model: await na('CPU'), procesor: 'CPU' };
   }
 }
 
 /** Najviše `fps` slika u stvarnoj sekundi: svaka koja po redu se obrađuje. */
 const korakZa = (opis: OpisSnimka, fps: number) => Math.max(1, Math.round((opis.frejmovi.fps * opis.usporenje) / fps));
 
-async function obradi(snimak: File, opis: OpisSnimka, ceo: boolean): Promise<void> {
+/** Meri pomoćnu šaku oko svakog izbačaja i upisuje je u `p.saka`. */
+async function izmeriSaku(
+  slike: VideoSampleSink, opis: OpisSnimka, p: Pokret, sutevi: Sut[], ruka: Strana, o: Osobine,
+): Promise<MerenjeObrade['saka']> {
+  const pocetak = performance.now();
+  const { vremena } = p;
+  const strana = druga(ruka);
+  const saka: Saka = {
+    strana,
+    tacke: new Float32Array(vremena.length * PO_SACI).fill(NaN),
+    dlan: new Float32Array(vremena.length).fill(NaN),
+  };
+  const korak = korakZa(opis, SAKA_FPS);
+  const delovi = sutevi.flatMap((s): [number, number][] => {
+    const { izbacaj } = nadjiTrenutke(p, s, ruka, 'spreda', o);
+    if (izbacaj === null) return [];
+    const slikaNa = (pomak: number) => najblizaSlika(vremena, vremena[izbacaj]! + pomak * p.usporenje);
+    return [[Math.max(s.od, slikaNa(-SAKA_PRE_S)), Math.min(s.doo, slikaNa(SAKA_POSLE_S))]];
+  });
+  const trazene = delovi.flatMap(([od, doo]) => Array.from({ length: Math.floor((doo - od) / korak) + 1 }, (_, k) => od + k * korak));
+
+  const { model } = await napraviModel('hand_landmarker.task', (wasm, baseOptions) =>
+    HandLandmarker.createFromOptions(wasm, {
+      baseOptions,
+      runningMode: 'IMAGE',
+      // Na lopti su obe šake.
+      numHands: 2,
+      minHandDetectionConfidence: 0.3,
+      minHandPresenceConfidence: 0.3,
+    }));
+  try {
+    const platno = new OffscreenCanvas(PLATNO_SAKE, PLATNO_SAKE);
+    const crtez = platno.getContext('2d')!;
+    let slika = 0;
+    let nadjeno = 0;
+    for await (const uzorak of slike.samplesAtTimestamps(trazene.map((i) => vremena[i]! + 1e-4))) {
+      if (!uzorak) continue;
+      const i = najblizaSlika(vremena, uzorak.timestamp);
+      const isecak = isecakSake(p.tacke, i, strana, o.trup);
+      if (Number.isFinite(isecak.x)) {
+        crtez.clearRect(0, 0, PLATNO_SAKE, PLATNO_SAKE);
+        uzorak.draw(crtez, isecak.x, isecak.y, isecak.stranica, isecak.stranica, 0, 0, PLATNO_SAKE, PLATNO_SAKE);
+        if (upisiSaku(saka, i, model.detect(platno), isecak, p.tacke, o.trup)) nadjeno++;
+      }
+      uzorak.close();
+      if (++slika % 5 === 0) posalji({ vrsta: 'napredak', korak: 'saka', uradjeno: slika, ukupno: trazene.length });
+    }
+    for (const [od, doo] of delovi) popuniIzmedju(saka.tacke, PO_SACI, od, doo, korak);
+    p.saka = saka;
+    return { slika, nadjeno, ukupnoMs: performance.now() - pocetak };
+  } finally {
+    model.close();
+  }
+}
+
+async function obradi(snimak: File, opis: OpisSnimka, ceo: boolean, upisanaRuka: Strana | null): Promise<void> {
   const pocetakPripreme = performance.now();
-  const { model, procesor } = await napraviModel();
+  const { model, procesor } = await napraviModel('pose_landmarker_heavy.task', (wasm, baseOptions) =>
+    PoseLandmarker.createFromOptions(wasm, { baseOptions, runningMode: 'VIDEO', numPoses: 1 }));
   const { ulaz, traka } = await otvori(snimak);
   try {
     const { sirina, visina } = opis;
@@ -126,14 +196,25 @@ async function obradi(snimak: File, opis: OpisSnimka, ceo: boolean): Promise<voi
     let redni = 0;
     const prati = (i: number) => upisi(p.tacke, i, model.detectForVideo(platno, redni++ * KORAK_VREMENA_MS));
 
-    // 1. Ceo snimak, ali retko: gde su šutevi i kakvo je telo.
+    const [pw, ph] = umanji(sirina, visina, DUZA_STRANA_POZADINE);
+    const velika = new OffscreenCanvas(pw, ph).getContext('2d', { willReadFrequently: true })!;
+    const pozadina = sabiracPozadine(pw, ph);
+
+    // 1. Ceo snimak, ali retko: gde su šutevi, kakvo je telo i kako je telefon bio nagnut.
     const retko = Array.from(vremena).filter((_, i) => i % korakZa(opis, PREGLED_FPS) === 0);
+    const korakPozadine = Math.ceil(retko.length / SLIKA_POZADINE);
     let pregledano = 0;
     let pripremaMs = 0;
     let pocetak = 0;
     // Mali pomak, da zaokruživanje vremena ne vrati prethodnu sliku.
     for await (const uzorak of slike.samplesAtTimestamps(retko.map((t) => t + 1e-4))) {
-      if (uzorak) prati(nacrtaj(uzorak));
+      if (uzorak) {
+        if (pregledano % korakPozadine === 0) {
+          uzorak.draw(velika, 0, 0, pw, ph);
+          pozadina.dodaj(velika.getImageData(0, 0, pw, ph).data);
+        }
+        prati(nacrtaj(uzorak));
+      }
       // Prva slika uključuje pokretanje modela, pa se broji kao priprema.
       if (pregledano === 0) {
         pocetak = performance.now();
@@ -144,6 +225,10 @@ async function obradi(snimak: File, opis: OpisSnimka, ceo: boolean): Promise<voi
     const pregledMs = performance.now() - pocetak;
     const o = osobine(p.tacke, n);
     if (!o) throw new Error('Na snimku nije nađeno telo.');
+    // Nagib se uzima na mestu gde je igrač, jer se od levog do desnog kraja slike malo menja.
+    const mestoIgraca = medijana(Array.from({ length: n }, (_, i) => uzmi(p.tacke, i, tacka('kuk', 'leva')).x).filter(Number.isFinite));
+    const slikaPozadine = pozadina.pozadina();
+    o.nagib = nagibIzLinija(uspravneLinije(slikaPozadine), slikaPozadine, (mestoIgraca * pw) / sirina);
     const sutevi = ceo ? [] : nadjiSuteve(p, o);
     if (!ceo && !sutevi.length) return posalji({ vrsta: 'nemaSuteva' });
 
@@ -198,6 +283,14 @@ async function obradi(snimak: File, opis: OpisSnimka, ceo: boolean): Promise<voi
     }
 
     for (const [od, doo] of delovi) ublaziDeo(p, od, doo, korak);
+
+    // 4. Spreda i pomoćna šaka. Sa strane je zaklanja ruka kojom se šutira.
+    let saka: MerenjeObrade['saka'];
+    if (o.pogled === 'spreda' && sutevi.length) {
+      saka = await izmeriSaku(slike, opis, p, sutevi, upisanaRuka ?? pogodiRuku(p, sutevi, o), o).catch((greska) => ({
+        greska: greska instanceof Error ? greska.message : String(greska),
+      }));
+    }
     const merenje: MerenjeObrade = {
       procesor,
       pregledano,
@@ -208,9 +301,11 @@ async function obradi(snimak: File, opis: OpisSnimka, ceo: boolean): Promise<voi
       nejasnih,
       pripremaMs,
       poSliciMs,
+      saka,
       ukupnoMs: performance.now() - pocetakPripreme,
     };
-    posalji({ vrsta: 'nalaz', nalaz: { pokret: p, osobine: o, sutevi }, merenje }, [p.vremena.buffer, p.tacke.buffer]);
+    const prenos = [p.vremena.buffer, p.tacke.buffer, ...(p.saka ? [p.saka.tacke.buffer, p.saka.dlan.buffer] : [])];
+    posalji({ vrsta: 'nalaz', nalaz: { pokret: p, osobine: o, sutevi }, merenje }, prenos);
   } finally {
     model.close();
     ulaz.dispose();
@@ -228,7 +323,7 @@ self.onmessage = async (e: MessageEvent<Zahtev>) => {
   try {
     if (!(await zasticen)) throw new Error('Blokada spoljnih adresa ne radi, pa se snimak ne otvara.');
     if (z.vrsta === 'opis') posalji({ vrsta: 'opis', opis: await opisi(z.snimak) });
-    else await obradi(z.snimak, z.opis, z.ceo);
+    else await obradi(z.snimak, z.opis, z.ceo, z.ruka);
   } catch (greska) {
     posalji({ vrsta: 'greska', poruka: greska instanceof Error ? greska.message : String(greska) });
   }

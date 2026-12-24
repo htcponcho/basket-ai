@@ -92,7 +92,7 @@ progress { width: 100%; accent-color: var(--glavna); }
 .ekran video, .ekran canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .komande { display: grid; gap: 0.5rem; }
-.komande input { width: 100%; height: 2rem; margin: 0; accent-color: var(--glavna); }
+.komande input, .nagib input { width: 100%; height: 2rem; margin: 0; accent-color: var(--glavna); }
 .komande output { text-align: center; font-variant-numeric: tabular-nums; color: var(--tisi); }
 .trenuci { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
 .trenuci button { padding: 0.5rem 0.25rem; }

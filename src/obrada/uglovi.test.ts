@@ -41,6 +41,29 @@ describe('osnovni uglovi', () => {
   });
 });
 
+describe('nagib telefona', () => {
+  it('ne menja nijednu meru kad je poznat', () => {
+    /** Cela slika okrenuta za toliko stepeni, vrhom udesno. */
+    const okreni = (slika: Float32Array, stepeni: number) => {
+      const s = Math.sin((stepeni * Math.PI) / 180);
+      const c = Math.cos((stepeni * Math.PI) / 180);
+      return slika.map((v, k) => (k % POLJA === 0 ? v * c - slika[k + 1]! * s : k % POLJA === 1 ? v * c + slika[k - 1]! * s : v));
+    };
+    for (const pogled of ['strana', 'spreda'] as const) {
+      const uspravno = telo(pogled, { 'saka:desna': [530, 420], 'saka:leva': [610, 430], 'prsti:leva': [600, 390], 'mali:leva': [620, 390], 'rame:desna': [440, 402] });
+      const o = osobine(uspravno, 1)!;
+      for (const m of MERE[pogled]) {
+        const pravo = izmeri(m, { tacke: uspravno }, 0, 'desna', o)!;
+        const nagnuto = { tacke: okreni(uspravno, -4) };
+        expect(izmeri(m, nagnuto, 0, 'desna', { ...o, nagib: -4 })).toBeCloseTo(pravo, 3);
+      }
+      const trup = MERE[pogled].find((m) => m.id.startsWith('trup'))!;
+      const bezIspravke = izmeri(trup, { tacke: okreni(uspravno, -4) }, 0, 'desna', o)!;
+      expect(Math.abs(bezIspravke - izmeri(trup, { tacke: uspravno }, 0, 'desna', o)!)).toBeCloseTo(4, 3);
+    }
+  });
+});
+
 describe('prepoznavanje pogleda', () => {
   it('razlikuje snimak spreda od snimka sa strane i vidi kuda igrač gleda', () => {
     expect(osobine(telo('spreda'), 1)!.pogled).toBe('spreda');

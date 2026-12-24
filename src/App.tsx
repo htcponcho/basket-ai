@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { preostalo, type Red, redoviObrade, redoviOpisa, tekstIzvestaja, ukratko } from './izvestaj.ts';
 import type { Korak, MerenjeObrade, Nalaz, Odgovor, OpisSnimka } from './obrada/poruke.ts';
-import { Pregled, type PregledRef } from './Pregled.tsx';
+import { Pregled, type PregledRef, upisanaRuka } from './Pregled.tsx';
 import { useRadnik } from './useRadnik.ts';
 
 type Rad = { korak: 'citanje' | 'priprema' } | { korak: Korak; deo: number; ostalo: number | null };
@@ -12,6 +12,7 @@ const OPIS_RADA: Record<Rad['korak'], string> = {
   pregled: 'Korak 1 od 2: tražim šuteve',
   skelet: 'Korak 2 od 2: merim',
   provera: 'Još jednom proveravam nejasne slike',
+  saka: 'Još merim pomoćnu šaku',
 };
 
 /** Da li pregledač ume da pusti snimak, jer se tako prikazuje ispod skeleta. */
@@ -22,6 +23,8 @@ function obicnoPustanje(snimak: File): Promise<boolean> {
     const kraj = (radi: boolean) => {
       clearTimeout(rok);
       video.removeAttribute('src');
+      // Bez ovoga video nastavi da čita snimak i drži čitač dok traje obrada.
+      video.load();
       URL.revokeObjectURL(adresa);
       resi(radi);
     };
@@ -129,7 +132,7 @@ export function App() {
     setGreska(null);
     setNemaSuteva(false);
     setRad({ korak: 'priprema' });
-    posalji({ vrsta: 'obrada', snimak, opis, ceo: nemaSuteva });
+    posalji({ vrsta: 'obrada', snimak, opis, ceo: nemaSuteva, ruka: upisanaRuka() });
   }
 
   const podaci: [string, Red[]][] = [];

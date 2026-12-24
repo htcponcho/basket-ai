@@ -63,14 +63,20 @@ export function ublaziDeo(p: Pokret, od: number, doo: number, korak: number): vo
   slike.forEach((i, k) => deo.set(p.tacke.subarray(i * PO_SLICI, (i + 1) * PO_SLICI), k * PO_SLICI));
   const mirno = ublazi({ ...p, vremena: Float64Array.from(slike, (i) => p.vremena[i]!), tacke: deo });
 
-  slike.forEach((i, k) => {
-    for (let m = 0; m < korak && i + m <= doo && (m === 0 || k + 1 < slike.length); m++) {
-      for (let j = 0; j < PO_SLICI; j++) {
-        const pre = mirno[k * PO_SLICI + j]!;
-        p.tacke[(i + m) * PO_SLICI + j] = m ? pre + ((mirno[(k + 1) * PO_SLICI + j]! - pre) * m) / korak : pre;
+  slike.forEach((i, k) => p.tacke.set(mirno.subarray(k * PO_SLICI, (k + 1) * PO_SLICI), i * PO_SLICI));
+  popuniIzmedju(p.tacke, PO_SLICI, od, doo, korak);
+}
+
+/** Između svake dve obrađene slike popunjava ostale, pravom linijom. Gde jedna od te dve nema tačku, nema je ni između. */
+export function popuniIzmedju(niz: Float32Array, poSlici: number, od: number, doo: number, korak: number): void {
+  for (let a = od; a + korak <= doo; a += korak) {
+    for (let m = 1; m < korak; m++) {
+      for (let j = 0; j < poSlici; j++) {
+        const pre = niz[a * poSlici + j]!;
+        niz[(a + m) * poSlici + j] = pre + ((niz[(a + korak) * poSlici + j]! - pre) * m) / korak;
       }
     }
-  });
+  }
 }
 
 /** Slike na kojima je tačka naglo odskočila i odmah se vratila. */

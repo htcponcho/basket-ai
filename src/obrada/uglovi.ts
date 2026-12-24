@@ -51,6 +51,11 @@ export interface Osobine {
   pogled: Pogled;
   /** 1 ako igrač gleda udesno na slici, −1 ako gleda ulevo. Važi za snimak sa strane. */
   smer: 1 | -1;
+  /**
+   * Za koliko stepeni su na slici nagnute stvari koje stoje uspravno, jer telefon nije stajao pravo.
+   * Pozitivno je vrhom udesno. Null kad se ne zna.
+   */
+  nagib: number | null;
 }
 
 export function osobine(tacke: Float32Array, brojSlika: number): Osobine | null {
@@ -73,6 +78,7 @@ export function osobine(tacke: Float32Array, brojSlika: number): Osobine | null 
     // Na probnim snimcima je odnos sa strane oko 0,07, a spreda oko 0,55.
     pogled: o.ramena / o.trup > 0.3 ? 'spreda' : 'strana',
     smer: medijana(smer) < 0 ? -1 : 1,
+    nagib: null,
   };
 }
 
@@ -102,11 +108,18 @@ export interface Mera {
   ispis: (v: number) => string;
 }
 
+/** Gde bi tačka bila da je telefon stajao pravo. Okreće se cela slika, pa je svejedno oko koje tačke. */
+function ispravi(t: T, nagib: number): T {
+  const s = Math.sin(nagib / STEPEN);
+  const c = Math.cos(nagib / STEPEN);
+  return { x: t.x * c + t.y * s, y: t.y * c - t.x * s, v: t.v };
+}
+
 const stepeni = (v: number) => `${broj(Math.abs(v))}°`;
 /** Dok ruka visi, otklon podlaktice ne govori ništa o šutu. */
 const podlaktica = (ispis: Mera['ispis']): Mera['ispis'] => (v) => (Math.abs(v) > 90 ? 'šaka je ispod lakta' : ispis(v));
 /** Ugao sa smerom, a „pravo“ kad je razlika manja od onoga što merenje može da vidi. */
-const saSmerom = (plus: string, minus: string) => (v: number) =>
+export const saSmerom = (plus: string, minus: string) => (v: number) =>
   Math.abs(v) < 1 ? 'pravo' : `${stepeni(v)} ${v > 0 ? plus : minus}`;
 
 const NAGIB_U_STRANU = saSmerom('ka glavnoj ruci', 'ka pomoćnoj ruci');
@@ -237,12 +250,13 @@ const SPREDA: Mera[] = [
 
 export const MERE: Record<Pogled, Mera[]> = { strana: SA_STRANE, spreda: SPREDA };
 
-/** Vrednost mere na jednoj slici, ili null kad ne može pouzdano da se izmeri. */
+/** Vrednost mere na jednoj slici, sa uračunatim nagibom telefona, ili null kad ne može pouzdano da se izmeri. */
 export function izmeri(mera: Mera, p: Pick<Pokret, 'tacke'>, slika: number, ruka: Strana, o: Osobine): number | null {
+  const uspravno = (redniBroj: number) => ispravi(uzmi(p.tacke, slika, redniBroj), o.nagib ?? 0);
   const { v, koristi } = mera.racunaj({
-    glavna: (d) => uzmi(p.tacke, slika, tacka(d, ruka)),
-    pomocna: (d) => uzmi(p.tacke, slika, tacka(d, druga(ruka))),
-    oko: uzmi(p.tacke, slika, OKO[ruka]),
+    glavna: (d) => uspravno(tacka(d, ruka)),
+    pomocna: (d) => uspravno(tacka(d, druga(ruka))),
+    oko: uspravno(OKO[ruka]),
     o,
     stranaGlavne: ruka === 'desna' ? -1 : 1,
   });

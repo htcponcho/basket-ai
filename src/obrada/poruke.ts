@@ -1,11 +1,11 @@
 import type { StatistikaFrejmova } from './frejmovi.ts';
 import type { Sut } from './sutevi.ts';
-import type { Pokret } from './tacke.ts';
+import type { Pokret, Strana } from './tacke.ts';
 import type { Osobine } from './uglovi.ts';
 
 export type Procesor = 'GPU' | 'CPU';
-/** Redak pregled celog snimka, detaljno merenje šuteva, pa ponovno traženje tela na nejasnim slikama. */
-export type Korak = 'pregled' | 'skelet' | 'provera';
+/** Redak pregled celog snimka, detaljno merenje šuteva, ponovno traženje tela na nejasnim slikama, pa pomoćna šaka. */
+export type Korak = 'pregled' | 'skelet' | 'provera' | 'saka';
 
 export interface OpisSnimka {
   kodek: string | null;
@@ -37,6 +37,8 @@ export interface MerenjeObrade {
    * jer grafički čip odlaže čitanje i ono se onda uračuna u prepoznavanje.
    */
   poSliciMs: number;
+  /** Merenje pomoćne šake, samo na snimku spreda. Ako ne uspe, ostatak obrade i dalje važi. */
+  saka?: { slika: number; nadjeno: number; ukupnoMs: number } | { greska: string };
   ukupnoMs: number;
 }
 
@@ -50,8 +52,8 @@ export interface Nalaz {
 
 export type Zahtev =
   | { vrsta: 'opis'; snimak: File }
-  /** `ceo` obrađuje sve slike i kad šutevi nisu nađeni. */
-  | { vrsta: 'obrada'; snimak: File; opis: OpisSnimka; ceo: boolean };
+  /** `ceo` obrađuje sve slike i kad šutevi nisu nađeni. Kad glavna ruka nije upisana, prepoznaje se iz snimka. */
+  | { vrsta: 'obrada'; snimak: File; opis: OpisSnimka; ceo: boolean; ruka: Strana | null };
 
 export type Odgovor =
   | { vrsta: 'spreman'; blokada: boolean }

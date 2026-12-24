@@ -23,6 +23,18 @@ export function tacka(deo: Deo, strana: Strana): number {
 
 export const druga = (s: Strana): Strana => (s === 'desna' ? 'leva' : 'desna');
 
+/** Šaka ima 21 tačku, a svaka x i y u pikselima slike. */
+export const PO_SACI = 21 * 2;
+
+export interface Saka {
+  /** Koja šaka je merena. */
+  strana: Strana;
+  /** Za svaku sliku `PO_SACI` brojeva. NaN gde šaka nije tražena ili nije pouzdano nađena. */
+  tacke: Float32Array;
+  /** Za svaku sliku okrenutost dlana u stepenima: vidi `okretDlana`. */
+  dlan: Float32Array;
+}
+
 export interface Pokret {
   sirina: number;
   visina: number;
@@ -32,6 +44,8 @@ export interface Pokret {
   usporenje: number;
   /** Za svaku sliku `PO_SLICI` brojeva. NaN gde telo, ili njegov gornji deo, nije pouzdano nađeno. */
   tacke: Float32Array;
+  /** Pomoćna šaka oko izbačaja. Meri se samo na snimku spreda. */
+  saka?: Saka;
 }
 
 export interface T {

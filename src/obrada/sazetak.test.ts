@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { suter } from './proba-suter.ts';
 import { izmeriSut, MERE_SUTA, raspon } from './sazetak.ts';
 import { nadjiSuteve, nadjiTrenutke } from './sutevi.ts';
-import type { Pokret } from './tacke.ts';
+import { PO_SACI, type Pokret, type Strana } from './tacke.ts';
 import { osobine, type Pogled } from './uglovi.ts';
 
 const mera = (pogled: Pogled, id: string) => MERE_SUTA[pogled].find((m) => m.id === id)!;
 
-function meri(p: Pokret, pogled: Pogled, id: string): number | null {
+function meri(p: Pokret, pogled: Pogled, id: string, ruka: Strana = 'desna'): number | null {
   const o = osobine(p.tacke, p.vremena.length)!;
   const s = nadjiSuteve(p, o)[0]!;
-  return izmeriSut(mera(pogled, id), p, s, nadjiTrenutke(p, s, 'desna', pogled, o), 'desna', pogled, o);
+  return izmeriSut(mera(pogled, id), p, s, nadjiTrenutke(p, s, ruka, pogled, o), ruka, pogled, o);
 }
 
 describe('mere jednog šuta', () => {
@@ -46,6 +46,26 @@ describe('mere jednog šuta', () => {
     expect(meri(suter({ izbacaji: [2], pogled: 'spreda' }), 'spreda', 'pomocna-saka-posle')).toBeCloseTo(0);
   });
 
+  it('dlan pomoćne ruke: dok je na lopti i posle izbačaja', () => {
+    const p = suter({ izbacaji: [2], pogled: 'spreda' });
+    const n = p.vremena.length;
+    /** Šaka nađena na svakoj `svaka`-toj slici: 40° ispred lopte, a od 0,05 s pre izbačaja 45° ka košu. */
+    const saSakom = (svaka: number): Pokret => ({
+      ...p,
+      saka: {
+        strana: 'leva',
+        tacke: new Float32Array(n * PO_SACI).fill(NaN),
+        dlan: Float32Array.from(p.vremena, (t, i) => (i % svaka ? NaN : t < 1.95 ? -40 : 45)),
+      },
+    });
+    expect(meri(saSakom(2), 'spreda', 'pomocna-na-lopti')).toBe(-40);
+    expect(meri(saSakom(2), 'spreda', 'pomocna-dlan-posle')).toBe(45);
+    // Dve slike su premalo, a bez merenja ili za drugu ruku nema broja.
+    expect(meri(saSakom(12), 'spreda', 'pomocna-na-lopti')).toBeNull();
+    expect(meri(p, 'spreda', 'pomocna-na-lopti')).toBeNull();
+    expect(meri(saSakom(2), 'spreda', 'pomocna-dlan-posle', 'leva')).toBeNull();
+  });
+
   it('stav se deli širinom ramena, bez obzira na to koliko su dugo ruke bile gore', () => {
     const kratko = meri(suter({ izbacaji: [2], pogled: 'spreda', trajanje: 8 }), 'spreda', 'stav');
     expect(kratko).toBeCloseTo(0.8, 2);
@@ -75,6 +95,7 @@ describe('prikaz', () => {
     expect(raspon(mera('spreda', 'podlaktica-pre'), [-24, -36, -31])).toBe('24° do 36° ka glavi');
     expect(raspon(mera('spreda', 'podlaktica-izbacaj'), [-2, 3])).toBe('2° ka glavi do 3° od glave');
     expect(raspon(mera('spreda', 'pomocna-pusta'), [0.031, 0.052])).toBe('0,03 do 0,05 s pre izbačaja');
+    expect(raspon(mera('spreda', 'pomocna-na-lopti'), [-50, -37])).toBe('37° do 50° ispred lopte');
     expect(raspon(mera('strana', 'ruka-gore'), [0.91, 0.93])).toBe('0,9 s');
     expect(raspon(mera('strana', 'trup-izbacaj'), [0.2, -0.4])).toBe('pravo');
     expect(raspon(mera('strana', 'glava-dizanje'), [-4, 0, -2])).toBe('pravo do 4° nadole');

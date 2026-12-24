@@ -5,7 +5,7 @@
 import { broj } from '../izvestaj.ts';
 import { sekunda, type Sut, type Trenuci, visinaSake } from './sutevi.ts';
 import { druga, medijana, type Pokret, type Strana, tacka, uzmi } from './tacke.ts';
-import { izmeri, MERE, type Osobine, type Pogled } from './uglovi.ts';
+import { izmeri, MERE, type Osobine, type Pogled, saSmerom } from './uglovi.ts';
 
 export interface Orijentir {
   tekst: string;
@@ -41,19 +41,30 @@ const naSlici = (id: string, s: Slucaj, slika: number) =>
   izmeri(MERE[s.pogled].find((m) => m.id === id)!, s.p, slika, s.ruka, s.o);
 
 /** Sve izmerene vrednosti između dva vremena, u sekundama od izbačaja. */
-function izmedju(id: string, s: Slucaj, od: number, doo: number): number[] {
+function uVremenu(s: Slucaj, od: number, doo: number, vrednost: (slika: number) => number | null): number[] {
   const t = sekunda(s.p, s.izbacaj);
   const v: number[] = [];
   for (let i = s.sut.od; i <= s.sut.doo; i++) {
     const r = sekunda(s.p, i) - t;
     if (r < od || r > doo) continue;
-    const x = naSlici(id, s, i);
+    const x = vrednost(i);
     if (x !== null) v.push(x);
   }
   return v;
 }
 
+const izmedju = (id: string, s: Slucaj, od: number, doo: number) => uVremenu(s, od, doo, (i) => naSlici(id, s, i));
+
 const iliNista = (v: number) => (Number.isFinite(v) ? v : null);
+
+/** Uobičajena okrenutost dlana pomoćne ruke. Kad je šaka nađena na manje od tri slike, ne zna se. */
+function dlan(s: Slucaj, od: number, doo: number): number | null {
+  const { saka } = s.p;
+  // Šaka je merena pre nego što je korisnik promenio glavnu ruku.
+  if (saka?.strana !== druga(s.ruka)) return null;
+  const v = uVremenu(s, od, doo, (i) => iliNista(saka.dlan[i]!));
+  return v.length < 3 ? null : medijana(v);
+}
 
 /** Uobičajena vrednost oko jednog trenutka, ±50 ms. */
 function oko(id: string, s: Slucaj, slika: number | null): number | null {
@@ -148,7 +159,7 @@ const SA_STRANE: MeraSuta[] = [
     id: 'trup-izbacaj',
     naziv: 'Trup pri izbačaju',
     objasnjenje:
-      'Otklon od uspravnog položaja. Odrasli u radu su pri izbačaju bili skoro uspravni. Telefon mora da stoji ravno, jer se njegov nagib dodaje na ovaj broj.',
+      'Otklon od uspravnog položaja. Odrasli u radu su pri izbačaju bili skoro uspravni. Nagib telefona menja ovaj broj, pa ga aplikacija oduzme kad može da ga vidi: pogledaj „Nagib telefona“.',
     orijentir: { tekst: 'skoro uspravno, do 5°', zona: [-5, 5] },
     osa: [-30, 30],
     krajevi: ['nazad', 'napred'],
@@ -188,6 +199,17 @@ const SPREDA: MeraSuta[] = [
     racunaj: (s) => iliNista(medijana(izmedju('podlaktica-bocno', s, -0.02, 0.02))),
   },
   {
+    id: 'pomocna-na-lopti',
+    naziv: 'Pomoćna šaka na lopti',
+    objasnjenje:
+      'Kako je okrenut dlan neposredno pre nego što pomoćna ruka pusti loptu. „Pravo“ je tačno sa strane lopte, kako treneri savetuju. „Ispred lopte“ znači da je šaka prešla na stranu ka košu. Lopta zaklanja deo šake, pa broj može da pogreši i do 20°. Telefon mora da stoji tačno ispred igrača: ako stoji ukoso, broj se pomeri za toliko stepeni.',
+    orijentir: { tekst: 'sa strane lopte, do 30°', zona: [-30, 30] },
+    osa: [-90, 90],
+    krajevi: ['ispred', 'iza'],
+    ispis: saSmerom('iza lopte', 'ispred lopte'),
+    racunaj: (s) => dlan(s, -0.25, -0.1),
+  },
+  {
     id: 'pomocna-pusta',
     naziv: 'Pomoćna ruka pušta loptu',
     objasnjenje:
@@ -199,10 +221,21 @@ const SPREDA: MeraSuta[] = [
     racunaj: pomocnaPusta,
   },
   {
-    id: 'pomocna-saka-posle',
-    naziv: 'Pomoćna šaka posle izbačaja',
+    id: 'pomocna-dlan-posle',
+    naziv: 'Dlan pomoćne ruke posle izbačaja',
     objasnjenje:
-      'Kuda su okrenuti prsti u prvoj desetinki sekunde posle izbačaja. Treneri kažu da šaka ostaje ravna, sa prstima naviše. Da li su prsti ispruženi i da li palac gura loptu ovde se ne meri. To pogledaj na slici, dugmetom „Izbačaj“.',
+      'Kuda je okrenut dlan u prve dve desetinke sekunde posle izbačaja. Treba da ostane okrenut u stranu, ka mestu gde je bila lopta. Kad se okrene ka košu, treneri kažu da je palac verovatno gurnuo loptu. Broj obično pogreši oko 10°, a ponekad i 20°.',
+    orijentir: { tekst: 'u stranu, do 30°', zona: [-30, 30] },
+    osa: [-90, 90],
+    krajevi: ['od koša', 'ka košu'],
+    ispis: saSmerom('ka košu', 'od koša'),
+    racunaj: (s) => dlan(s, 0, 0.2),
+  },
+  {
+    id: 'pomocna-saka-posle',
+    naziv: 'Prsti pomoćne ruke posle izbačaja',
+    objasnjenje:
+      'Kuda su okrenuti prsti u prvoj desetinki sekunde posle izbačaja. Treneri kažu da šaka ostaje ravna, sa prstima naviše. Prsti ne moraju da budu skupljeni. Da li su ispruženi i da li palac gura loptu ne merimo dovoljno pouzdano, pa za to nema broja. Pogledaj dugmetom „Uvećaj pomoćnu šaku“.',
     orijentir: { tekst: 'prsti naviše, do 30° u stranu', zona: [-30, 30] },
     osa: [-90, 90],
     krajevi: ['ka lopti', 'od lopte'],

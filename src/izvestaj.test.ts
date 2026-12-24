@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { broj, preostalo, redoviObrade, redoviOpisa, tekstIzvestaja, trajanje, ukratko } from './izvestaj.ts';
-import type { OpisSnimka } from './obrada/poruke.ts';
+import { broj, opisNagiba, preostalo, redoviObrade, redoviOpisa, tekstIzvestaja, trajanje, ukratko } from './izvestaj.ts';
+import type { MerenjeObrade, OpisSnimka } from './obrada/poruke.ts';
 
 const opis: OpisSnimka = {
   kodek: 'hevc', kodekTacno: 'hvc1.1.6.L123.b0', sirina: 1080, visina: 1920, rotacija: 90,
@@ -35,11 +35,24 @@ describe('izveštaj', () => {
     expect(ukratko(opis)).toBe('1080 × 1920, 120 slika u sekundi, 2,0 s');
   });
 
+  it('nagib telefona piše rečima', () => {
+    // Kad su uspravne stvari na slici nagnute ulevo, telefon je bio nagnut udesno.
+    expect(opisNagiba(-1.72)).toBe('1,7° udesno');
+    expect(opisNagiba(0.5)).toBe('0,5° ulevo');
+    expect(opisNagiba(0.02)).toBe('telefon je stajao pravo');
+    expect(opisNagiba(null)).toBe('nije poznat');
+  });
+
   it('prikazuje šta je obrada uradila', () => {
-    const r = new Map(redoviObrade({
+    const merenje = {
       procesor: 'GPU', pregledano: 245, pregledMs: 9_800, slika: 240, saTelom: 238, provereno: 12, nejasnih: 3, pripremaMs: 900,
       poSliciMs: 40, ukupnoMs: 72_000,
-    }));
+    } as const;
+    const r = new Map(redoviObrade(merenje));
+    const saka = (s: MerenjeObrade['saka']) => new Map(redoviObrade({ ...merenje, saka: s })).get('Pomoćna šaka');
+    expect(r.has('Pomoćna šaka')).toBe(false);
+    expect(saka({ slika: 140, nadjeno: 93, ukupnoMs: 2_300 })).toBe('nađena na 93 od 140 slika, za 2,3 s');
+    expect(saka({ greska: 'nema memorije' })).toBe('nije merena: nema memorije');
     expect(r.get('Traženje šuteva')).toBe('245 slika za 9,8 s');
     expect(r.get('Telo pronađeno')).toBe('238 od 240 slika');
     expect(r.get('Cela obrada')).toBe('1 min 12 s');

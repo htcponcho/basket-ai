@@ -1,15 +1,18 @@
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { broj, type Red } from './izvestaj.ts';
+import { broj, opisNagiba, type Red } from './izvestaj.ts';
 import type { Nalaz } from './obrada/poruke.ts';
 import { izmeriSut, MERE_SUTA } from './obrada/sazetak.ts';
-import { nacrtajSkelet } from './obrada/skelet.ts';
+import { NAJVECI_NAGIB } from './obrada/nagib.ts';
+import { nacrtajSkelet, nacrtajUspravno } from './obrada/skelet.ts';
 import { nadjiTrenutke, pogodiRuku, sekunda } from './obrada/sutevi.ts';
-import { najblizaSlika, type Strana } from './obrada/tacke.ts';
+import { druga, najblizaSlika, type Strana, tacka, uzmi } from './obrada/tacke.ts';
 import { izmeri, MERE, type Pogled } from './obrada/uglovi.ts';
 import { Sazetak } from './Sazetak.tsx';
 
 const BRZINE: [number, string][] = [[1, '1×'], [1 / 2, '1/2'], [1 / 4, '1/4'], [1 / 8, '1/8']];
 const KLJUC_RUKE = 'glavna-ruka';
+/** Koliko puta se uveća šaka. Na ekranu telefona je inače visoka oko pola centimetra. */
+const UVECANJE = 4;
 
 /** Pregledač pušta video najmanje 0,0625 i najviše 16 puta brže, a van toga javlja grešku. */
 const brzinaPustanja = (b: number) => Math.min(16, Math.max(0.0625, b));
@@ -34,7 +37,7 @@ function Izbor<V extends string | number>({ naziv, vrednost, ponuda, promeni }: 
 }
 
 /** Ručno upisana ruka važi i za sledeće snimke. Bez nje se ruka prepoznaje iz snimka. */
-function upisanaRuka(): Strana | null {
+export function upisanaRuka(): Strana | null {
   const r = localStorage.getItem(KLJUC_RUKE);
   return r === 'leva' || r === 'desna' ? r : null;
 }
@@ -52,9 +55,15 @@ export interface PregledRef {
 
 /** Snimak sa skeletom, šut po šut i sliku po sliku, i ono što je izmereno. */
 export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; ref: Ref<PregledRef> }) {
-  const { pokret, osobine: o, sutevi } = nalaz;
+  const { pokret, sutevi } = nalaz;
   const { vremena, usporenje } = pokret;
   const n = vremena.length;
+
+  /** Nagib koji je korisnik sam podesio. Bez njega važi nađeni. */
+  const [mojNagib, setMojNagib] = useState<number | null>(null);
+  const [proveravaNagib, setProveravaNagib] = useState(false);
+  const nagib = mojNagib ?? nalaz.osobine.nagib;
+  const o = useMemo(() => ({ ...nalaz.osobine, nagib }), [nalaz, nagib]);
 
   const [pogled, setPogled] = useState<Pogled>(o.pogled);
   const [ruka, setRuka] = useState<Strana>(() => upisanaRuka() ?? pogodiRuku(pokret, sutevi, o));
@@ -90,10 +99,14 @@ export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; re
   const [klizac, setKlizac] = useState(cilj.current);
   const [pusta, setPusta] = useState(false);
   const [brzina, setBrzina] = useState(1 / 4);
+  const imaSaku = pogled === 'spreda' && pokret.saka?.strana === druga(ruka);
+  const [zeliUvecano, setZeliUvecano] = useState(false);
+  const uvecano = imaSaku && zeliUvecano;
 
   useImperativeHandle(ref, () => ({
-    redovi: () =>
-      sutevi.map((_, k) => {
+    redovi: () => [
+      ['Nagib telefona', `${opisNagiba(nagib)}${mojNagib === null ? '' : `, ručno (nađeno: ${opisNagiba(nalaz.osobine.nagib)})`}`],
+      ...sutevi.map((_, k): Red => {
         const { izbacaj, dizanje } = trenuci[k]!;
         const pomeren = ispravke[k] !== undefined && nadjeni[k]!.izbacaj !== null
           ? [`izbačaj ručno pomeren za ${broj(1000 * (sekunda(pokret, ispravke[k]!) - sekunda(pokret, nadjeni[k]!.izbacaj!)))} ms`]
@@ -109,6 +122,7 @@ export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; re
         });
         return [naziv, [...pomeren, ...kretanje, ...mere].join('; ')];
       }),
+    ],
   }));
 
   /** Sredina trajanja slike: na samoj granici pregledač ume da prikaže susednu. */
@@ -138,6 +152,7 @@ export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; re
     v.src = adresa;
     return () => {
       v.removeAttribute('src');
+      v.load();
       URL.revokeObjectURL(adresa);
     };
   }, [snimak]);
@@ -163,8 +178,16 @@ export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; re
     const p = platno.current!;
     const c = p.getContext('2d')!;
     c.clearRect(0, 0, p.width, p.height);
-    nacrtajSkelet(c, pokret, slika, ruka);
-  }, [pokret, slika, ruka]);
+    // Uvećane linije bi prekrile prste, pa se crtaju tanje.
+    nacrtajSkelet(c, pokret, slika, ruka, uvecano ? 0.4 : 1);
+    if (proveravaNagib) nacrtajUspravno(c, nagib ?? 0);
+    const saka = uzmi(pokret.tacke, slika, tacka('saka', druga(ruka)));
+    for (const { style } of [video.current!, p]) {
+      style.scale = uvecano ? String(UVECANJE) : '';
+      // Uvećava se oko šake. Gde ona nije nađena, ostaje prethodno mesto.
+      if (!Number.isNaN(saka.x)) style.transformOrigin = `${(100 * saka.x) / pokret.sirina}% ${(100 * saka.y) / pokret.visina}%`;
+    }
+  }, [pokret, slika, ruka, proveravaNagib, nagib, uvecano]);
 
   function pustiIliStani() {
     const v = video.current!;
@@ -270,7 +293,38 @@ export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; re
             </button>
           </div>
         )}
+        {imaSaku && (
+          <button type="button" className="sporedno" onClick={() => setZeliUvecano(!zeliUvecano)}>
+            {uvecano ? 'Prikaži celu sliku' : 'Uvećaj pomoćnu šaku'}
+          </button>
+        )}
       </div>
+
+      <details className="nagib" onToggle={(e) => setProveravaNagib(e.currentTarget.open)}>
+        <summary>Nagib telefona: {opisNagiba(nagib)}</summary>
+        <p>
+          {nagib === null
+            ? 'Na snimku nema dovoljno uspravnih stvari iz kojih bi se video nagib, pa nije uračunat.'
+            : 'Svi uglovi su ispravljeni za ovaj nagib.'}{' '}
+          Isprekidane linije na slici treba da budu u istom pravcu kao stubovi, vrata ili ivice zgrada blizu igrača. Ako
+          nisu, pomeri klizač.
+        </p>
+        <input
+          type="range"
+          min={-NAJVECI_NAGIB}
+          max={NAJVECI_NAGIB}
+          step={0.1}
+          value={nagib ?? 0}
+          onChange={(e) => setMojNagib(Number(e.target.value))}
+          aria-label="Nagib telefona"
+          aria-valuetext={opisNagiba(nagib)}
+        />
+        {mojNagib !== null && (
+          <button type="button" className="sporedno" onClick={() => setMojNagib(null)}>
+            {nalaz.osobine.nagib === null ? 'Ne uračunavaj nagib' : 'Vrati nađeni nagib'}
+          </button>
+        )}
+      </details>
 
       {trenutak && (
         <>
@@ -308,6 +362,9 @@ export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; re
       <section className="podesavanja">
         <Izbor naziv="Brzina" vrednost={brzina} ponuda={BRZINE} promeni={promeniBrzinu} />
         <Izbor naziv="Glavna ruka" vrednost={ruka} ponuda={[['desna', 'Desna'], ['leva', 'Leva']]} promeni={promeniRuku} />
+        {pogled === 'spreda' && pokret.saka?.strana === ruka && (
+          <p className="tiho">Pomoćna šaka je merena za drugu ruku. Da se izmeri ova, izaberi snimak ponovo.</p>
+        )}
         <Izbor naziv="Snimano" vrednost={pogled} ponuda={[['strana', 'Sa strane'], ['spreda', 'Spreda']]} promeni={setPogled} />
       </section>
 
