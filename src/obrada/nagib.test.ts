@@ -34,6 +34,10 @@ const nagib = (p: Pozadina, x = W / 2) => nagibIzLinija(uspravneLinije(p), p, x)
 const stubovi = (ugao: number, sirenje = 0): Stub[] =>
   [150, 420, 700, 960].map((x, i) => ({ x, od: 200 + 60 * i, doo: 800 + 90 * i, ugao: ugao + (sirenje * (x - W / 2)) / (W / 2) }));
 
+/** Prozori zgrade preko puta igrališta: visoki samo 22 piksela, u dva reda. */
+const prozori = (ugao: number, kolone: number[]): Stub[] =>
+  kolone.flatMap((x) => [640, 730, 820].map((od) => ({ x: x - (od - H / 2) * Math.tan((ugao * Math.PI) / 180), od, doo: od + 22, ugao })));
+
 describe('nagib telefona', () => {
   it('čita se sa stvari koje stoje uspravno', () => {
     for (const ugao of [-6, -1.7, 0, 3.2]) expect(nagib(slika(stubovi(ugao)))).toBeCloseTo(ugao, 0.5);
@@ -47,6 +51,15 @@ describe('nagib telefona', () => {
     const p = slika(stubovi(1, 2));
     expect(Math.abs(nagib(p, 270)! - 0)).toBeLessThan(0.4);
     expect(Math.abs(nagib(p, 810)! - 2)).toBeLessThan(0.4);
+  });
+
+  it('mnogo malih prozora vredi više od nekoliko krivih stabala', () => {
+    const stabla = [{ x: 730, od: 500, doo: 560, ugao: 1 }, { x: 930, od: 600, doo: 665, ugao: 3.4 }, { x: 1010, od: 420, doo: 490, ugao: 2.2 }];
+    for (const ugao of [-0.8, 1.5]) {
+      const v = nagib(slika([...prozori(ugao, [60, 250, 440, 630, 820]), ...stabla]));
+      expect(Math.abs(v! - ugao)).toBeLessThan(0.3);
+    }
+    expect(nagib(slika(prozori(-0.8, [200])))).toBeNull();
   });
 
   it('ne pogađa kad nema iz čega da se vidi', () => {

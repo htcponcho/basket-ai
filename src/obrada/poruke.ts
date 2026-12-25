@@ -17,6 +17,8 @@ export interface OpisSnimka {
   fpsKamere: number | null;
   usporenje: number;
   mozeTacno: boolean;
+  /** Kada je snimljen, u milisekundama od 1970. */
+  snimljeno: number;
 }
 
 export interface MerenjeObrade {

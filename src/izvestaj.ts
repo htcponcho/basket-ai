@@ -54,6 +54,12 @@ export function opisNagiba(nagib: number | null): string {
   return `${broj(Math.abs(nagib), 1)}° ${nagib < 0 ? 'udesno' : 'ulevo'}`;
 }
 
+/** Sat i minut, na primer 9:05. */
+export function sati(vreme: number): string {
+  const v = new Date(vreme);
+  return `${v.getHours()}:${String(v.getMinutes()).padStart(2, '0')}`;
+}
+
 export function redoviObrade(m: MerenjeObrade): Red[] {
   const { saka } = m;
   return [

@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { preostalo, type Red, redoviObrade, redoviOpisa, tekstIzvestaja, ukratko } from './izvestaj.ts';
 import type { Korak, MerenjeObrade, Nalaz, Odgovor, OpisSnimka } from './obrada/poruke.ts';
+import { Libela } from './Libela.tsx';
 import { Pregled, type PregledRef, upisanaRuka } from './Pregled.tsx';
+import { useBudanEkran } from './useBudanEkran.ts';
 import { useRadnik } from './useRadnik.ts';
 
 type Rad = { korak: 'citanje' | 'priprema' } | { korak: Korak; deo: number; ostalo: number | null };
@@ -89,28 +91,7 @@ export function App() {
 
   // Dok obrada traje ekran ne sme da se ugasi, jer telefon tada uspori ili zaustavi obradu.
   const obradjuje = rad !== null && rad.korak !== 'citanje';
-  useEffect(() => {
-    if (!obradjuje) return;
-    let brava: WakeLockSentinel | null = null;
-    let ziv = true;
-    const uzmi = () => {
-      if (document.visibilityState !== 'visible') return;
-      navigator.wakeLock?.request('screen').then(
-        (b) => {
-          if (ziv) brava = b;
-          else b.release();
-        },
-        () => undefined, // Štednja baterije može da odbije; obrada ide dalje.
-      );
-    };
-    uzmi();
-    document.addEventListener('visibilitychange', uzmi);
-    return () => {
-      ziv = false;
-      document.removeEventListener('visibilitychange', uzmi);
-      brava?.release();
-    };
-  }, [obradjuje]);
+  useBudanEkran(obradjuje);
 
   function izaberi(f: File | undefined) {
     if (!f) return;
@@ -185,6 +166,8 @@ export function App() {
 
       {greska && <p className="greska" role="alert">{greska}</p>}
 
+      {!rezultat && !rad && <Libela />}
+
       {opis && !rezultat && !rad && (
         <section>
           <p>{ukratko(opis)}</p>
@@ -223,8 +206,14 @@ export function App() {
         </section>
       )}
 
-      {rezultat && snimak && (
-        <Pregled key={snimak.name + snimak.lastModified} ref={pregled} snimak={snimak} nalaz={rezultat.nalaz} />
+      {rezultat && snimak && opis && (
+        <Pregled
+          key={snimak.name + snimak.lastModified}
+          ref={pregled}
+          snimak={snimak}
+          snimljeno={opis.snimljeno}
+          nalaz={rezultat.nalaz}
+        />
       )}
 
       {podaci.length > 0 && !rad && (

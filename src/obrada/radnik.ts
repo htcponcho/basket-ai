@@ -18,6 +18,7 @@ import {
 } from './tacke.ts';
 import { type Osobine, osobine, skeletMoguc } from './uglovi.ts';
 import { popuniIzmedju, ublaziDeo } from './ublazavanje.ts';
+import { vremeSnimanja } from './vreme.ts';
 
 /** Koliko slika u stvarnoj sekundi se gleda dok se traže šutevi. Na probnim snimcima ih nađe sve i sa pet. */
 const PREGLED_FPS = 10;
@@ -77,6 +78,7 @@ async function opisi(snimak: File): Promise<OpisSnimka> {
       fpsKamere,
       usporenje: usporenje(frejmovi.fps, fpsKamere),
       mozeTacno: await traka.canDecode(),
+      snimljeno: (await vremeSnimanja(snimak)) ?? snimak.lastModified,
     };
   } finally {
     ulaz.dispose();

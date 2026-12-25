@@ -151,6 +151,10 @@ h2 { margin: 0; font-size: 1.2rem; }
 .tacka.ova { width: 14px; height: 14px; background: var(--glavna); }
 .osa .tacka { position: absolute; top: 50%; transform: translate(-50%, -50%); }
 
+.libela-broj { font-size: 2.5rem; font-weight: 600; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+.libela-poruka { text-align: center; font-weight: 600; }
+.dobro { color: var(--dobro); }
+
 .podesavanja { display: grid; gap: 0.75rem; }
 .izbor { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; border: 0; }
 .izbor legend { padding: 0; margin-bottom: 0.25rem; color: var(--tisi); font-size: 0.85rem; }
@@ -162,6 +166,8 @@ h2 { margin: 0; font-size: 1.2rem; }
 
 details { border-top: 1px solid var(--linija); padding-top: 0.75rem; }
 details[open] { display: grid; gap: 0.75rem; }
+/* Sadržaj je u svojoj kutiji, pa mu razmak treba posebno. */
+details::details-content { display: grid; gap: 0.75rem; }
 summary { cursor: pointer; padding: 0.25rem 0; color: var(--tisi); }
 .objasnjenja div { display: block; }
 .objasnjenja dt { color: var(--tekst); font-weight: 600; }

@@ -27,11 +27,20 @@ export interface Linija {
 export const NAJVECI_NAGIB = 10;
 
 const STEPEN = 180 / Math.PI;
-/** Najslabija ivica, u nivoima sive po pikselu. */
-const NAJSLABIJA_IVICA = 3;
-/** Najkraća linija, u visinama slike. Prozor na zgradi preko puta igrališta je oko 0,025. */
-const NAJKRACA = 0.02;
-const NAJVECA_KRIVINA = 0.5;
+/** Od koje dužine je linija duga, u visinama slike. */
+const DUGA = 0.02;
+interface Vrsta {
+  /** Najslabija ivica, u nivoima sive po pikselu. */
+  ivica: number;
+  /** U visinama slike. */
+  najkraca: number;
+  /** U pikselima. */
+  krivina: number;
+}
+/** Stub se vidi po dužini, pa sme i da se slabo izdvaja iz pozadine. */
+const DUGE: Vrsta = { ivica: 3, najkraca: DUGA, krivina: 0.5 };
+/** Prozor zgrade preko puta igrališta je visok samo oko 0,012, ali je oštar i prav, a grane i lišće nisu. */
+const KRATKE: Vrsta = { ivica: 6, najkraca: 0.0095, krivina: 0.3 };
 /** Ivica stoji ako se piksel ne menja više od ovoga i od same jačine ivice. Šum noćnog snimka je oko 2. */
 const MIRNO = 4;
 
@@ -59,9 +68,14 @@ export function sabiracPozadine(sirina: number, visina: number) {
   };
 }
 
-/** Povezuje ivice nepokretnih stvari red po red i zadržava samo prave delove. */
-export function uspravneLinije({ sirina: w, visina: h, siva: g, nemir }: Pozadina): Linija[] {
-  const najkraca = NAJKRACA * h;
+/** Sve prave, skoro uspravne ivice nepokretnih stvari. */
+export function uspravneLinije(p: Pozadina): Linija[] {
+  return [...povezi(p, DUGE), ...povezi(p, KRATKE).filter((q) => q.duzina < DUGA * p.visina)];
+}
+
+/** Povezuje ivice red po red i zadržava samo prave delove. */
+function povezi({ sirina: w, visina: h, siva: g, nemir }: Pozadina, vrsta: Vrsta): Linija[] {
+  const najkraca = vrsta.najkraca * h;
   const najstrmije = Math.tan((NAJVECI_NAGIB + 6) / STEPEN);
   const linije: Linija[] = [];
 
@@ -96,7 +110,7 @@ export function uspravneLinije({ sirina: w, visina: h, siva: g, nemir }: Pozadin
       }
     }
     const krivina = Math.sqrt(zbir / n);
-    if (krivina <= NAJVECA_KRIVINA && najvece < 4 * NAJVECA_KRIVINA) {
+    if (krivina <= vrsta.krivina && najvece < 4 * vrsta.krivina) {
       const ugao = -Math.atan(nagib) * STEPEN;
       if (Math.abs(ugao) <= NAJVECI_NAGIB + 3) linije.push({ x: sx, duzina: ys[doo - 1]! - ys[od]!, ugao, krivina });
       return;
@@ -127,7 +141,7 @@ export function uspravneLinije({ sirina: w, visina: h, siva: g, nemir }: Pozadin
       const s = Math.abs(snaga[x]!);
       const levo = Math.abs(snaga[x - 1]!);
       const desno = Math.abs(snaga[x + 1]!);
-      if (s < NAJSLABIJA_IVICA || s < levo || s <= desno) continue;
+      if (s < vrsta.ivica || s < levo || s <= desno) continue;
       const i = r + x;
       const uspravno = (g[i + w - 1]! + 2 * g[i + w]! + g[i + w + 1]! - g[i - w - 1]! - 2 * g[i - w]! - g[i - w + 1]!) / 8;
       if (Math.abs(uspravno) > s * najstrmije + 1 || nemir[i]! > MIRNO + s) continue;
@@ -176,6 +190,11 @@ const KOLONA = 40;
 /** Koliko linija sme da odstupi od zajedničkog nagiba, u stepenima. */
 const ODSTUPANJE = 0.5;
 /**
+ * Kratkoj liniji se ugao zna slabije, pa sme više. Mesto ivice vara oko 0,2 piksela, a ovo je trostruka greška
+ * koja iz toga izađe: za prozor od 22 piksela još 1,2°, a za stub od 200 piksela ništa.
+ */
+const KRATKA_VARA = 119;
+/**
  * Kad je telefon nagnut i napred ili nazad, uspravne stvari se u slici razilaze: ugao se menja od levog do
  * desnog kraja. Uobičajeno i najviše, u stepenima od sredine do ivice slike.
  */
@@ -194,6 +213,7 @@ export function nagibIzLinija(linije: Linija[], { sirina, visina }: Pick<Pozadin
     // Od −1 na levoj do 1 na desnoj ivici slike.
     m: (2 * q.x) / sirina - 1,
     ugao: q.ugao,
+    sme: ODSTUPANJE + KRATKA_VARA / q.duzina ** 1.5,
     duzina: q.duzina / visina,
     kolona: Math.floor((KOLONA * q.x) / sirina),
     tezina: (q.duzina / visina) * Math.exp(-((q.krivina / 0.3) ** 2)),
@@ -204,7 +224,7 @@ export function nagibIzLinija(linije: Linija[], { sirina, visina }: Pick<Pozadin
   const ocena = (a: number, b: number) => {
     let z = 0;
     for (const q of l) {
-      const e = (q.ugao - a - b * q.m) / ODSTUPANJE;
+      const e = (q.ugao - a - b * q.m) / q.sme;
       if (e > -1 && e < 1) z += q.tezina * (1 - e * e) ** 2;
     }
     return z * Math.exp(-((b / SIRENJE) ** 2) / 8);

@@ -6,6 +6,7 @@ const opis: OpisSnimka = {
   kodek: 'hevc', kodekTacno: 'hvc1.1.6.L123.b0', sirina: 1080, visina: 1920, rotacija: 90,
   frejmovi: { broj: 240, trajanje: 8, fps: 30, najveciRazmak: 1 },
   fpsKamere: 120, usporenje: 4, mozeTacno: true,
+  snimljeno: Date.UTC(2026, 11, 24),
 };
 
 describe('izveštaj', () => {

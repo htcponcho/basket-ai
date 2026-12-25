@@ -1,5 +1,6 @@
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { broj, opisNagiba, type Red } from './izvestaj.ts';
+import { broj, opisNagiba, type Red, sati } from './izvestaj.ts';
+import { procitajOcitavanja, zaSnimak } from './libela.ts';
 import type { Nalaz } from './obrada/poruke.ts';
 import { izmeriSut, MERE_SUTA } from './obrada/sazetak.ts';
 import { NAJVECI_NAGIB } from './obrada/nagib.ts';
@@ -13,6 +14,8 @@ const BRZINE: [number, string][] = [[1, '1×'], [1 / 2, '1/2'], [1 / 4, '1/4'], 
 const KLJUC_RUKE = 'glavna-ruka';
 /** Koliko puta se uveća šaka. Na ekranu telefona je inače visoka oko pola centimetra. */
 const UVECANJE = 4;
+/** Kad se libela i pozadina toliko razlikuju, stalak je možda pomeren posle libele. */
+const RAZLIKA_NAGIBA = 1.5;
 
 /** Pregledač pušta video najmanje 0,0625 i najviše 16 puta brže, a van toga javlja grešku. */
 const brzinaPustanja = (b: number) => Math.min(16, Math.max(0.0625, b));
@@ -54,15 +57,26 @@ export interface PregledRef {
 }
 
 /** Snimak sa skeletom, šut po šut i sliku po sliku, i ono što je izmereno. */
-export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; ref: Ref<PregledRef> }) {
+export function Pregled({ snimak, snimljeno, nalaz, ref }: {
+  snimak: File;
+  /** Kada je snimak nastao, u milisekundama od 1970. */
+  snimljeno: number;
+  nalaz: Nalaz;
+  ref: Ref<PregledRef>;
+}) {
   const { pokret, sutevi } = nalaz;
   const { vremena, usporenje } = pokret;
   const n = vremena.length;
 
-  /** Nagib koji je korisnik sam podesio. Bez njega važi nađeni. */
+  /** Libela pre snimanja je pouzdanija od onoga što se vidi u pozadini. */
+  const [libela] = useState(() => zaSnimak(procitajOcitavanja(), snimljeno));
+  const izPozadine = nalaz.osobine.nagib;
+  const izmeren = libela?.nagib ?? izPozadine;
+  const neslaganje = libela !== null && izPozadine !== null && Math.abs(libela.nagib - izPozadine) >= RAZLIKA_NAGIBA;
+  /** Nagib koji je korisnik sam podesio. Bez njega važi izmereni. */
   const [mojNagib, setMojNagib] = useState<number | null>(null);
   const [proveravaNagib, setProveravaNagib] = useState(false);
-  const nagib = mojNagib ?? nalaz.osobine.nagib;
+  const nagib = mojNagib ?? izmeren;
   const o = useMemo(() => ({ ...nalaz.osobine, nagib }), [nalaz, nagib]);
 
   const [pogled, setPogled] = useState<Pogled>(o.pogled);
@@ -105,7 +119,11 @@ export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; re
 
   useImperativeHandle(ref, () => ({
     redovi: () => [
-      ['Nagib telefona', `${opisNagiba(nagib)}${mojNagib === null ? '' : `, ručno (nađeno: ${opisNagiba(nalaz.osobine.nagib)})`}`],
+      ['Nagib telefona', [
+        `${opisNagiba(nagib)}${mojNagib === null ? '' : ', ručno'}`,
+        ...(libela ? [`libela u ${sati(libela.doo)}: ${opisNagiba(libela.nagib)}`] : []),
+        `iz pozadine: ${opisNagiba(izPozadine)}`,
+      ].join('; ')],
       ...sutevi.map((_, k): Red => {
         const { izbacaj, dizanje } = trenuci[k]!;
         const pomeren = ispravke[k] !== undefined && nadjeni[k]!.izbacaj !== null
@@ -301,7 +319,17 @@ export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; re
       </div>
 
       <details className="nagib" onToggle={(e) => setProveravaNagib(e.currentTarget.open)}>
-        <summary>Nagib telefona: {opisNagiba(nagib)}</summary>
+        <summary>
+          Nagib telefona: {opisNagiba(nagib)}
+          {libela && mojNagib === null && (neslaganje ? ', po libeli, a pozadina pokazuje drugačije' : ', po libeli')}
+        </summary>
+        {libela && <p>Libela je u {sati(libela.doo)}, pre snimanja, pokazala: {opisNagiba(libela.nagib)}.</p>}
+        {neslaganje && mojNagib === null && (
+          <>
+            <p>Stvari u pozadini pokazuju: {opisNagiba(izPozadine)}. Ako je stalak posle libele pomeren, uzmi taj broj.</p>
+            <button type="button" className="sporedno" onClick={() => setMojNagib(izPozadine)}>Uzmi nagib iz pozadine</button>
+          </>
+        )}
         <p>
           {nagib === null
             ? 'Na snimku nema dovoljno uspravnih stvari iz kojih bi se video nagib, pa nije uračunat.'
@@ -321,7 +349,7 @@ export function Pregled({ snimak, nalaz, ref }: { snimak: File; nalaz: Nalaz; re
         />
         {mojNagib !== null && (
           <button type="button" className="sporedno" onClick={() => setMojNagib(null)}>
-            {nalaz.osobine.nagib === null ? 'Ne uračunavaj nagib' : 'Vrati nađeni nagib'}
+            {izmeren === null ? 'Ne uračunavaj nagib' : 'Vrati izmereni nagib'}
           </button>
         )}
       </details>
