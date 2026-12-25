@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { promeniJezik } from '../jezik.ts';
 import { suter } from './proba-suter.ts';
 import { izmeriSut, MERE_SUTA, odDo, raspon, velicina } from './sazetak.ts';
 import { nadjiSuteve, nadjiTrenutke, type Sut } from './sutevi.ts';
@@ -118,6 +119,20 @@ describe('prikaz', () => {
     for (const m of [...MERE_SUTA.strana, ...MERE_SUTA.spreda]) {
       for (const v of m.osa) if (/^\d/.test(m.ispis(v))) expect(m.ispis(v).slice(velicina(m, v).length), `${m.id} ${v}`).toMatch(/^( |$)/);
     }
+  });
+
+  it('na engleskom su raspon i promena bez ponavljanja, i svaka jedinica je cela', () => {
+    promeniJezik('en');
+    const r = [
+      raspon(mera('spreda', 'podlaktica-pre'), [-24, -36, -31]), raspon(mera('strana', 'glava-dizanje'), [-4, 0, -2]),
+      raspon(mera('spreda', 'pomocna-pusta'), [0.031, 0.052]), odDo(mera('strana', 'doskok'), 1.9, 0.7),
+      odDo(mera('spreda', 'podlaktica-izbacaj'), -4, 3), velicina(mera('strana', 'doskok'), 1.9), velicina(mera('strana', 'ruka-gore'), 0.9),
+    ];
+    promeniJezik('sr');
+    expect(r).toEqual([
+      '24° to 36° toward the head', 'from straight to 4° down', '0.03 to 0.05 s before release', 'from 1.9 foot lengths to 0.7 foot lengths forward',
+      'from 4° toward the head to 3° away from the head', '1.9 foot lengths', '0.9 s',
+    ]);
   });
 
   it('raspon ne ponavlja jedinicu i smer', () => {

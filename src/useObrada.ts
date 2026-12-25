@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import type { Dvojezicno } from './jezik.ts';
 import type { Korak, MerenjeObrade, Nalaz, Odgovor, OpisSnimka } from './obrada/poruke.ts';
 import type { Strana } from './obrada/tacke.ts';
 import type { Pogled } from './obrada/uglovi.ts';
@@ -38,7 +39,7 @@ export function useObrada(naNalaz: (nalaz: Nalaz, opis: OpisSnimka) => void) {
   const [rad, setRad] = useState<Rad | null>(null);
   const [rezultat, setRezultat] = useState<{ nalaz: Nalaz; merenje: MerenjeObrade } | null>(null);
   const [nemaSuteva, setNemaSuteva] = useState(false);
-  const [greska, setGreska] = useState<string | null>(null);
+  const [greska, setGreska] = useState<Dvojezicno | null>(null);
   /** Dok korisnik ne izabere, važi udaljenost iz ranije obrade istog snimka. */
   const [udaljenost, setUdaljenost] = useState<number | null | undefined>(undefined);
   const izabran = useRef<File | null>(null);

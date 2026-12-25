@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { broj } from './izvestaj.ts';
+import { odIzbacaja } from './izvestaj.ts';
+import { tr } from './jezik.ts';
 import {
   type DeoKretnje, type Kretnja, KRETNJA_FPS, KRETNJA_PRE, KRETNJA_SLIKA, okvirKretnje, tackaKretnje, vremeKretnje,
 } from './obrada/kretnja.ts';
@@ -112,20 +113,20 @@ export function Kretnje({ sutevi }: { sutevi: ZaCrtanje[] }) {
   const gore = Math.min(-4.5, ...okviri.map((o) => o.gore - 0.3));
   return (
     <div className="kretnje">
-      <svg viewBox={`${levo} ${gore} ${desno - levo} ${0.5 - gore}`} role="img" aria-label={sutevi.length > 1 ? 'Dva šuta jedan preko drugog' : 'Pokret tela u šutu'}>
+      <svg viewBox={`${levo} ${gore} ${desno - levo} ${0.5 - gore}`} role="img" aria-label={sutevi.length > 1 ? tr('Dva šuta jedan preko drugog', 'Two shots, one over the other') : tr('Pokret tela u šutu', 'Movement of the body during the shot')}>
         <line className="tlo" x1={levo} x2={desno} y1={TLO} y2={TLO} strokeWidth={0.02} />
         {sutevi.map((s, i) => (
           <g key={i} transform={`translate(0 ${okviri[i]!.pomak})`}><Igrac {...s} slika={slika} redni={i + 1} /></g>
         ))}
       </svg>
       <div className="komande">
-        <input type="range" min={0} max={poslednja} value={slika} onChange={(e) => idi(Number(e.target.value))} aria-label="Trenutak šuta" />
-        <output>{t === 0 ? 'izbačaj' : `${broj(Math.abs(t), 2)} s ${t < 0 ? 'pre' : 'posle'} izbačaja`}</output>
+        <input type="range" min={0} max={poslednja} value={slika} onChange={(e) => idi(Number(e.target.value))} aria-label={tr('Trenutak šuta', 'Moment of the shot')} />
+        <output>{odIzbacaja(t)}</output>
         <div className="dugmad">
-          <button type="button" className="sporedno" onClick={() => idi(slika - 1)} aria-label="Slika nazad">−1</button>
-          <button type="button" className="sporedno" onClick={() => idi(slika + 1)} aria-label="Slika napred">+1</button>
-          <button type="button" onClick={() => setPusta(!pusta)}>{pusta ? 'Stani' : 'Pusti'}</button>
-          <button type="button" className="sporedno siroko" onClick={() => idi(KRETNJA_PRE)}>Izbačaj</button>
+          <button type="button" className="sporedno" onClick={() => idi(slika - 1)} aria-label={tr('Slika nazad', 'Back one frame')}>−1</button>
+          <button type="button" className="sporedno" onClick={() => idi(slika + 1)} aria-label={tr('Slika napred', 'Forward one frame')}>+1</button>
+          <button type="button" onClick={() => setPusta(!pusta)}>{pusta ? tr('Stani', 'Pause') : tr('Pusti', 'Play')}</button>
+          <button type="button" className="sporedno siroko" onClick={() => idi(KRETNJA_PRE)}>{tr('Izbačaj', 'Release')}</button>
         </div>
       </div>
     </div>

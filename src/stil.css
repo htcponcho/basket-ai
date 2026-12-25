@@ -75,6 +75,36 @@ main > *, section > * { min-width: 0; }
   color: var(--tekst);
 }
 .zaglavlje, .naslovna { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem 0.75rem; }
+.naslovna { grid-template-columns: auto 1fr auto auto; gap: 0.5rem; }
+/* Klizač za jezik: obojeno dugme stoji na izabranom jeziku. */
+.jezik {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: 5.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--linija);
+  border-radius: 1.375rem;
+  background: var(--kartica);
+  color: var(--tisi);
+  font-size: 0.85rem;
+}
+.jezik::before {
+  content: '';
+  position: absolute;
+  inset: 3px 50% 3px 3px;
+  border-radius: 1.2rem;
+  background: var(--glavna);
+  transition: translate 0.2s;
+}
+.jezik[aria-checked='true']::before { translate: 100%; }
+.jezik span { position: relative; }
+.jezik[aria-checked='false'] span:first-child, .jezik[aria-checked='true'] span:last-child { color: var(--na-glavnoj); }
+@media (prefers-reduced-motion: reduce) {
+  .jezik::before { transition: none; }
+}
 .zaglavlje p { grid-column: 1 / -1; }
 .naslovna h1 { font-size: 1.75rem; }
 .naslovna img { display: block; }

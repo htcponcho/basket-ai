@@ -1,4 +1,4 @@
-/** Rad bez interneta i ikonica na telefonu. Fajlove čuva alati/sw.js. */
+/** Rad bez interneta i dodavanje ikonice. Fajlove čuva alati/sw.js. */
 import { useEffect, useReducer, useState, useSyncExternalStore } from 'react';
 
 export interface BezMreze {
@@ -74,7 +74,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 window.addEventListener('appinstalled', () => postavi(null));
 
-/** Dodaje ikonicu na telefon, ili null kad pregledač to sada ne nudi. */
+/** Dodaje ikonicu na ovaj uređaj, ili null kad pregledač to sada ne nudi. */
 export function useIkonica(): (() => void) | null {
   const p = useSyncExternalStore((f) => {
     slusaoci.add(f);

@@ -11,12 +11,15 @@ import { Podesavanja } from './ekrani/Podesavanja.tsx';
 import { SacuvanaAnaliza } from './ekrani/SacuvanaAnaliza.tsx';
 import { Trening } from './ekrani/Trening.tsx';
 import { Uporedi } from './ekrani/Uporedi.tsx';
+import { tr } from './jezik.ts';
 import { oznakaSnimka } from './podaci.ts';
 import { useStrana } from './strana.ts';
+import { useJezik } from './useJezik.ts';
 import { useObrada } from './useObrada.ts';
 import { usePodaci } from './usePodaci.ts';
 
 export function App() {
+  const jezik = useJezik();
   const skladiste = usePodaci();
   const { podaci, aktivan, greska } = skladiste;
   const [ekran, id, redni] = useStrana();
@@ -31,6 +34,11 @@ export function App() {
     skladiste.sacuvajAnalizu(zaIstoriju(nalaz, opis, r, Date.now()));
   });
 
+  // Od ovoga zavisi izgovor čitača ekrana.
+  useEffect(() => {
+    document.documentElement.lang = tr('sr-Latn', 'en');
+  }, [jezik]);
+
   // U zagradama, jer noviji pregledač ovde vraća obećanje, a React bi ga shvatio kao čišćenje.
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -39,7 +47,7 @@ export function App() {
   const analiza = ekran === 'analiza' && podaci?.analize.find((a) => a.id === id);
   return (
     <main>
-      {greska && <p className="greska" role="alert">{greska}</p>}
+      {greska && <p className="greska" role="alert">{tr(greska)}</p>}
       {podaci && (
         analiza ? <SacuvanaAnaliza key={analiza.id} analiza={analiza} skladiste={skladiste} />
         : ekran === 'nova' ? <Nova obrada={obrada} skladiste={skladiste} />

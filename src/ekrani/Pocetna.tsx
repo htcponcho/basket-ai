@@ -1,8 +1,11 @@
 import { type ComponentProps } from 'react';
-import { type BezMreze, useIkonica } from '../bezMreze.ts';
+import type { BezMreze } from '../bezMreze.ts';
+import { PrekidacJezika } from '../delovi.tsx';
 import { broj, datum, SUT, uzBroj } from '../izvestaj.ts';
 import { Ikona } from '../Ikona.tsx';
-import { dan, poDanima, pravi, ucinak, uzrast } from '../podaci.ts';
+import { Ikonica } from '../Ikonica.tsx';
+import { tr } from '../jezik.ts';
+import { dan, imeIgraca, poDanima, pravi, ucinak, uzrast } from '../podaci.ts';
 import { savetZa } from '../saveti.ts';
 import { grupisi } from '../trening.ts';
 import type { Obrada } from '../useObrada.ts';
@@ -29,39 +32,40 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
   obrada: Obrada;
   bezMreze: BezMreze;
 }) {
-  const dodajIkonicu = useIkonica();
   const analize = podaci!.analize.filter((a) => a.igrac === aktivan.id);
   const poslednji = poDanima(analize)[0];
   const sutevi = poslednji?.analize.flatMap(pravi) ?? [];
   const { pogodaka, upisano } = ucinak(sutevi);
   const savet = poslednji && savetZa(grupisi(poslednji.analize), uzrast(aktivan, poslednji.dan)).savet;
+  const procenat = broj((100 * pogodaka) / upisano);
   return (
     <>
       <header className="naslovna">
         <img src="./ikonica.svg" alt="" width="36" height="36" />
         <h1>Basket AI</h1>
-        <a className="okruglo" href="#/podesavanja" aria-label="Podešavanja"><Ikona ime="podesavanja" /></a>
+        <a className="okruglo" href="#/podesavanja" aria-label={tr('Podešavanja', 'Settings')}><Ikona ime="podesavanja" /></a>
+        <PrekidacJezika />
       </header>
 
       <a className="kartica igrac" href="#/igraci">
         <span className="slika"><Ikona ime="igrac" /></span>
         <span>
-          <small>Aktivni igrač</small>
-          <strong>{aktivan.ime}</strong>
+          <small>{tr('Aktivni igrač', 'Active player')}</small>
+          <strong>{imeIgraca(aktivan)}</strong>
         </span>
-        <span className="znacka">Aktivan</span>
+        <span className="znacka">{tr('Aktivan', 'Active')}</span>
       </a>
 
       {zameni && !rad && !rezultat && (
         <div className="kartica">
-          <strong>Nova verzija aplikacije je spremna</strong>
-          <button type="button" onClick={zameni}>Osveži</button>
+          <strong>{tr('Nova verzija aplikacije je spremna', 'A new version of the app is ready')}</strong>
+          <button type="button" onClick={zameni}>{tr('Osveži', 'Update')}</button>
         </div>
       )}
       {rad && (
         <a className="kartica red" href="#/nova">
           <span>
-            <strong>Obrada je u toku</strong>
+            <strong>{tr('Obrada je u toku', 'A clip is being processed')}</strong>
             <progress value={'deo' in rad ? rad.deo : undefined} max={1} />
           </span>
           <Ikona ime="dalje" />
@@ -69,33 +73,36 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
       )}
       {!rad && rezultat && (
         <a className="kartica red" href="#/nova">
-          <span><strong>Snimak je obrađen</strong><span className="tiho">Pogledaj ga sa skeletom</span></span>
+          <span>
+            <strong>{tr('Snimak je obrađen', 'The clip is processed')}</strong>
+            <span className="tiho">{tr('Pogledaj ga sa skeletom', 'Watch it with the skeleton')}</span>
+          </span>
           <Ikona ime="dalje" />
         </a>
       )}
 
-      <nav className="ulazi" aria-label="Delovi aplikacije">
-        <Polje na="#/nova" ikona="snimak" naslov="Nova analiza" opis="Učitaj video šutiranja" glavno />
-        <Polje na="#/istorija" ikona="istorija" naslov="Istorija" opis="Prethodni treninzi" />
-        <Polje na="#/napredak" ikona="napredak" naslov="Napredak" opis="Poređenje treninga" />
-        <Polje na="#/kopija" ikona="kopija" naslov="Rezervna kopija" opis="Izvoz i uvoz podataka" />
+      <nav className="ulazi" aria-label={tr('Delovi aplikacije', 'Parts of the app')}>
+        <Polje na="#/nova" ikona="snimak" naslov={tr('Nova analiza', 'New analysis')} opis={tr('Učitaj video šutiranja', 'Load a video of your shots')} glavno />
+        <Polje na="#/istorija" ikona="istorija" naslov={tr('Istorija', 'History')} opis={tr('Prethodni treninzi', 'Past sessions')} />
+        <Polje na="#/napredak" ikona="napredak" naslov={tr('Napredak', 'Progress')} opis={tr('Poređenje treninga', 'Compare sessions')} />
+        <Polje na="#/kopija" ikona="kopija" naslov={tr('Rezervna kopija', 'Backup')} opis={tr('Izvoz i uvoz podataka', 'Export and import data')} />
       </nav>
 
       {poslednji && (
         <a className="kartica red" href={`#/trening/${poslednji.dan}`}>
           <span>
-            <small>{poslednji.dan === dan(Date.now()) ? 'Današnji trening' : 'Poslednji trening'}</small>
+            <small>{poslednji.dan === dan(Date.now()) ? tr('Današnji trening', 'Today’s session') : tr('Poslednji trening', 'Last session')}</small>
             <strong>{datum(poslednji.dan)}</strong>
             <span className="tiho">
               {uzBroj(sutevi.length, SUT)}
-              {upisano > 0 && `, pogođeno ${pogodaka} od ${upisano} (${broj((100 * pogodaka) / upisano)}%)`}
+              {upisano > 0 && tr(`, pogođeno ${pogodaka} od ${upisano} (${procenat}%)`, `, ${pogodaka} of ${upisano} made (${procenat}%)`)}
             </span>
-            {savet && <span className="ukratko">Savet: {savet.naslov}</span>}
+            {savet && <span className="ukratko">{tr('Savet', 'Tip')}: {tr(savet.naslov)}</span>}
           </span>
           <Ikona ime="dalje" />
         </a>
       )}
-      {dodajIkonicu && <button type="button" className="sporedno" onClick={dodajIkonicu}>Dodaj ikonicu na telefon</button>}
+      <Ikonica />
     </>
   );
 }

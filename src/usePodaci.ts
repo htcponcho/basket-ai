@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as baza from './baza.ts';
+import { type Dvojezicno, porukaGreske } from './jezik.ts';
 import { type Analiza, aktivanIgrac, type Podaci, PRVI } from './podaci.ts';
 
 const KLJUC = 'igrac';
@@ -12,11 +13,13 @@ function dopuni<T extends { id: string }>(stari: T[], novi: T[] = []): T[] {
 /** Svi sačuvani podaci. Promena se odmah vidi na ekranu, a upis u bazu ide za njom. */
 export function usePodaci() {
   const [podaci, setPodaci] = useState<Podaci | null>(null);
-  const [greska, setGreska] = useState<string | null>(null);
+  const [greska, setGreska] = useState<Dvojezicno | null>(null);
   const [izabran, setIzabran] = useState(() => localStorage.getItem(KLJUC));
 
-  const javiGresku = (e: unknown) =>
-    setGreska(`Podaci ne mogu da se sačuvaju na ovom telefonu: ${e instanceof Error ? e.message : String(e)}`);
+  const javiGresku = (e: unknown) => {
+    const { sr, en } = porukaGreske(e);
+    setGreska({ sr: `Podaci ne mogu da se sačuvaju na ovom telefonu: ${sr}`, en: `The data cannot be saved on this phone: ${en}` });
+  };
 
   useEffect(() => {
     let ziv = true;

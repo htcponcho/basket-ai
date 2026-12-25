@@ -3,6 +3,7 @@
  * Sve se računa u ravni slike, zato mesto kamere mora da bude kao u uputstvu za snimanje.
  */
 import { broj } from '../izvestaj.ts';
+import { type Dvojezicno, tr } from '../jezik.ts';
 import {
   type Deo, druga, imaTelo, medijana, NOS, OKO, type Pokret, sekunda, slikeIzmedju, type Strana, STRANE, type T, tacka, uzmi,
 } from './tacke.ts';
@@ -134,17 +135,17 @@ export function skeletMoguc(tacke: Float32Array, slika: number, o: Osobine): boo
 interface Slika {
   glavna: (d: Deo) => T;
   pomocna: (d: Deo) => T;
-  /** Oko sa strane glavne ruke. */
+  /** Oko sa strane šuterske ruke. */
   oko: T;
   o: Osobine;
-  /** 1 ako je glavna ruka na desnoj strani slike. Spreda je desna ruka na levoj strani slike. */
+  /** 1 ako je šuterska ruka na desnoj strani slike. Spreda je desna ruka na levoj strani slike. */
   stranaGlavne: 1 | -1;
 }
 
 export interface Mera {
   id: string;
-  naziv: string;
-  objasnjenje: string;
+  naziv: Dvojezicno;
+  objasnjenje: Dvojezicno;
   racunaj: (s: Slika) => { v: number; koristi: T[] };
   ispis: (v: number) => string;
 }
@@ -158,19 +159,31 @@ function ispravi(t: T, nagib: number): T {
 
 const stepeni = (v: number) => `${broj(Math.abs(v))}°`;
 /** Dok ruka visi, otklon podlaktice ne govori ništa o šutu. */
-const podlaktica = (ispis: Mera['ispis']): Mera['ispis'] => (v) => (Math.abs(v) > 90 ? 'šaka je ispod lakta' : ispis(v));
+const podlaktica = (ispis: Mera['ispis']): Mera['ispis'] => (v) =>
+  Math.abs(v) > 90 ? tr('šaka je ispod lakta', 'the hand is below the elbow') : ispis(v);
 /** Ugao sa smerom, a „pravo“ kad je razlika manja od onoga što merenje može da vidi. */
-export const saSmerom = (plus: string, minus: string) => (v: number) =>
-  Math.abs(v) < 1 ? 'pravo' : `${stepeni(v)} ${v > 0 ? plus : minus}`;
+export const saSmerom = (plus: Dvojezicno, minus: Dvojezicno) => (v: number) =>
+  Math.abs(v) < 1 ? tr('pravo', 'straight') : `${stepeni(v)} ${tr(v > 0 ? plus : minus)}`;
 
-const NAGIB_U_STRANU = saSmerom('ka glavnoj ruci', 'ka pomoćnoj ruci');
-const OD_LOPTE = saSmerom('od lopte', 'ka lopti');
+const KA_GLAVI: Dvojezicno = { sr: 'ka glavi', en: 'toward the head' };
+export const KA_KOSU: Dvojezicno = { sr: 'ka košu', en: 'toward the basket' };
+export const KA_SUTERSKOJ: Dvojezicno = { sr: 'ka šuterskoj ruci', en: 'toward the shooting hand' };
+export const KA_POMOCNOJ: Dvojezicno = { sr: 'ka pomoćnoj ruci', en: 'toward the guide hand' };
+export const NAPRED: Dvojezicno = { sr: 'napred', en: 'forward' };
+export const NAZAD: Dvojezicno = { sr: 'nazad', en: 'backward' };
+
+const NAGIB_U_STRANU = saSmerom(KA_SUTERSKOJ, KA_POMOCNOJ);
+const OD_LOPTE = saSmerom({ sr: 'od lopte', en: 'away from the ball' }, { sr: 'ka lopti', en: 'toward the ball' });
+const OD_USPRAVNOG: Dvojezicno = { sr: 'Otklon od uspravnog položaja.', en: 'Lean away from vertical.' };
 
 const SA_STRANE: Mera[] = [
   {
     id: 'koleno',
-    naziv: 'Koleno',
-    objasnjenje: '180° je ispružena noga. Manji broj znači dublji čučanj.',
+    naziv: { sr: 'Koleno', en: 'Knee' },
+    objasnjenje: {
+      sr: '180° je ispružena noga. Što je broj manji, koleno je više savijeno.',
+      en: '180° is a straight leg. The smaller the number, the more the knee is bent.',
+    },
     racunaj: ({ glavna: g }) => {
       const k = [g('kuk'), g('koleno'), g('clanak')] as const;
       return { v: ugao(...k), koristi: [...k] };
@@ -179,8 +192,11 @@ const SA_STRANE: Mera[] = [
   },
   {
     id: 'lakat',
-    naziv: 'Lakat',
-    objasnjenje: '180° je ispružena ruka. Kad je ruka jako savijena, prava vrednost je manja, na probnim snimcima za oko 13°.',
+    naziv: { sr: 'Lakat', en: 'Elbow' },
+    objasnjenje: {
+      sr: '180° je ispružena ruka. Kad je ruka jako savijena, prava vrednost je manja, na probnim snimcima za oko 13°.',
+      en: '180° is a straight arm. When the arm is bent a lot, the true value is smaller, by about 13° on our test clips.',
+    },
     racunaj: ({ glavna: g }) => {
       const k = [g('rame'), g('lakat'), g('saka')] as const;
       return { v: ugao(...k), koristi: [...k] };
@@ -189,61 +205,73 @@ const SA_STRANE: Mera[] = [
   },
   {
     id: 'podlaktica',
-    naziv: 'Podlaktica',
-    objasnjenje: 'Otklon od uspravnog položaja.',
+    naziv: { sr: 'Podlaktica', en: 'Forearm' },
+    objasnjenje: OD_USPRAVNOG,
     racunaj: ({ glavna: g, o }) => ({
       v: odVertikale(g('lakat'), g('saka')) * o.smer,
       koristi: [g('lakat'), g('saka')],
     }),
-    ispis: podlaktica(saSmerom('ka košu', 'ka glavi')),
+    ispis: podlaktica(saSmerom(KA_KOSU, KA_GLAVI)),
   },
   {
     id: 'trup',
-    naziv: 'Trup',
-    objasnjenje: 'Otklon od uspravnog položaja.',
+    naziv: { sr: 'Trup', en: 'Trunk' },
+    objasnjenje: OD_USPRAVNOG,
     racunaj: ({ glavna: g, o }) => ({
       v: odVertikale(g('kuk'), g('rame')) * o.smer,
       koristi: [g('kuk'), g('rame')],
     }),
-    ispis: saSmerom('napred', 'nazad'),
+    ispis: saSmerom(NAPRED, NAZAD),
   },
   {
     id: 'glava',
-    naziv: 'Glava',
-    objasnjenje: 'Nagib glave. „Pravo“ je kad se gleda pravo ispred sebe. Računa se po liniji od uha do oka.',
+    naziv: { sr: 'Glava', en: 'Head' },
+    objasnjenje: {
+      sr: 'Nagib glave. „Pravo“ je kad se gleda pravo ispred sebe. Računa se po liniji od uha do oka.',
+      en: 'Tilt of the head. “Straight” is looking straight ahead. It is worked out from the line between the ear and the eye.',
+    },
     racunaj: ({ glavna: g, oko, o }) => {
       const uho = g('uho');
       return { v: Math.atan2(uho.y - oko.y, (oko.x - uho.x) * o.smer) * STEPEN - OKO_IZNAD_UHA, koristi: [uho, oko] };
     },
-    ispis: saSmerom('nagore', 'nadole'),
+    ispis: saSmerom({ sr: 'nagore', en: 'up' }, { sr: 'nadole', en: 'down' }),
   },
 ];
 
 const SPREDA: Mera[] = [
   {
     id: 'podlaktica-bocno',
-    naziv: 'Podlaktica glavne ruke',
-    objasnjenje: 'Koliko podlaktica ide u stranu, od lakta do šake.',
+    naziv: { sr: 'Podlaktica šuterske ruke', en: 'Shooting forearm' },
+    objasnjenje: {
+      sr: 'Koliko podlaktica ide u stranu, od lakta do šake.',
+      en: 'How far the forearm leans to the side, from the elbow to the hand.',
+    },
     racunaj: ({ glavna: g, stranaGlavne }) => ({
       v: odVertikale(g('lakat'), g('saka')) * stranaGlavne,
       koristi: [g('lakat'), g('saka')],
     }),
-    ispis: podlaktica(saSmerom('od glave', 'ka glavi')),
+    ispis: podlaktica(saSmerom({ sr: 'od glave', en: 'away from the head' }, KA_GLAVI)),
   },
   {
     id: 'pomocna-saka',
-    naziv: 'Pomoćna šaka',
-    objasnjenje: 'Kuda su okrenuti prsti pomoćne ruke. „Pravo“ je pravo naviše.',
+    naziv: { sr: 'Pomoćna šaka', en: 'Guide hand' },
+    objasnjenje: {
+      sr: 'Kuda su okrenuti prsti pomoćne ruke. „Pravo“ je pravo naviše.',
+      en: 'Where the fingers of the guide hand point. “Straight” is straight up.',
+    },
     racunaj: ({ pomocna: p, stranaGlavne }) => {
       const prsti = sredina(p('prsti'), p('mali'));
       return { v: -odVertikale(p('saka'), prsti) * stranaGlavne, koristi: [p('saka'), prsti] };
     },
-    ispis: (v) => (Math.abs(v) > 90 ? 'prsti su nadole' : OD_LOPTE(v)),
+    ispis: (v) => (Math.abs(v) > 90 ? tr('prsti su nadole', 'the fingers point down') : OD_LOPTE(v)),
   },
   {
     id: 'kolena',
-    naziv: 'Kolena',
-    objasnjenje: 'Razmak kolena podeljen razmakom članaka. 1 znači koleno iznad članka, manje od 1 da idu ka unutra.',
+    naziv: { sr: 'Kolena', en: 'Knees' },
+    objasnjenje: {
+      sr: 'Razmak kolena podeljen razmakom članaka. 1 znači koleno iznad članka, manje od 1 da idu ka unutra.',
+      en: 'Distance between the knees divided by the distance between the ankles. 1 means each knee is above its ankle, less than 1 means the knees go inward.',
+    },
     racunaj: ({ glavna: g, pomocna: p, o }) => {
       const k = [g('koleno'), p('koleno'), g('clanak'), p('clanak')] as const;
       const clanci = k[2].x - k[3].x;
@@ -254,8 +282,11 @@ const SPREDA: Mera[] = [
   },
   {
     id: 'stav',
-    naziv: 'Širina stava',
-    objasnjenje: 'Razmak članaka podeljen razmakom ramena. 1 znači stopala u širini ramena.',
+    naziv: { sr: 'Širina stava', en: 'Stance width' },
+    objasnjenje: {
+      sr: 'Razmak članaka podeljen razmakom ramena. 1 znači stopala u širini ramena.',
+      en: 'Distance between the ankles divided by the distance between the shoulders. 1 means the feet are shoulder-width apart.',
+    },
     racunaj: ({ glavna: g, pomocna: p, o }) => {
       const k = [g('clanak'), p('clanak')] as const;
       return { v: Math.abs(k[0].x - k[1].x) / o.ramena, koristi: [...k] };
@@ -264,8 +295,8 @@ const SPREDA: Mera[] = [
   },
   {
     id: 'trup-bocno',
-    naziv: 'Trup',
-    objasnjenje: 'Nagib u stranu.',
+    naziv: { sr: 'Trup', en: 'Trunk' },
+    objasnjenje: { sr: 'Nagib u stranu.', en: 'Lean to the side.' },
     racunaj: ({ glavna: g, pomocna: p, stranaGlavne }) => {
       const kuk = sredina(g('kuk'), p('kuk'));
       const rame = sredina(g('rame'), p('rame'));
@@ -275,8 +306,8 @@ const SPREDA: Mera[] = [
   },
   {
     id: 'glava-bocno',
-    naziv: 'Glava',
-    objasnjenje: 'Nagib u stranu.',
+    naziv: { sr: 'Glava', en: 'Head' },
+    objasnjenje: { sr: 'Nagib u stranu.', en: 'Tilt to the side.' },
     racunaj: ({ glavna: g, pomocna: p, stranaGlavne }) => {
       const uhoG = g('uho');
       const uhoP = p('uho');

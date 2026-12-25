@@ -1,3 +1,4 @@
+import type { Dvojezicno } from '../jezik.ts';
 import type { StatistikaFrejmova } from './frejmovi.ts';
 import type { Sut } from './sutevi.ts';
 import type { Pokret, Strana } from './tacke.ts';
@@ -43,9 +44,9 @@ export interface MerenjeObrade {
    */
   poSliciMs: number;
   /** Merenje pomoćne šake, samo na snimku spreda. Ako ne uspe, ostatak obrade i dalje važi. */
-  saka?: { slika: number; nadjeno: number; ukupnoMs: number } | { greska: string };
+  saka?: { slika: number; nadjeno: number; ukupnoMs: number } | { greska: Dvojezicno };
   /** Praćenje lopte, samo na snimku sa strane, i na koliko šuteva je uspelo. */
-  lopta?: { sutevi: number; nadjeno: number; slika: number; ukupnoMs: number } | { greska: string };
+  lopta?: { sutevi: number; nadjeno: number; slika: number; ukupnoMs: number } | { greska: Dvojezicno };
   ukupnoMs: number;
 }
 
@@ -59,7 +60,7 @@ export interface Nalaz {
 
 export type Zahtev =
   | { vrsta: 'opis'; snimak: File }
-  /** `ceo` obrađuje sve slike i kad šutevi nisu nađeni. Glavna ruka i pogled koji nisu upisani se prepoznaju iz snimka. */
+  /** `ceo` obrađuje sve slike i kad šutevi nisu nađeni. Šuterska ruka i pogled koji nisu upisani se prepoznaju iz snimka. */
   | { vrsta: 'obrada'; snimak: File; opis: OpisSnimka; ceo: boolean; ruka: Strana | null; pogled: Pogled | null };
 
 export type Odgovor =
@@ -69,4 +70,4 @@ export type Odgovor =
   | { vrsta: 'napredak'; korak: Korak; uradjeno: number; ukupno: number }
   | { vrsta: 'nalaz'; nalaz: Nalaz; merenje: MerenjeObrade }
   | { vrsta: 'nemaSuteva' }
-  | { vrsta: 'greska'; poruka: string };
+  | { vrsta: 'greska'; poruka: Dvojezicno };

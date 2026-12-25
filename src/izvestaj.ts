@@ -1,10 +1,12 @@
+import { type Jezik, jezik, tr } from './jezik.ts';
 import type { MerenjeObrade, OpisSnimka } from './obrada/poruke.ts';
 
 export type Red = [naziv: string, vrednost: string];
 
-/** Broj sa zarezom, kako se piše kod nas. */
+/** Kod nas se decimale pišu sa zarezom, a na engleskom sa tačkom. */
 export function broj(v: number, decimala = 0): string {
-  return v.toFixed(decimala).replace('.', ',');
+  const s = v.toFixed(decimala);
+  return tr(s.replace('.', ','), s);
 }
 
 export function trajanje(sekundi: number): string {
@@ -15,43 +17,59 @@ export function trajanje(sekundi: number): string {
 
 /** Preostalo vreme, grubo, da ne poskakuje na ekranu. */
 export function preostalo(sekundi: number): string {
-  if (sekundi < 10) return 'još malo';
-  if (sekundi < 55) return `još oko ${Math.ceil(sekundi / 10) * 10} s`;
+  if (sekundi < 10) return tr('Još malo', 'Almost done');
   const polovina = Math.round(sekundi / 30);
-  return `još oko ${broj(polovina / 2, polovina % 2)} min`;
+  const t = sekundi < 55 ? `${Math.ceil(sekundi / 10) * 10} s` : `${broj(polovina / 2, polovina % 2)} min`;
+  return tr(`Još oko ${t}`, `About ${t} left`);
 }
 
 export function megabajta(bajtova: number): string {
   return `${broj(bajtova / 1024 / 1024, 1)} MB`;
 }
 
+const slikaUSekundi = (v: number) => tr(`${broj(v)} slika u sekundi`, `${broj(v)} frames per second`);
+
 /** Kratko, za ispod dugmeta. */
 export function ukratko(o: OpisSnimka): string {
-  return `${o.sirina} × ${o.visina}, ${broj(o.frejmovi.fps * o.usporenje)} slika u sekundi, ${trajanje(o.frejmovi.trajanje / o.usporenje)}`;
+  return `${o.sirina} × ${o.visina}, ${slikaUSekundi(o.frejmovi.fps * o.usporenje)}, ${trajanje(o.frejmovi.trajanje / o.usporenje)}`;
 }
 
 export function redoviOpisa(o: OpisSnimka, bajtova: number, obicanRadi: boolean | null): Red[] {
+  const razmak = broj(o.frejmovi.najveciRazmak, 1);
   const redovi: Red[] = [
-    ['Format', `${(o.kodek ?? 'nepoznat').toUpperCase()}${o.kodekTacno ? ` (${o.kodekTacno})` : ''}`],
-    ['Slika', `${o.sirina} × ${o.visina}${o.rotacija ? `, okrenuta za ${o.rotacija}°` : ''}`],
-    ['Slika u sekundi', broj(o.frejmovi.fps, 1)],
-    ['Ukupno slika', String(o.frejmovi.broj)],
-    ['Trajanje', trajanje(o.frejmovi.trajanje)],
-    ['Veličina fajla', megabajta(bajtova)],
-    ['Najveći razmak između slika', `${broj(o.frejmovi.najveciRazmak, 1)} × uobičajeni`],
+    [tr('Format', 'Format'), `${o.kodek?.toUpperCase() ?? tr('nepoznat', 'unknown')}${o.kodekTacno ? ` (${o.kodekTacno})` : ''}`],
+    [tr('Slika', 'Picture'), `${o.sirina} × ${o.visina}${o.rotacija ? tr(`, okrenuta za ${o.rotacija}°`, `, rotated by ${o.rotacija}°`) : ''}`],
+    [tr('Slika u sekundi', 'Frames per second'), broj(o.frejmovi.fps, 1)],
+    [tr('Ukupno slika', 'Total frames'), String(o.frejmovi.broj)],
+    [tr('Trajanje', 'Length'), trajanje(o.frejmovi.trajanje)],
+    [tr('Veličina fajla', 'File size'), megabajta(bajtova)],
+    [tr('Najveći razmak između slika', 'Largest gap between frames'), tr(`${razmak} × uobičajeni`, `${razmak} × the usual one`)],
   ];
-  if (o.fpsKamere) redovi.push(['Kamera je snimala na', `${broj(o.fpsKamere)} slika u sekundi`]);
-  if (o.usporenje > 1) redovi.push(['Usporen snimak', `${broj(o.usporenje, 1)} puta`]);
-  redovi.push(['Tačno čitanje slika', o.mozeTacno ? 'radi' : 'ne radi za ovaj format']);
-  if (obicanRadi !== null) redovi.push(['Obično puštanje', obicanRadi ? 'radi' : 'ne radi']);
+  if (o.fpsKamere) redovi.push([tr('Kamera je snimala na', 'Camera recorded at'), slikaUSekundi(o.fpsKamere)]);
+  if (o.usporenje > 1) {
+    const puta = broj(o.usporenje, 1);
+    redovi.push([tr('Usporen snimak', 'Slow motion'), tr(`${puta} puta`, `${puta} times slower`)]);
+  }
+  redovi.push([
+    tr('Tačno čitanje slika', 'Exact frame reading'),
+    o.mozeTacno ? tr('radi', 'works') : tr('ne radi za ovaj format', 'does not work for this format'),
+  ]);
+  if (obicanRadi !== null) redovi.push([tr('Obično puštanje', 'Normal playback'), obicanRadi ? tr('radi', 'works') : tr('ne radi', 'does not work')]);
   return redovi;
 }
 
 /** Koliko je telefon bio nagnut, rečima. Kad su uspravne stvari na slici nagnute ulevo, telefon je nagnut udesno. */
 export function opisNagiba(nagib: number | null): string {
-  if (nagib === null) return 'nije poznat';
-  if (Math.abs(nagib) < 0.05) return 'telefon je stajao pravo';
-  return `${broj(Math.abs(nagib), 1)}° ${nagib < 0 ? 'udesno' : 'ulevo'}`;
+  if (nagib === null) return tr('nije poznat', 'not known');
+  if (Math.abs(nagib) < 0.05) return tr('telefon je stajao pravo', 'the phone was level');
+  return `${broj(Math.abs(nagib), 1)}° ${nagib < 0 ? tr('udesno', 'to the right') : tr('ulevo', 'to the left')}`;
+}
+
+/** Vreme u odnosu na izbačaj, rečima. */
+export function odIzbacaja(s: number): string {
+  if (Math.abs(s) < 0.002) return tr('izbačaj', 'release');
+  const t = `${broj(Math.abs(s), 2)} s`;
+  return s < 0 ? tr(`${t} pre izbačaja`, `${t} before release`) : tr(`${t} posle izbačaja`, `${t} after release`);
 }
 
 /** Sat i minut, na primer 9:05. */
@@ -60,48 +78,66 @@ export function sati(vreme: number): string {
   return `${v.getHours()}:${String(v.getMinutes()).padStart(2, '0')}`;
 }
 
-/** Na primer: četvrtak, 24. decembar 2026. */
-export const datum = (vreme: number): string =>
-  new Intl.DateTimeFormat('sr-Latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(vreme);
+const datumPo = (sr: Intl.DateTimeFormatOptions, en = sr) => (vreme: number): string =>
+  new Intl.DateTimeFormat(tr('sr-Latn', 'en-GB'), tr(sr, en)).format(vreme);
 
-/** Na primer: 24. 12. 2026. */
-export const kratakDatum = (vreme: number): string => new Intl.DateTimeFormat('sr-Latn', { dateStyle: 'short' }).format(vreme);
+/** Na primer: četvrtak, 24. decembar 2026. */
+export const datum = datumPo({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+/** Na primer: 24. 12. 2026. Na engleskom je mesec rečju, jer se dan i mesec negde pišu obrnuto. */
+export const kratakDatum = datumPo({ dateStyle: 'short' }, { dateStyle: 'medium' });
 
 /** Na primer: 24. 12. */
-export const danMesec = (vreme: number): string => `${new Date(vreme).getDate()}. ${new Date(vreme).getMonth() + 1}.`;
+export const danMesec = datumPo({ day: 'numeric', month: 'numeric' }, { day: 'numeric', month: 'short' });
 
-/** Reč u obliku koji ide uz broj: 1 šut, 2 šuta, 5 šuteva. */
-export function uzBroj(n: number, [jedan, dva, pet]: readonly [string, string, string]): string {
+/** Reč u oblicima koji idu uz broj: 1 šut, 2 šuta, 5 šuteva. */
+export interface Reci extends Record<Jezik, readonly string[]> {
+  sr: readonly [jedan: string, dva: string, pet: string];
+  en: readonly [jedan: string, vise: string];
+}
+
+export function uzBroj(n: number, { sr: [jedan, dva, pet], en: [one, more] }: Reci): string {
+  if (jezik() === 'en') return `${n} ${n === 1 ? one : more}`;
   const d = n % 10;
   const s = n % 100;
   if (d === 1 && s !== 11) return `${n} ${jedan}`;
   return `${n} ${d >= 2 && d <= 4 && (s < 12 || s > 14) ? dva : pet}`;
 }
-export const SUT = ['šut', 'šuta', 'šuteva'] as const;
-export const SNIMAK = ['snimak', 'snimka', 'snimaka'] as const;
-export const TRENING = ['trening', 'treninga', 'treninga'] as const;
+export const SUT: Reci = { sr: ['šut', 'šuta', 'šuteva'], en: ['shot', 'shots'] };
+export const SNIMAK: Reci = { sr: ['snimak', 'snimka', 'snimaka'], en: ['clip', 'clips'] };
+export const TRENING: Reci = { sr: ['trening', 'treninga', 'treninga'], en: ['session', 'sessions'] };
+export const POGODAK: Reci = { sr: ['pogodak', 'pogotka', 'pogodaka'], en: ['make', 'makes'] };
+export const PROMASAJ: Reci = { sr: ['promašaj', 'promašaja', 'promašaja'], en: ['miss', 'misses'] };
+
+/** Na primer: 93 od 140. */
+export const odUkupno = (deo: number, sve: number | string): string => tr(`${deo} od ${sve}`, `${deo} of ${sve}`);
 
 export function redoviObrade(m: MerenjeObrade): Red[] {
   const { saka, lopta } = m;
-  return [
-    ['Obrađuje', m.procesor === 'GPU' ? 'grafički čip (GPU)' : 'procesor (CPU), sporije'],
-    ['Priprema', trajanje(m.pripremaMs / 1000)],
-    ['Traženje šuteva', `${m.pregledano} slika za ${trajanje(m.pregledMs / 1000)}`],
-    ['Merenje šuteva', `${m.slika} slika, ${broj(m.poSliciMs, 1)} ms po slici`],
-    ['Cela obrada', trajanje(m.ukupnoMs / 1000)],
-    ['Telo pronađeno', `${m.saTelom} od ${m.slika} slika`],
-    ['Ponovo provereno', `${m.provereno} slika, nejasnih ostalo ${m.nejasnih}`],
-    ...(saka
-      ? [['Pomoćna šaka', 'greska' in saka
-        ? `nije merena: ${saka.greska}`
-        : `nađena na ${saka.nadjeno} od ${saka.slika} slika, za ${trajanje(saka.ukupnoMs / 1000)}`] satisfies Red]
-      : []),
-    ...(lopta
-      ? [['Lopta', 'greska' in lopta
-        ? `nije praćena: ${lopta.greska}`
-        : `praćena na ${lopta.nadjeno} od ${uzBroj(lopta.sutevi, ['šuta', 'šuta', 'šuteva'])}, ${lopta.slika} slika za ${trajanje(lopta.ukupnoMs / 1000)}`] satisfies Red]
-      : []),
+  const slika = (n: number | string, ms: number) =>
+    tr(`${n} slika za ${trajanje(ms / 1000)}`, `${n} frames in ${trajanje(ms / 1000)}`);
+  const poSlici = broj(m.poSliciMs, 1);
+  const redovi: Red[] = [
+    [tr('Obrađuje', 'Processed by'), m.procesor === 'GPU' ? tr('grafički čip (GPU)', 'graphics chip (GPU)') : tr('procesor (CPU), sporije', 'processor (CPU), slower')],
+    [tr('Priprema', 'Preparation'), trajanje(m.pripremaMs / 1000)],
+    [tr('Traženje šuteva', 'Finding shots'), slika(m.pregledano, m.pregledMs)],
+    [tr('Merenje šuteva', 'Measuring shots'), tr(`${m.slika} slika, ${poSlici} ms po slici`, `${m.slika} frames, ${poSlici} ms per frame`)],
+    [tr('Cela obrada', 'Total processing time'), trajanje(m.ukupnoMs / 1000)],
+    [tr('Telo pronađeno', 'Body found'), tr(`${m.saTelom} od ${m.slika} slika`, `in ${m.saTelom} of ${m.slika} frames`)],
+    [tr('Ponovo provereno', 'Checked again'), tr(`${m.provereno} slika, nejasnih ostalo ${m.nejasnih}`, `${m.provereno} frames, ${m.nejasnih} still unclear`)],
   ];
+  if (saka) {
+    redovi.push([tr('Pomoćna šaka', 'Guide hand'), 'greska' in saka
+      ? tr('nije merena: ', 'not measured: ') + tr(saka.greska)
+      : tr('nađena na ', 'found in ') + slika(odUkupno(saka.nadjeno, saka.slika), saka.ukupnoMs)]);
+  }
+  if (lopta) {
+    redovi.push([tr('Lopta', 'Ball'), 'greska' in lopta
+      ? tr('nije praćena: ', 'not tracked: ') + tr(lopta.greska)
+      : tr('praćena na ', 'tracked in ')
+        + odUkupno(lopta.nadjeno, uzBroj(lopta.sutevi, { sr: ['šuta', 'šuta', 'šuteva'], en: SUT.en })) + `, ${slika(lopta.slika, lopta.ukupnoMs)}`]);
+  }
+  return redovi;
 }
 
 export function tekstIzvestaja(delovi: [string, Red[]][]): string {

@@ -33,7 +33,11 @@ export function useRadnik(naOdgovor: (o: Odgovor) => void) {
         else javi(e.data);
       };
       w.onerror = (e) => {
-        javi({ vrsta: 'greska', poruka: `Pozadinska obrada je stala: ${e.message || 'nepoznat razlog'}` });
+        const poruka = {
+          sr: `Pozadinska obrada je stala: ${e.message || 'nepoznat razlog'}`,
+          en: `Background processing stopped: ${e.message || 'unknown reason'}`,
+        };
+        javi({ vrsta: 'greska', poruka });
         resi(false);
       };
     });

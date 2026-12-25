@@ -1,7 +1,7 @@
 {
   "name": "Basket AI",
   "short_name": "Basket AI",
-  "description": "Meri košarkaški šut sa snimka, na samom telefonu.",
+  "description": "Meri košarkaški šut sa snimka, na samom uređaju. Measures a basketball shot from a clip, on the device itself.",
   "lang": "sr-Latn",
   "start_url": "./",
   "scope": "./",

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { IZVORI } from './izvori.ts';
+import { promeniJezik } from './jezik.ts';
 import { MERE_SUTA, orijentirZa } from './obrada/sazetak.ts';
 import type { Ishod } from './podaci.ts';
 import { analiza, sut } from './proba-zapisi.ts';
@@ -36,7 +37,7 @@ describe('savet', () => {
     const r = savet([strana({ 'trup-izbacaj': -12, 'ruka-gore': 0.3, 'lakat-posle': 140, 'glava-dizanje': -20 }), spreda({ stav: 0.6 })]);
     expect(r.savet!.id).toBe('stav-uzak');
     expect(r.savet!.vidjeno).toContain('na 5 od 5 šuteva');
-    expect(r.kasnije.map((k) => k.naslov)).toEqual([
+    expect(r.kasnije.map((k) => k.naslov.sr)).toEqual([
       'Diži se pravo naviše', 'Ruka ostaje gore dok lopta ne stigne do koša', 'Ispruži ruku do kraja', 'Pogled na obruč pre nego što lopta krene gore',
     ]);
   });
@@ -95,7 +96,19 @@ describe('savet', () => {
     a.sutevi.forEach((s, i) => { s.mere['koleno-cucanj'] = [101, 112, 124, 105, 118][i]!; });
     const { savet: s } = savet([a]);
     expect(s!.id).toBe('isto');
-    expect(s!.vidjeno).toContain('„Koleno u najdubljem čučnju“');
+    expect(s!.vidjeno).toContain('„Savijanje kolena“');
+  });
+
+  it('na engleskom je isti savet, sa engleskim brojevima', () => {
+    promeniJezik('en');
+    const skok = savet([{ ...strana({ ...DOBAR_SKOK, doskok: -1.2 }), vrsta: 'skok' }]).savet!;
+    const isti = savet([strana({ 'ugao-lopte': 40 })]).savet!;
+    promeniJezik('sr');
+    expect(skok).toMatchObject({
+      id: 'doskok',
+      vidjeno: 'Compared with takeoff, the landing is 1.2 foot lengths backward on average, and it is outside the reference in 5 of 5 shots.',
+    });
+    expect(isti.vidjeno).toBe('The ball leaves the hand flat, at 40° on average. It is below the reference in 5 of 5 shots.');
   });
 });
 

@@ -1,4 +1,5 @@
 /** Podaci u bazi pregledača (IndexedDB), samo na ovom telefonu. */
+import { Greska } from './jezik.ts';
 import type { Analiza, Igrac, Podaci } from './podaci.ts';
 
 const IME = 'basket-ai';
@@ -30,7 +31,7 @@ async function promeni(radi: (igraci: IDBObjectStore, analize: IDBObjectStore) =
   // Sve ili ništa: ako jedan upis ne uspe, ne ostaje nijedan.
   const kraj = new Promise<void>((resi, odbij) => {
     t.oncomplete = () => resi();
-    t.onabort = () => odbij(t.error ?? new Error('Upis je prekinut.'));
+    t.onabort = () => odbij(t.error ?? new Greska('Upis je prekinut.', 'Saving was interrupted.'));
   });
   radi(t.objectStore('igraci'), t.objectStore('analize'));
   return kraj;

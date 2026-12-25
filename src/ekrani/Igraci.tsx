@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Polje, Potvrda, Zaglavlje } from '../delovi.tsx';
-import { SNIMAK, uzBroj } from '../izvestaj.ts';
+import { type Reci, SNIMAK, uzBroj } from '../izvestaj.ts';
+import { tr } from '../jezik.ts';
 import type { Strana } from '../obrada/tacke.ts';
-import { type Igrac, uzrast } from '../podaci.ts';
+import { type Igrac, imeIgraca, uzrast } from '../podaci.ts';
 import type { Skladiste } from '../usePodaci.ts';
 
+const GODINA: Reci = { sr: ['godina', 'godine', 'godina'], en: ['year old', 'years old'] };
+
 function Izmena({ igrac, sacuvaj, odustani }: { igrac: Igrac; sacuvaj: (i: Igrac) => void; odustani: () => void }) {
-  const [ime, setIme] = useState(igrac.ime);
+  const [ime, setIme] = useState(() => imeIgraca(igrac));
   const [rodjen, setRodjen] = useState(igrac.rodjen === null ? '' : String(igrac.rodjen));
   const [ruka, setRuka] = useState<Strana | ''>(igrac.ruka ?? '');
   const ovaGodina = new Date().getFullYear();
@@ -20,23 +23,27 @@ function Izmena({ igrac, sacuvaj, odustani }: { igrac: Igrac; sacuvaj: (i: Igrac
         sacuvaj({ ...igrac, ime: ime.trim(), rodjen: rodjen === '' ? null : godina, ruka: ruka || null, izmenjeno: Date.now() });
       }}
     >
-      <Polje naziv="Ime ili nadimak">
+      <Polje naziv={tr('Ime ili nadimak', 'Name or nickname')}>
         <input value={ime} maxLength={40} required autoComplete="off" onChange={(e) => setIme(e.target.value)} />
       </Polje>
-      <Polje naziv="Godina rođenja">
-        <input value={rodjen} inputMode="numeric" maxLength={4} placeholder="nije upisano" onChange={(e) => setRodjen(e.target.value.trim())} />
+      <Polje naziv={tr('Godina rođenja', 'Year of birth')}>
+        <input value={rodjen} inputMode="numeric" maxLength={4} placeholder={tr('nije upisano', 'not entered')} onChange={(e) => setRodjen(e.target.value.trim())} />
       </Polje>
-      {!dobraGodina && <p className="greska" role="alert">Upiši godinu sa četiri cifre, ili ostavi prazno.</p>}
-      <p className="tiho">Od uzrasta zavise saveti. Podaci ostaju samo na ovom telefonu.</p>
-      <Polje naziv="Šutira">
+      {!dobraGodina && (
+        <p className="greska" role="alert">{tr('Upiši godinu sa četiri cifre, ili ostavi prazno.', 'Enter a four-digit year, or leave it empty.')}</p>
+      )}
+      <p className="tiho">
+        {tr('Od uzrasta zavise saveti. Podaci ostaju samo na ovom uređaju.', 'The tips depend on age. The data stays only on this device.')}
+      </p>
+      <Polje naziv={tr('Šutira', 'Shoots with')}>
         <select value={ruka} onChange={(e) => setRuka(e.target.value as Strana | '')}>
-          <option value="">Prepoznaj iz snimka</option>
-          <option value="desna">Desnom rukom</option>
-          <option value="leva">Levom rukom</option>
+          <option value="">{tr('Prepoznaj iz snimka', 'Recognize from the clip')}</option>
+          <option value="desna">{tr('Desnom rukom', 'Right hand')}</option>
+          <option value="leva">{tr('Levom rukom', 'Left hand')}</option>
         </select>
       </Polje>
-      <button type="submit">Sačuvaj</button>
-      <button type="button" className="sporedno" onClick={odustani}>Odustani</button>
+      <button type="submit">{tr('Sačuvaj', 'Save')}</button>
+      <button type="button" className="sporedno" onClick={odustani}>{tr('Odustani', 'Cancel')}</button>
     </form>
   );
 }
@@ -55,31 +62,38 @@ export function Igraci({ skladiste }: { skladiste: Skladiste }) {
   const forma = menja && <Izmena key={menja.id} igrac={menja} sacuvaj={sacuvaj} odustani={() => setMenja(null)} />;
   return (
     <>
-      <Zaglavlje naslov="Igrači" ispod="Novi snimci se upisuju aktivnom igraču." />
+      <Zaglavlje naslov={tr('Igrači', 'Players')} ispod={tr('Novi snimci se upisuju aktivnom igraču.', 'New clips go to the active player.')} />
       {igraci.map((i) => {
         const godina = uzrast(i, Date.now());
         const n = snimaka(i);
+        const snimci = uzBroj(n, SNIMAK);
         return (
           <section key={i.id}>
             <label className="osoba">
               <input type="radio" name="igrac" checked={i.id === aktivan.id} onChange={() => skladiste.izaberiIgraca(i.id)} />
               <span>
-                <strong>{i.ime}</strong>
+                <strong>{imeIgraca(i)}</strong>
                 <span className="tiho">
-                  {[godina !== null && uzBroj(godina, ['godina', 'godine', 'godina']), i.ruka && `šutira ${i.ruka === 'desna' ? 'desnom' : 'levom'}`,
-                    uzBroj(n, SNIMAK)].filter(Boolean).join(', ')}
+                  {[
+                    godina !== null && uzBroj(godina, GODINA),
+                    i.ruka && (i.ruka === 'desna' ? tr('šutira desnom', 'shoots right-handed') : tr('šutira levom', 'shoots left-handed')),
+                    snimci,
+                  ].filter(Boolean).join(', ')}
                 </span>
               </span>
-              {i.id === aktivan.id && <span className="znacka">Aktivan</span>}
+              {i.id === aktivan.id && <span className="znacka">{tr('Aktivan', 'Active')}</span>}
             </label>
             {menja?.id === i.id ? forma : (
-              <button type="button" className="sporedno" onClick={() => setMenja(i)}>Izmeni</button>
+              <button type="button" className="sporedno" onClick={() => setMenja(i)}>{tr('Izmeni', 'Edit')}</button>
             )}
             {menja?.id === i.id && igraci.length > 1 && (
               <Potvrda
-                tekst="Obriši igrača"
-                pitanje={`Briše se ${i.ime}${n ? ` i ${uzBroj(n, SNIMAK)} iz istorije` : ''}. Ovo može da se vrati samo iz rezervne kopije.`}
-                potvrdi="Obriši"
+                tekst={tr('Obriši igrača', 'Delete player')}
+                pitanje={tr(
+                  `Briše se ${imeIgraca(i)}${n ? ` i ${snimci} iz istorije` : ''}. Ovo može da se vrati samo iz rezervne kopije.`,
+                  `${imeIgraca(i)}${n ? ` and ${snimci} in the history` : ''} will be deleted. This can be restored only from a backup.`,
+                )}
+                potvrdi={tr('Obriši', 'Delete')}
                 radi={() => {
                   skladiste.obrisiIgraca(i.id);
                   setMenja(null);
@@ -90,13 +104,13 @@ export function Igraci({ skladiste }: { skladiste: Skladiste }) {
         );
       })}
       {menja && !igraci.some((i) => i.id === menja.id) ? (
-        <section><h2>Novi igrač</h2>{forma}</section>
+        <section><h2>{tr('Novi igrač', 'New player')}</h2>{forma}</section>
       ) : (
         <button
           type="button"
           onClick={() => setMenja({ id: crypto.randomUUID(), ime: '', rodjen: null, ruka: null, izmenjeno: 0 })}
         >
-          Dodaj igrača
+          {tr('Dodaj igrača', 'Add player')}
         </button>
       )}
     </>

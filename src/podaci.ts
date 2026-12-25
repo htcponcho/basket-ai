@@ -1,4 +1,5 @@
 /** Šta se čuva na telefonu i kako izgleda rezervna kopija. Snimci i slike se ne čuvaju nigde. */
+import { type Dvojezicno, Greska, tr } from './jezik.ts';
 import { izTeksta, type Kretnja, uTekst } from './obrada/kretnja.ts';
 import type { Vrsta } from './obrada/skok.ts';
 import type { Strana } from './obrada/tacke.ts';
@@ -16,23 +17,32 @@ export interface Igrac {
 
 /** Levo i desno su gledano sa mesta igrača. */
 export const ISHODI = {
-  pogodak: 'Pogodak',
-  kratak: 'Kratak',
-  dugacak: 'Dugačak',
-  levo: 'Levo',
-  desno: 'Desno',
-  promasaj: 'Drugi promašaj',
-} as const;
+  pogodak: { sr: 'Pogodak', en: 'Make' },
+  kratak: { sr: 'Kratak', en: 'Short' },
+  dugacak: { sr: 'Dugačak', en: 'Long' },
+  levo: { sr: 'Levo', en: 'Left' },
+  desno: { sr: 'Desno', en: 'Right' },
+  promasaj: { sr: 'Drugi promašaj', en: 'Other miss' },
+} satisfies Record<string, Dvojezicno>;
 export type Ishod = keyof typeof ISHODI;
 
-export const VRSTE: Record<Vrsta, string> = { mesto: 'Iz mesta', skok: 'Skok šut', kretanje: 'Iz kretanja' };
+export const VRSTE: Record<Vrsta, Dvojezicno> = {
+  mesto: { sr: 'Iz mesta', en: 'Set shot' },
+  skok: { sr: 'Skok šut', en: 'Jump shot' },
+  kretanje: { sr: 'Iz kretanja', en: 'On the move' },
+};
+
+export const POGLEDI: Record<Pogled, Dvojezicno> = {
+  strana: { sr: 'Sa strane', en: 'Side view' },
+  spreda: { sr: 'Spreda', en: 'Front view' },
+};
 
 export type IzvorNagiba = 'libela' | 'pozadina' | 'rucno';
 
 export interface SacuvanSut {
   /** Izbačaj, u stvarnim sekundama od početka snimka. Null kad nije nađen. */
   vreme: number | null;
-  /** Kad lopta krene gore i kad je najdublji čučanj, u sekundama od izbačaja. Negativno je pre njega. */
+  /** Kad lopta krene gore i kad je telo u najnižem položaju, u sekundama od izbačaja. Negativno je pre njega. */
   dizanje: number | null;
   cucanj: number | null;
   /** Korisnik je sam pomerio izbačaj. */
@@ -93,8 +103,14 @@ export function ucinak(sutevi: SacuvanSut[]): { pogodaka: number; upisano: numbe
   return { pogodaka: upisani.filter((s) => s.ishod === 'pogodak').length, upisano: upisani.length };
 }
 
+const BEZ_IMENA: Dvojezicno = { sr: 'Moj igrač', en: 'My player' };
+
 /** Igrač koji postoji od prvog otvaranja. Nikad nije menjan, pa kopija uvek ima prednost nad njim. */
-export const PRVI: Igrac = { id: 'prvi', ime: 'Moj igrač', rodjen: null, ruka: null, izmenjeno: 0 };
+export const PRVI: Igrac = { id: 'prvi', ime: BEZ_IMENA.sr, rodjen: null, ruka: null, izmenjeno: 0 };
+
+/** Ime za prikaz. Prvi igrač se zove na izabranom jeziku dok mu korisnik ne upiše ime. */
+export const imeIgraca = ({ id, ime }: Igrac): string =>
+  id === PRVI.id && Object.values(BEZ_IMENA).includes(ime) ? tr(BEZ_IMENA) : ime;
 
 /** Dok niko nije izabran, to je prvi igrač, a ne onaj koji je stigao iz kopije. */
 export const aktivanIgrac = (igraci: Igrac[], izabran: string | null): Igrac =>
@@ -129,12 +145,10 @@ export function napraviKopiju(p: Podaci, sada: number): string {
   });
 }
 
-const OSTECENA = 'Kopija je oštećena, pa ništa nije vraćeno.';
-
 /** Čitanje nepoznatih podataka: svako polje mora da bude onakvo kakvo ga aplikacija pravi. */
 type Zapis = Record<string, unknown>;
 function greska(): never {
-  throw new Error(OSTECENA);
+  throw new Greska('Kopija je oštećena, pa ništa nije vraćeno.', 'The backup is damaged, so nothing was restored.');
 }
 const zapis = (v: unknown): Zapis => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Zapis) : greska());
 const niz = (v: unknown): unknown[] => (Array.isArray(v) ? v : greska());
@@ -195,17 +209,22 @@ const procitajAnalizu = (v: unknown): Analiza => {
 
 /** Čita kopiju napravljenu u ovoj aplikaciji. Ako bilo šta ne valja, baca grešku i ništa se ne vraća. */
 export function procitajKopiju(sadrzaj: string): Podaci & { napravljena: number } {
-  let v: unknown;
+  let v: unknown = null;
   try {
     v = JSON.parse(sadrzaj);
   } catch {
-    throw new Error('Ovaj fajl nije rezervna kopija iz ove aplikacije.');
+    // Nije ni JSON, pa se dole odbija kao i svaki drugi tuđ fajl.
   }
   if (typeof v !== 'object' || v === null || (v as Zapis).vrsta !== VRSTA) {
-    throw new Error('Ovaj fajl nije rezervna kopija iz ove aplikacije.');
+    throw new Greska('Ovaj fajl nije rezervna kopija iz ove aplikacije.', 'This file is not a backup from this app.');
   }
   const z = v as Zapis;
-  if (broj(z.verzija) > VERZIJA) throw new Error('Kopija je iz novije verzije aplikacije. Osveži stranu, pa probaj ponovo.');
+  if (broj(z.verzija) > VERZIJA) {
+    throw new Greska(
+      'Kopija je iz novije verzije aplikacije. Osveži stranu, pa probaj ponovo.',
+      'The backup is from a newer version of the app. Refresh the page and try again.',
+    );
+  }
   const igraci = niz(z.igraci).map(procitajIgraca);
   const analize = niz(z.analize).map(procitajAnalizu);
   if (analize.some((a) => !igraci.some((i) => i.id === a.igrac))) greska();

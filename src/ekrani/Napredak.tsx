@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { metara, Polje, Zaglavlje } from '../delovi.tsx';
+import { Polje, saUdaljenosti, Zaglavlje } from '../delovi.tsx';
 import { Grafikon, GUSTO, type Kolona } from '../Grafikon.tsx';
-import { broj, danMesec, kratakDatum, SNIMAK, SUT, TRENING, uzBroj } from '../izvestaj.ts';
+import { broj, danMesec, kratakDatum, odUkupno, SNIMAK, SUT, TRENING, uzBroj } from '../izvestaj.ts';
 import { Izvori } from '../Izvori.tsx';
+import { tr } from '../jezik.ts';
 import {
   blize, type Dan, kretanja, type KretanjeMere, NAJMANJE_ISHODA, NAJMANJE_TRENINGA, type Pogoci, pogoci, poTreninzima,
 } from '../napredak.ts';
 import { odDo, orijentirZa, raspon, velicina } from '../obrada/sazetak.ts';
-import { pravi, VRSTE } from '../podaci.ts';
+import { imeIgraca, pravi, VRSTE } from '../podaci.ts';
+import { opisOrijentira } from '../Sazetak.tsx';
 import { odstupanje, prosek } from '../statistika.ts';
 import { type Grupa, grupisi, NAJMANJE_SUTEVA } from '../trening.ts';
 import type { Skladiste } from '../usePodaci.ts';
@@ -41,20 +43,28 @@ function GrafikonPogodaka({ p, naziv, izabran, izaberi }: { p: Pogoci; naziv: st
   if (!p.dani.length) return null;
   const d = nadji(p.dani, izabran);
   const nedostaje = [
-    p.dani.length < NAJMANJE_TRENINGA && `bar ${NAJMANJE_TRENINGA} treninga`,
-    p.upisano < NAJMANJE_ISHODA && `bar ${NAJMANJE_ISHODA} upisanih šuteva`,
-  ].filter(Boolean).join(' i ');
+    p.dani.length < NAJMANJE_TRENINGA && tr(`bar ${NAJMANJE_TRENINGA} treninga`, `at least ${NAJMANJE_TRENINGA} sessions`),
+    p.upisano < NAJMANJE_ISHODA && tr(`bar ${NAJMANJE_ISHODA} upisanih šuteva`, `at least ${NAJMANJE_ISHODA} shots entered`),
+  ].filter(Boolean).join(tr(' i ', ' and '));
+  const promena = p.promena && { od: procenat(p.promena.od), doo: procenat(p.promena.doo), raste: p.promena.doo > p.promena.od };
   return (
     <section>
       <h2>{naziv}</h2>
       <p>
-        Ukupno {p.pogodaka} od {p.upisano}, {procenat(p.pogodaka / p.upisano)}.{' '}
-        {p.promena
-          ? <strong>Pouzdano {p.promena.doo > p.promena.od ? 'raste' : 'opada'}: sa oko {procenat(p.promena.od)} na oko {procenat(p.promena.doo)}.</strong>
-          : nedostaje ? `Za zaključak treba ${nedostaje}.` : 'Promena još nije veća od slučajne.'}
+        {tr('Ukupno', 'Total:')} {odUkupno(p.pogodaka, p.upisano)}, {procenat(p.pogodaka / p.upisano)}.{' '}
+        {promena ? (
+          <strong>
+            {tr(
+              `Pouzdano ${promena.raste ? 'raste' : 'opada'}: sa oko ${promena.od} na oko ${promena.doo}.`,
+              `Reliably going ${promena.raste ? 'up' : 'down'}: from about ${promena.od} to about ${promena.doo}.`,
+            )}
+          </strong>
+        ) : nedostaje
+          ? tr(`Za zaključak treba ${nedostaje}.`, `A conclusion needs ${nedostaje}.`)
+          : tr('Promena još nije veća od slučajne.', 'The change is not yet larger than chance.')}
       </p>
       <p className="tiho ocitano">
-        <a href={`#/trening/${d.dan}`}>{kratakDatum(d.dan)}</a>: {d.pogodaka} od {d.upisano}, {procenat(d.pogodaka / d.upisano)}
+        <a href={`#/trening/${d.dan}`}>{kratakDatum(d.dan)}</a>: {odUkupno(d.pogodaka, d.upisano)}, {procenat(d.pogodaka / d.upisano)}
       </p>
       <Grafikon
         kolone={p.dani.map((x) => {
@@ -62,7 +72,7 @@ function GrafikonPogodaka({ p, naziv, izabran, izaberi }: { p: Pogoci; naziv: st
           const malo = x.upisano < NAJMANJE_SUTEVA;
           const udeo = x.pogodaka / x.upisano;
           return {
-            kljuc: x.dan, glavna: malo ? null : udeo, ostale: malo ? [udeo] : [], opis: `${kratakDatum(x.dan)}: ${x.pogodaka} od ${x.upisano}`,
+            kljuc: x.dan, glavna: malo ? null : udeo, ostale: malo ? [udeo] : [], opis: `${kratakDatum(x.dan)}: ${odUkupno(x.pogodaka, x.upisano)}`,
           };
         })}
         od={0}
@@ -90,13 +100,15 @@ function GrafikonMere({ dani, k: { mera, treninzi, prosek: promena, rasipanje },
   const ivice = zona ? [max < zona[0] ? zona[0] : min > zona[1] ? zona[1] : min] : [];
   const [a, b] = [Math.min(min, ...ivice), Math.max(max, ...ivice)];
   const dopuna = Math.max(0.08 * (b - a), (8 * mera.sum - (b - a)) / 2);
+  const nijeIzmereno = tr('nije izmereno', 'not measured');
+  const prosekOd = (v: number[]) => `${tr('prosek', 'average')} ${mera.ispis(prosek(v))}`;
   const kolone: Kolona[] = dani.map((d, i) => {
     const v = treninzi[i]!;
     return {
       kljuc: d.dan,
       glavna: v.length ? prosek(v) : null,
       ostale: v,
-      opis: `${kratakDatum(d.dan)}: ${v.length ? `prosek ${mera.ispis(prosek(v))}, ${uzBroj(v.length, SUT)}` : 'nije izmereno'}`,
+      opis: `${kratakDatum(d.dan)}: ${v.length ? `${prosekOd(v)}, ${uzBroj(v.length, SUT)}` : nijeIzmereno}`,
     };
   });
   const d = nadji(dani, izabran);
@@ -104,32 +116,41 @@ function GrafikonMere({ dani, k: { mera, treninzi, prosek: promena, rasipanje },
   const bolje = promena && blize(promena, zona);
   return (
     <article>
-      <h3>{mera.naziv}</h3>
+      <h3>{tr(mera.naziv)}</h3>
       {(promena || rasipanje) && (
         <p>
-          {promena && <>Pouzdana promena: {odDo(mera, promena.od, promena.doo)}{bolje !== null && (bolje ? ', bliže orijentiru' : ', dalje od orijentira')}. </>}
-          {rasipanje && (rasipanje.doo < rasipanje.od ? 'Šutevi su sve ujednačeniji.' : 'Šutevi se sve više razlikuju.')}
+          {promena && (
+            <>
+              {tr('Pouzdana promena', 'Reliable change')}: {odDo(mera, promena.od, promena.doo)}
+              {bolje !== null && (bolje ? tr(', bliže orijentiru', ', closer to the reference') : tr(', dalje od orijentira', ', farther from the reference'))}.{' '}
+            </>
+          )}
+          {rasipanje && (rasipanje.doo < rasipanje.od
+            ? tr('Šutevi su sve ujednačeniji.', 'The shots are getting more consistent.')
+            : tr('Šutevi se sve više razlikuju.', 'The shots are getting less consistent.'))}
         </p>
       )}
       <p className="tiho ocitano">
         <a href={`#/trening/${d.dan}`}>{kratakDatum(d.dan)}</a>:{' '}
-        {v.length ? <>prosek {mera.ispis(prosek(v))}{v.length > 1 && <>, {uzBroj(v.length, SUT)}: {raspon(mera, v)}</>}</> : 'nije izmereno'}
+        {v.length ? <>{prosekOd(v)}{v.length > 1 && <>, {uzBroj(v.length, SUT)}: {raspon(mera, v)}</>}</> : nijeIzmereno}
       </p>
       <Grafikon
         kolone={kolone}
         od={a - dopuna}
         doo={b + dopuna}
         zona={zona}
-        krajevi={mera.krajevi}
+        krajevi={[tr(mera.krajevi[0]), tr(mera.krajevi[1])]}
         oznaka={(x) => velicina(mera, Math.abs(x)) || '0'}
         izabrana={d.dan}
         izaberi={izaberi}
         ispod={<Datumi dani={dani} />}
       />
       <details>
-        <summary>Brojevi u tabeli</summary>
+        <summary>{tr('Brojevi u tabeli', 'Numbers in a table')}</summary>
         <table>
-          <thead><tr><th>Trening</th><th>Prosek</th><th>Rasipanje</th><th>Šuteva</th></tr></thead>
+          <thead>
+            <tr><th>{tr('Trening', 'Session')}</th><th>{tr('Prosek', 'Average')}</th><th>{tr('Rasipanje', 'Spread')}</th><th>{tr('Šuteva', 'Shots')}</th></tr>
+          </thead>
           <tbody>
             {dani.map((x, i) => {
               const t = treninzi[i]!;
@@ -145,7 +166,11 @@ function GrafikonMere({ dani, k: { mera, treninzi, prosek: promena, rasipanje },
           </tbody>
         </table>
         <p className="tiho">
-          {orijentir ? `Orijentir: ${orijentir.tekst}.` : 'Nema orijentira.'} Rasipanje je standardno odstupanje: što je manje, šutevi su ujednačeniji.
+          {opisOrijentira(orijentir)}{' '}
+          {tr(
+            'Rasipanje je standardno odstupanje: što je manje, šutevi su ujednačeniji.',
+            'Spread is the standard deviation: the smaller it is, the more consistent the shots.',
+          )}
         </p>
         {orijentir && <Izvori brojevi={orijentir.izvori} dokaz={orijentir.dokaz} />}
       </details>
@@ -159,15 +184,15 @@ function Grafikoni({ dani, k, p, g }: { dani: Dan[]; k: KretanjeMere[]; p: Pogoc
   const izbor = { izabran, izaberi };
   return (
     <>
-      <GrafikonPogodaka p={p} naziv={`Pogoci sa ${metara(g.udaljenost!)}, ${VRSTE[g.vrsta].toLowerCase()}`} {...izbor} />
+      <GrafikonPogodaka p={p} naziv={`${tr('Pogoci', 'Makes')} ${saUdaljenosti(g.udaljenost!)}, ${tr(VRSTE[g.vrsta]).toLowerCase()}`} {...izbor} />
       <section className="grafikoni">
-        <h2>Pokret</h2>
+        <h2>{tr('Pokret', 'Motion')}</h2>
         <p className="legenda">
-          <span><i className="tacka ova" /> prosek treninga</span>
-          {dani.length <= GUSTO && <span><i className="tacka" /> svaki šut</span>}
-          <span><i className="zona" /> orijentir</span>
+          <span><i className="tacka ova" /> {tr('prosek treninga', 'session average')}</span>
+          {dani.length <= GUSTO && <span><i className="tacka" /> {tr('svaki šut', 'each shot')}</span>}
+          <span><i className="zona" /> {tr('orijentir', 'reference')}</span>
         </p>
-        <p className="tiho">Dodirni trening na grafikonu da vidiš brojeve.</p>
+        <p className="tiho">{tr('Dodirni trening na grafikonu da vidiš brojeve.', 'Tap a session on the chart to see its numbers.')}</p>
         {k.map((x) => <GrafikonMere key={x.mera.id} dani={dani} k={x} g={g} {...izbor} />)}
       </section>
     </>
@@ -185,16 +210,24 @@ export function Napredak({ skladiste: { podaci, aktivan } }: { skladiste: Skladi
   const naziv = (g: Grupa) => nazivGrupe(g, grupe.map((x) => x.g));
 
   const izabrana = grupe.find((x) => x.g.uslovi === uslovi) ?? grupe[0];
+  const zaglavlje = <Zaglavlje naslov={tr('Napredak', 'Progress')} ispod={imeIgraca(aktivan)} />;
   const upozorenje = bezUdaljenosti > 0 && (
     <p className="tiho">
-      Bez upisane udaljenosti: {uzBroj(bezUdaljenosti, SNIMAK)}. To se ovde ne računa dok je ne upišeš u <a href="#/istorija">istoriji</a>.
+      {tr('Bez upisane udaljenosti', 'No distance entered')}: {uzBroj(bezUdaljenosti, SNIMAK)}.{' '}
+      {tr('To se ovde ne računa dok je ne upišeš u ', 'This is not counted here until you enter it in the ')}
+      <a href="#/istorija">{tr('istoriji', 'history')}</a>.
     </p>
   );
   if (!izabrana) {
     return (
       <>
-        <Zaglavlje naslov="Napredak" ispod={aktivan.ime} />
-        <p>Ovde se vidi kako se šut menja kroz treninge. Prvo snimi trening i upiši sa koje udaljenosti.</p>
+        {zaglavlje}
+        <p>
+          {tr(
+            'Ovde se vidi kako se šut menja kroz treninge. Prvo snimi trening i upiši sa koje udaljenosti.',
+            'This shows how the shot changes from session to session. First film a session and enter the distance.',
+          )}
+        </p>
         {upozorenje}
       </>
     );
@@ -205,8 +238,8 @@ export function Napredak({ skladiste: { podaci, aktivan } }: { skladiste: Skladi
   const promene = k.filter((x) => x.prosek || x.rasipanje);
   return (
     <>
-      <Zaglavlje naslov="Napredak" ispod={aktivan.ime} />
-      <Polje naziv="Snimano">
+      {zaglavlje}
+      <Polje naziv={tr('Snimano', 'Filmed')}>
         <select value={g.uslovi} onChange={(e) => setUslovi(e.target.value)}>
           {grupe.map((x) => <option key={x.g.uslovi} value={x.g.uslovi}>{naziv(x.g)} ({x.dani.length})</option>)}
         </select>
@@ -215,23 +248,29 @@ export function Napredak({ skladiste: { podaci, aktivan } }: { skladiste: Skladi
       {upozorenje}
 
       <section>
-        <h2>Šta se promenilo</h2>
+        <h2>{tr('Šta se promenilo', 'What has changed')}</h2>
         {dani.length < NAJMANJE_TRENINGA ? (
           <p>
-            Za zaključak treba bar {NAJMANJE_TRENINGA} treninga snimljenih sa istog mesta i udaljenosti, a sada {dani.length === 1 ? 'je jedan' : `ih ima ${dani.length}`}.
+            {tr(
+              `Za zaključak treba bar ${NAJMANJE_TRENINGA} treninga snimljenih sa istog mesta i udaljenosti, a sada ${dani.length === 1 ? 'je jedan' : `ih ima ${dani.length}`}.`,
+              `A conclusion needs at least ${NAJMANJE_TRENINGA} sessions filmed from the same spot and distance. So far there ${dani.length === 1 ? 'is one' : `are ${dani.length}`}.`,
+            )}
           </p>
         ) : promene.length ? (
           <ul>
             {promene.map(({ mera, prosek: m, rasipanje: r }) => (
               <li key={mera.id}>
-                <strong>{mera.naziv}:</strong> {m && odDo(mera, m.od, m.doo)}{m && r && ', '}
-                {r && (r.doo < r.od ? 'sve ujednačenije' : 'sve različitije')}
+                <strong>{tr(mera.naziv)}:</strong> {m && odDo(mera, m.od, m.doo)}{m && r && ', '}
+                {r && (r.doo < r.od ? tr('sve ujednačenije', 'more and more consistent') : tr('sve različitije', 'less and less consistent'))}
               </li>
             ))}
           </ul>
-        ) : <p>Još nema promene koja može pouzdano da se vidi.</p>}
+        ) : <p>{tr('Još nema promene koja može pouzdano da se vidi.', 'There is no change yet that can be seen reliably.')}</p>}
         <p className="tiho">
-          Piše samo ono što je veće od slučajnog šetanja između treninga. Važi ako telefon svaki put stoji na istom mestu i istoj visini.
+          {tr(
+            'Piše samo ono što je veće od slučajnog šetanja između treninga. Važi ako telefon svaki put stoji na istom mestu i istoj visini.',
+            'Only changes larger than the random variation between sessions are listed. This holds if the phone stands in the same place and at the same height every time.',
+          )}
         </p>
       </section>
 
@@ -243,7 +282,9 @@ export function Napredak({ skladiste: { podaci, aktivan } }: { skladiste: Skladi
       />
       {izabrana.dani.length > NA_EKRANU && (
         <button type="button" className="sporedno" onClick={() => setSvi(!svi)}>
-          {svi ? `Prikaži poslednjih ${NA_EKRANU} treninga` : `Prikaži sve treninge (${izabrana.dani.length})`}
+          {svi
+            ? tr(`Prikaži poslednjih ${NA_EKRANU} treninga`, `Show the last ${NA_EKRANU} sessions`)
+            : `${tr('Prikaži sve treninge', 'Show all sessions')} (${izabrana.dani.length})`}
         </button>
       )}
     </>

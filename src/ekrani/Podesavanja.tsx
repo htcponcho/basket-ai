@@ -1,51 +1,66 @@
-import { type BezMreze, useIkonica } from '../bezMreze.ts';
+import type { BezMreze } from '../bezMreze.ts';
 import { Zaglavlje } from '../delovi.tsx';
+import { Ikonica } from '../Ikonica.tsx';
+import { tr } from '../jezik.ts';
 import { Libela } from '../Libela.tsx';
 
 export function Podesavanja({ zastita, bezMreze: { stanje, preuzmi } }: { zastita: boolean | null; bezMreze: BezMreze }) {
-  const dodajIkonicu = useIkonica();
-  const saIkonice = matchMedia('(display-mode: standalone)').matches;
   return (
     <>
-      <Zaglavlje naslov="Podešavanja" />
-      <a className="dugme sporedno" href="#/igraci">Igrači: ime, uzrast i ruka</a>
-      <a className="dugme sporedno" href="#/kopija">Rezervna kopija i brisanje podataka</a>
+      <Zaglavlje naslov={tr('Podešavanja', 'Settings')} />
+      <a className="dugme sporedno" href="#/igraci">{tr('Igrači: ime, uzrast i ruka', 'Players: name, age and hand')}</a>
+      <a className="dugme sporedno" href="#/kopija">{tr('Rezervna kopija i brisanje podataka', 'Backup and deleting data')}</a>
       <Libela />
       <section>
-        <h2>Rad bez interneta</h2>
-        {stanje === 'spremno' ? <p className="dobro">Spremno: aplikacija radi i bez interneta.</p>
-          : stanje === 'preuzima' ? <p>Preuzima se oko 54 MB. Ostavi aplikaciju otvorenu dok se ne završi.</p>
-          : stanje === 'nije' ? (
-            <>
-              <p>Još nije preuzeto. Dok se ne preuzme, za obradu treba internet.</p>
-              <button type="button" className="sporedno" onClick={preuzmi}>Preuzmi, oko 54 MB</button>
-            </>
-          )
-          : <p>Ovaj pregledač to ne podržava.</p>}
-        {dodajIkonicu ? <button type="button" className="sporedno" onClick={dodajIkonicu}>Dodaj ikonicu na telefon</button>
-          : !saIkonice && (
-            <p className="tiho">
-              Ikonica na telefonu: otvori meni pregledača (tri tačke), pa izaberi „Dodaj na početni ekran“ ili „Instaliraj aplikaciju“.
+        <h2>{tr('Rad bez interneta', 'Working offline')}</h2>
+        {stanje === 'spremno' ? (
+          <p className="dobro">{tr('Spremno: aplikacija radi i bez interneta.', 'Ready: the app also works without internet.')}</p>
+        ) : stanje === 'preuzima' ? (
+          <p>
+            {tr(
+              'Preuzima se oko 54 MB. Ostavi aplikaciju otvorenu dok se ne završi.',
+              'Downloading about 54 MB. Keep the app open until it is done.',
+            )}
+          </p>
+        ) : stanje === 'nije' ? (
+          <>
+            <p>
+              {tr(
+                'Još nije preuzeto. Dok se ne preuzme, za obradu treba internet.',
+                'Not downloaded yet. Until it is, processing needs internet.',
+              )}
             </p>
-          )}
+            <button type="button" className="sporedno" onClick={preuzmi}>{tr('Preuzmi, oko 54 MB', 'Download, about 54 MB')}</button>
+          </>
+        ) : <p>{tr('Ovaj pregledač to ne podržava.', 'This browser does not support it.')}</p>}
+        <Ikonica uputstvo />
       </section>
       <section>
-        <h2>Zaštita</h2>
+        <h2>{tr('Zaštita', 'Privacy')}</h2>
         <p className={zastita ? 'dobro' : zastita === false ? 'greska' : ''}>
-          {zastita ? 'Blokada slanja radi.' : zastita === false ? 'Blokada slanja ne radi, pa je obrada isključena.' : 'Proveravam…'}
+          {zastita ? tr('Blokada slanja radi.', 'Sending is blocked.')
+            : zastita === false ? tr('Blokada slanja ne radi, pa je obrada isključena.', 'Sending is not blocked, so processing is turned off.')
+            : tr('Proveravam…', 'Checking…')}
         </p>
         <p>
-          Snimci i podaci ostaju na ovom telefonu. Aplikacija nema server ni nalog, a pregledač joj ne dozvoljava da pošalje
-          bilo šta na drugu adresu. To se proverava pri svakom otvaranju.
+          {tr(
+            'Snimci i podaci ostaju na ovom uređaju. Aplikacija nema server ni nalog, a pregledač joj ne dozvoljava da pošalje bilo šta na drugu adresu. To se proverava pri svakom otvaranju.',
+            'Clips and data stay on this device. The app has no server and no account, and the browser does not let it send anything to another address. This is checked every time you open the app.',
+          )}
         </p>
       </section>
       <section>
-        <h2>O aplikaciji</h2>
+        <h2>{tr('O aplikaciji', 'About the app')}</h2>
         <p>
-          Ovo nije zamena za trenera ni za lekara. Šta se meri, odakle su orijentiri i koliko merenje greši piše u{' '}
-          <a href="https://github.com/htcponcho/basket-ai/blob/main/docs/struka.md" target="_blank" rel="noreferrer">stručnoj osnovi</a>.
+          {tr(
+            'Ovo nije zamena za trenera ni za lekara. Šta se meri, odakle su orijentiri i koliko merenje greši piše u ',
+            'This does not replace a coach or a doctor. What is measured, where the references come from and how far off the measurements can be is explained in the ',
+          )}
+          <a href="https://github.com/htcponcho/basket-ai/blob/main/docs/struka.md" target="_blank" rel="noreferrer">
+            {tr('stručnoj osnovi', 'background document, in Serbian')}
+          </a>.
         </p>
-        <p className="tiho">Verzija {VERZIJA}</p>
+        <p className="tiho">{tr('Verzija', 'Version')} {VERZIJA}</p>
       </section>
     </>
   );

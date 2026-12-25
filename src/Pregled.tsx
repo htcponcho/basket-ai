@@ -1,15 +1,16 @@
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { type Izbori, izracunaj, libelaZa, type OSutu, pocetniIzbori, vrednostiIz, zaIstoriju } from './analiza.ts';
-import { Izbor, IzborIshoda, IzborSuta, OSnimku } from './delovi.tsx';
-import { broj, opisNagiba, type Red, sati } from './izvestaj.ts';
+import { Dalje, Izbor, IzborIshoda, IzborSuta, jesteIliNije, NIJE_SUT, OSnimku, ponuda } from './delovi.tsx';
+import { broj, odIzbacaja, opisNagiba, type Red, sati } from './izvestaj.ts';
+import { tr } from './jezik.ts';
 import type { Nalaz, OpisSnimka } from './obrada/poruke.ts';
 import { letSuta, mereZa } from './obrada/sazetak.ts';
 import { NAJVECI_NAGIB } from './obrada/nagib.ts';
 import { deoZaPrikaz, nacrtajSkelet, nacrtajUspravno } from './obrada/skelet.ts';
 import { druga, najblizaSlika, sekunda, type Strana, tacka, uzmi } from './obrada/tacke.ts';
 import { izmeri, MERE } from './obrada/uglovi.ts';
-import { dan, oznakaSnimka, VRSTE } from './podaci.ts';
-import { Sazetak } from './Sazetak.tsx';
+import { oznakaSnimka, POGLEDI, VRSTE } from './podaci.ts';
+import { NE_MOZE, Sazetak } from './Sazetak.tsx';
 import type { Skladiste } from './usePodaci.ts';
 
 const BRZINE: [number, string][] = [[1, '1×'], [1 / 2, '1/2'], [1 / 4, '1/4'], [1 / 8, '1/8']];
@@ -22,12 +23,6 @@ const RAZLIKA_NAGIBA = 1.5;
 
 /** Pregledač pušta video najmanje 0,0625 i najviše 16 puta brže, a van toga javlja grešku. */
 const brzinaPustanja = (b: number) => Math.min(16, Math.max(0.0625, b));
-
-/** Vreme u odnosu na izbačaj, rečima. */
-function odIzbacaja(s: number): string {
-  if (Math.abs(s) < 0.002) return 'izbačaj';
-  return `${broj(Math.abs(s), 2)} s ${s < 0 ? 'pre' : 'posle'} izbačaja`;
-}
 
 export interface PregledRef {
   /** Brojevi svih šuteva za kopiranje. */
@@ -94,31 +89,35 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
 
   useImperativeHandle(ref, () => ({
     redovi: () => [
-      ['Nagib telefona', [
-        `${opisNagiba(nagib)}${mojNagib === null ? '' : ', ručno'}`,
-        ...(libela ? [`libela u ${sati(libela.doo)}: ${opisNagiba(libela.nagib)}`] : []),
-        `iz pozadine: ${opisNagiba(izPozadine)}`,
+      [tr('Nagib telefona', 'Phone tilt'), [
+        `${opisNagiba(nagib)}${mojNagib === null ? '' : tr(', ručno', ', by hand')}`,
+        ...(libela ? [`${tr('libela u', 'level at')} ${sati(libela.doo)}: ${opisNagiba(libela.nagib)}`] : []),
+        `${tr('iz pozadine', 'from the background')}: ${opisNagiba(izPozadine)}`,
       ].join('; ')],
-      ['Vrsta šuta', VRSTE[vrsta].toLowerCase()],
+      [tr('Vrsta šuta', 'Shot type'), tr(VRSTE[vrsta]).toLowerCase()],
       ...sutevi.map((_, k): Red => {
         const { izbacaj, dizanje } = trenuci[k]!;
         const { izbacaj: rucno, nijeSut } = izbori.sutevi[k]!;
         const nadjen = nadjeni[k]!.izbacaj;
         const pomeren = rucno !== null && nadjen !== null
-          ? [`izbačaj ručno pomeren za ${broj(1000 * (sekunda(pokret, rucno) - sekunda(pokret, nadjen)))} ms`]
+          ? [`${tr('izbačaj ručno pomeren za', 'release moved by hand by')} ${broj(1000 * (sekunda(pokret, rucno) - sekunda(pokret, nadjen)))} ms`]
           : [];
-        const naziv = `Šut ${k + 1}${izbacaj === null ? '' : `, izbačaj na ${broj(sekunda(pokret, izbacaj) - sekunda(pokret, 0), 2)} s`}`;
-        if (nijeSut) return [naziv, 'nije šut'];
+        const naziv = `${tr('Šut', 'Shot')} ${k + 1}`
+          + (izbacaj === null ? '' : `, ${tr('izbačaj na', 'release at')} ${broj(sekunda(pokret, izbacaj) - sekunda(pokret, 0), 2)} s`);
+        if (nijeSut) return [naziv, tr('nije šut', 'not a shot')];
         const kretanje = izbacaj === null || dizanje === null
           ? []
-          : [`lopta kreće gore ${odIzbacaja(sekunda(pokret, dizanje) - sekunda(pokret, izbacaj))}`];
+          : [`${tr('lopta kreće gore', 'ball starts up')} ${odIzbacaja(sekunda(pokret, dizanje) - sekunda(pokret, izbacaj))}`];
         const l = letSuta(pokret, sutevi[k]!);
         const lopta = l
-          ? [`lopta praćena na ${l.slika} slika, ${broj(1000 * (l.doo - l.t))} ms, šetanje ugla ${broj(l.greska, 1)}°`]
+          ? [tr(
+            `lopta praćena na ${l.slika} slika, ${broj(1000 * (l.doo - l.t))} ms, šetanje ugla ${broj(l.greska, 1)}°`,
+            `ball tracked in ${l.slika} frames, ${broj(1000 * (l.doo - l.t))} ms, angle variation ${broj(l.greska, 1)}°`,
+          )]
           : [];
         const izmereno = mere.map((m, i) => {
           const v = vrednosti[i]![k]!;
-          return `${m.naziv}: ${v === null ? 'nije izmereno' : m.ispis(v)}`;
+          return `${tr(m.naziv)}: ${v === null ? tr('nije izmereno', 'not measured') : m.ispis(v)}`;
         });
         return [naziv, [...pomeren, ...kretanje, ...lopta, ...izmereno].join('; ')];
       }),
@@ -274,38 +273,38 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
           max={doo}
           value={pozicija}
           onChange={(e) => idi(Number(e.target.value))}
-          aria-label="Mesto u snimku"
+          aria-label={tr('Mesto u snimku', 'Position in the clip')}
         />
         <output>
           {broj(vreme - sekunda(pokret, 0), 2)} s
           {trenutak && trenutak.izbacaj !== null && `, ${odIzbacaja(vreme - sekunda(pokret, trenutak.izbacaj))}`}
         </output>
         <div className="dugmad">
-          <button type="button" className="sporedno" onClick={() => idi(cilj.current - 10)} aria-label="10 slika nazad">−10</button>
-          <button type="button" className="sporedno" onClick={() => idi(cilj.current - 1)} aria-label="Slika nazad">−1</button>
-          <button type="button" onClick={pustiIliStani}>{pusta ? 'Stani' : 'Pusti'}</button>
-          <button type="button" className="sporedno" onClick={() => idi(cilj.current + 1)} aria-label="Slika napred">+1</button>
-          <button type="button" className="sporedno" onClick={() => idi(cilj.current + 10)} aria-label="10 slika napred">+10</button>
+          <button type="button" className="sporedno" onClick={() => idi(cilj.current - 10)} aria-label={tr('10 slika nazad', 'Back 10 frames')}>−10</button>
+          <button type="button" className="sporedno" onClick={() => idi(cilj.current - 1)} aria-label={tr('Slika nazad', 'Back one frame')}>−1</button>
+          <button type="button" onClick={pustiIliStani}>{pusta ? tr('Stani', 'Pause') : tr('Pusti', 'Play')}</button>
+          <button type="button" className="sporedno" onClick={() => idi(cilj.current + 1)} aria-label={tr('Slika napred', 'Forward one frame')}>+1</button>
+          <button type="button" className="sporedno" onClick={() => idi(cilj.current + 10)} aria-label={tr('10 slika napred', 'Forward 10 frames')}>+10</button>
         </div>
         {trenutak && (
           <div className="trenuci">
             <button type="button" className="sporedno" disabled={trenutak.dizanje === null} onClick={() => idi(trenutak.dizanje!)}>
-              Lopta kreće gore
+              {tr('Lopta kreće gore', 'Ball starts up')}
             </button>
             <button type="button" className="sporedno" disabled={trenutak.cucanj === null} onClick={() => idi(trenutak.cucanj!)}>
-              Najdublji čučanj
+              {tr('Najniži položaj', 'Lowest point')}
             </button>
             <button type="button" className="sporedno" disabled={trenutak.izbacaj === null} onClick={() => idi(trenutak.izbacaj!)}>
-              Izbačaj
+              {tr('Izbačaj', 'Release')}
             </button>
           </div>
         )}
         {imaSaku && (
           <button type="button" className="sporedno" onClick={() => setZeliUvecano(!zeliUvecano)}>
-            {uvecano ? 'Prikaži celu sliku' : 'Uvećaj pomoćnu šaku'}
+            {uvecano ? tr('Prikaži celu sliku', 'Show the whole picture') : tr('Uvećaj pomoćnu šaku', 'Zoom in on guide hand')}
           </button>
         )}
-        <Izbor naziv="Brzina" vrednost={brzina} ponuda={BRZINE} promeni={promeniBrzinu} />
+        <Izbor naziv={tr('Brzina', 'Speed')} vrednost={brzina} ponuda={BRZINE} promeni={promeniBrzinu} />
       </div>
 
       {oSutu && !oSutu.nijeSut && (
@@ -314,7 +313,7 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
 
       {oSutu && (
         <section>
-          <h2>O snimku</h2>
+          <h2>{tr('O snimku', 'About the clip')}</h2>
           <OSnimku
             igraci={skladiste.podaci!.igraci}
             igrac={izbori.igrac}
@@ -325,34 +324,49 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
           />
           {sacuvana ? (
             <>
-              <p className="dobro">Sačuvano u istoriji.</p>
-              <a className="dugme" href={`#/trening/${dan(opis.snimljeno)}`}>Savet za ovaj trening</a>
-              <a className="dugme sporedno" href={`#/uporedi/${id}/${izabran + 1}`}>Uporedi šut {izabran + 1} sa drugim</a>
+              <p className="dobro">{tr('Sačuvano u istoriji.', 'Saved to the history.')}</p>
+              <Dalje id={id} snimljeno={opis.snimljeno} redni={izabran + 1} />
             </>
           ) : (
-            <button type="button" onClick={() => sacuvaj()}>Sačuvaj u istoriju</button>
+            <button type="button" onClick={() => sacuvaj()}>{tr('Sačuvaj u istoriju', 'Save to history')}</button>
           )}
         </section>
       )}
 
       <details className="nagib" onToggle={(e) => setProveravaNagib(e.currentTarget.open)}>
         <summary>
-          Nagib telefona: {opisNagiba(nagib)}
-          {libela && mojNagib === null && (neslaganje ? ', po libeli, a pozadina pokazuje drugačije' : ', po libeli')}
+          {tr('Nagib telefona', 'Phone tilt')}: {opisNagiba(nagib)}
+          {libela && mojNagib === null && tr(', po libeli', ', measured with the level')}
+          {libela && mojNagib === null && neslaganje && tr(', a pozadina pokazuje drugačije', ', but the background shows otherwise')}
         </summary>
-        {libela && <p>Libela je u {sati(libela.doo)}, pre snimanja, pokazala: {opisNagiba(libela.nagib)}.</p>}
+        {libela && (
+          <p>
+            {tr(`Libela je u ${sati(libela.doo)}, pre snimanja, pokazala`, `At ${sati(libela.doo)}, before filming, the level showed`)}:{' '}
+            {opisNagiba(libela.nagib)}.
+          </p>
+        )}
         {neslaganje && mojNagib === null && (
           <>
-            <p>Stvari u pozadini pokazuju: {opisNagiba(izPozadine)}. Ako je stalak posle libele pomeren, uzmi taj broj.</p>
-            <button type="button" className="sporedno" onClick={() => setMojNagib(izPozadine)}>Uzmi nagib iz pozadine</button>
+            <p>
+              {tr('Stvari u pozadini pokazuju', 'Things in the background show')}: {opisNagiba(izPozadine)}.{' '}
+              {tr('Ako je stalak posle libele pomeren, uzmi taj broj.', 'If the tripod was moved after you used the level, use that number.')}
+            </p>
+            <button type="button" className="sporedno" onClick={() => setMojNagib(izPozadine)}>
+              {tr('Uzmi nagib iz pozadine', 'Use the tilt from the background')}
+            </button>
           </>
         )}
         <p>
           {nagib === null
-            ? 'Na snimku nema dovoljno uspravnih stvari iz kojih bi se video nagib, pa nije uračunat.'
-            : 'Svi uglovi su ispravljeni za ovaj nagib.'}{' '}
-          Isprekidane linije na slici treba da budu u istom pravcu kao stubovi, vrata ili ivice zgrada blizu igrača. Ako
-          nisu, pomeri klizač.
+            ? tr(
+              'Na snimku nema dovoljno uspravnih stvari iz kojih bi se video nagib, pa nije uračunat.',
+              'There are not enough upright things in the clip to see the tilt, so it is not taken into account.',
+            )
+            : tr('Svi uglovi su ispravljeni za ovaj nagib.', 'All angles are corrected for this tilt.')}{' '}
+          {tr(
+            'Isprekidane linije na slici treba da budu u istom pravcu kao stubovi, vrata ili ivice zgrada blizu igrača. Ako nisu, pomeri klizač.',
+            'The dashed lines in the picture should run in the same direction as poles, doors or edges of buildings near the player. If they do not, move the slider.',
+          )}
         </p>
         <input
           type="range"
@@ -361,12 +375,12 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
           step={0.1}
           value={nagib ?? 0}
           onChange={(e) => setMojNagib(Number(e.target.value))}
-          aria-label="Nagib telefona"
+          aria-label={tr('Nagib telefona', 'Phone tilt')}
           aria-valuetext={opisNagiba(nagib)}
         />
         {mojNagib !== null && (
           <button type="button" className="sporedno" onClick={() => setMojNagib(null)}>
-            {izmeren === null ? 'Ne uračunavaj nagib' : 'Vrati izmereni nagib'}
+            {izmeren === null ? tr('Ne uračunavaj nagib', 'Ignore the tilt') : tr('Vrati izmereni nagib', 'Restore the measured tilt')}
           </button>
         )}
       </details>
@@ -374,22 +388,32 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
       {trenutak && oSutu && (
         <>
           <details>
-            <summary>Izbačaj nije na pravom mestu, ili ovo nije šut</summary>
-            <p>Nađi prvu sliku na kojoj lopta više ne dodiruje šaku, pa pritisni:</p>
-            <button type="button" onClick={() => promeniSut({ izbacaj: slika })}>Izbačaj je na ovoj slici</button>
+            <summary>{tr('Izbačaj nije na pravom mestu, ili ovo nije šut', 'The release is in the wrong place, or this is not a shot')}</summary>
+            <p>
+              {tr(
+                'Nađi prvu sliku na kojoj lopta više ne dodiruje šaku, pa pritisni:',
+                'Find the first frame in which the ball no longer touches the hand, then press:',
+              )}
+            </p>
+            <button type="button" onClick={() => promeniSut({ izbacaj: slika })}>{tr('Izbačaj je na ovoj slici', 'The release is in this frame')}</button>
             {oSutu.izbacaj !== null && (
               <button type="button" className="sporedno" onClick={() => promeniSut({ izbacaj: null })}>
-                Vrati izbačaj koji je nađen
+                {tr('Vrati izbačaj koji je nađen', 'Restore the release that was found')}
               </button>
             )}
             <button type="button" className="sporedno" onClick={() => promeniSut({ nijeSut: !oSutu.nijeSut })}>
-              {oSutu.nijeSut ? 'Ipak jeste šut' : 'Ovo nije šut'}
+              {jesteIliNije(oSutu.nijeSut)}
             </button>
           </details>
           {oSutu.nijeSut ? (
-            <p>Ovo je označeno da nije šut, pa se ne računa.</p>
+            <p>{NIJE_SUT()}</p>
           ) : trenutak.izbacaj === null ? (
-            <p>Izbačaj na ovom šutu nije nađen, pa nema brojeva. Možeš da ga postaviš iznad.</p>
+            <p>
+              {tr(
+                'Izbačaj na ovom šutu nije nađen, pa nema brojeva. Možeš da ga postaviš iznad.',
+                'The release of this shot was not found, so there are no numbers. You can set it above.',
+              )}
+            </p>
           ) : (
             <Sazetak mere={mere} udaljenost={izbori.udaljenost} vrsta={vrsta} vrednosti={vrednosti} izabran={izabran} />
           )}
@@ -397,28 +421,48 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
       )}
 
       <section className="podesavanja">
-        <Izbor naziv="Glavna ruka" vrednost={ruka} ponuda={[['desna', 'Desna'], ['leva', 'Leva']]} promeni={promeniRuku} />
+        <Izbor
+          naziv={tr('Šuterska ruka', 'Shooting hand')}
+          vrednost={ruka}
+          ponuda={[['desna', tr('Desna', 'Right')], ['leva', tr('Leva', 'Left')]]}
+          promeni={promeniRuku}
+        />
         {pogled === 'spreda' && pokret.saka?.strana === ruka && (
-          <p className="tiho">Pomoćna šaka je merena za drugu ruku. Da se izmeri ova, izaberi snimak ponovo.</p>
+          <p className="tiho">
+            {tr(
+              'Pomoćna šaka je merena za drugu ruku. Da se izmeri ova, izaberi snimak ponovo.',
+              'The guide hand was measured on the other arm. To measure this one, choose the clip again.',
+            )}
+          </p>
         )}
-        <Izbor naziv="Snimano" vrednost={pogled} ponuda={[['strana', 'Sa strane'], ['spreda', 'Spreda']]} promeni={(p) => promeni({ pogled: p })} />
+        <Izbor naziv={tr('Snimano', 'Filmed')} vrednost={pogled} ponuda={ponuda(POGLEDI)} promeni={(p) => promeni({ pogled: p })} />
         {pogled === 'strana' && nalaz.osobine.pogled === 'spreda' && !pokret.lopta && sutevi.length > 0 && (
-          <p className="tiho">Let lopte nije meren, jer je snimak prvo prepoznat kao snimak spreda. Da se izmeri, izaberi snimak ponovo.</p>
+          <p className="tiho">
+            {tr(
+              'Let lopte nije meren, jer je snimak prvo prepoznat kao snimak spreda. Da se izmeri, izaberi snimak ponovo.',
+              'The flight of the ball was not measured, because the clip was first recognized as a front view. To measure it, choose the clip again.',
+            )}
+          </p>
         )}
         {pogled === 'spreda' && nalaz.osobine.pogled === 'strana' && !pokret.saka && sutevi.length > 0 && (
-          <p className="tiho">Pomoćna šaka nije merena, jer je snimak prvo prepoznat kao snimak sa strane. Da se izmeri, izaberi snimak ponovo.</p>
+          <p className="tiho">
+            {tr(
+              'Pomoćna šaka nije merena, jer je snimak prvo prepoznat kao snimak sa strane. Da se izmeri, izaberi snimak ponovo.',
+              'The guide hand was not measured, because the clip was first recognized as a side view. To measure it, choose the clip again.',
+            )}
+          </p>
         )}
       </section>
 
       <details open={!sutevi.length}>
-        <summary>Uglovi na slici koja se vidi</summary>
+        <summary>{tr('Uglovi na slici koja se vidi', 'Angles in the frame on screen')}</summary>
         <ul className="mere">
           {MERE[pogled].map((m) => {
             const v = izmeri(m, pokret, slika, ruka, r.uSutu[izabran] ?? o);
             return (
               <li key={m.id}>
-                <span>{m.naziv}</span>
-                {v === null ? <em>ne može pouzdano da se izmeri</em> : <strong>{m.ispis(v)}</strong>}
+                <span>{tr(m.naziv)}</span>
+                {v === null ? <em>{NE_MOZE()}</em> : <strong>{m.ispis(v)}</strong>}
               </li>
             );
           })}
@@ -426,12 +470,17 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
         <dl className="objasnjenja">
           {MERE[pogled].map((m) => (
             <div key={m.id}>
-              <dt>{m.naziv}</dt>
-              <dd>{m.objasnjenje}</dd>
+              <dt>{tr(m.naziv)}</dt>
+              <dd>{tr(m.objasnjenje)}</dd>
             </div>
           ))}
         </dl>
-        <p className="tiho">Deo tela koji na nekoj slici nije pouzdano nađen se ne crta i ne meri.</p>
+        <p className="tiho">
+          {tr(
+            'Deo tela koji na nekoj slici nije pouzdano nađen se ne crta i ne meri.',
+            'A part of the body that is not found reliably in a frame is neither drawn nor measured.',
+          )}
+        </p>
       </details>
     </>
   );

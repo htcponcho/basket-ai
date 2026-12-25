@@ -6,6 +6,7 @@ import { FilesetResolver, HandLandmarker, PoseLandmarker, type PoseLandmarkerRes
 import {
   ALL_FORMATS, BlobSource, EncodedPacketSink, Input, type InputVideoTrack, type VideoSample, VideoSampleSink,
 } from 'mediabunny';
+import { Greska, porukaGreske } from '../jezik.ts';
 import { blokadaRadi, pratiBlokirano } from '../zastita/provera.ts';
 import { brzinaKamere, opsezi, statistikaFrejmova, umanji, usporenje } from './frejmovi.ts';
 import { kadarSuta, nadjiLet, type SlikeSuta, uSnimku } from './lopta.ts';
@@ -49,8 +50,11 @@ const posalji = (o: Odgovor, prenos: Transferable[] = []) =>
 
 async function otvori(snimak: File) {
   const ulaz = new Input({ source: new BlobSource(snimak), formats: ALL_FORMATS });
+  if (!(await ulaz.canRead())) {
+    throw new Greska('Ovaj fajl nije video, ili aplikacija ne ume da ga pročita.', 'This file is not a video, or the app cannot read it.');
+  }
   const traka = await ulaz.getPrimaryVideoTrack();
-  if (!traka) throw new Error('U fajlu nema video snimka.');
+  if (!traka) throw new Greska('U fajlu nema video snimka.', 'There is no video in this file.');
   return { ulaz, traka };
 }
 
@@ -67,7 +71,7 @@ async function opisi(snimak: File): Promise<OpisSnimka> {
   const { ulaz, traka } = await otvori(snimak);
   try {
     const frejmovi = statistikaFrejmova([...(await procitajVremena(traka))]);
-    if (!frejmovi) throw new Error('Snimak ima manje od dve slike.');
+    if (!frejmovi) throw new Greska('Snimak ima manje od dve slike.', 'The clip has fewer than two frames.');
     const fpsKamere = brzinaKamere((await ulaz.getMetadataTags()).raw);
     return {
       kodek: await traka.getCodec(),
@@ -267,7 +271,7 @@ async function obradi(
     }
     const pregledMs = performance.now() - pocetak;
     const o = osobine(p.tacke, n);
-    if (!o) throw new Error('Na snimku nije nađeno telo.');
+    if (!o) throw new Greska('Na snimku nije nađeno telo.', 'No body was found in the clip.');
     // Nagib se uzima na mestu gde je igrač, jer se od levog do desnog kraja slike malo menja.
     const mestoIgraca = medijana(Array.from({ length: n }, (_, i) => uzmi(p.tacke, i, tacka('kuk', 'leva')).x).filter(Number.isFinite));
     const slikaPozadine = pozadina.pozadina();
@@ -343,7 +347,7 @@ async function obradi(
     let lopta: MerenjeObrade['lopta'];
     if (sutevi.length) {
       const ruka = upisanaRuka ?? pogodiRuku(p, sutevi, o);
-      const uhvati = (greska: unknown) => ({ greska: greska instanceof Error ? greska.message : String(greska) });
+      const uhvati = (greska: unknown) => ({ greska: porukaGreske(greska) });
       if ((upisanPogled ?? o.pogled) === 'spreda') saka = await izmeriSaku(slike, opis, p, sutevi, ruka, o).catch(uhvati);
       else lopta = await pratiLoptu(slike, opis, p, sutevi, ruka, o).catch(uhvati);
     }
@@ -378,10 +382,15 @@ zasticen.then((blokada) => posalji({ vrsta: 'spreman', blokada }));
 self.onmessage = async (e: MessageEvent<Zahtev>) => {
   const z = e.data;
   try {
-    if (!(await zasticen)) throw new Error('Blokada spoljnih adresa ne radi, pa se snimak ne otvara.');
+    if (!(await zasticen)) {
+      throw new Greska(
+        'Blokada spoljnih adresa ne radi, pa se snimak ne otvara.',
+        'Blocking of outside addresses does not work, so the clip is not opened.',
+      );
+    }
     if (z.vrsta === 'opis') posalji({ vrsta: 'opis', opis: await opisi(z.snimak) });
     else await obradi(z.snimak, z.opis, z.ceo, z.ruka, z.pogled);
   } catch (greska) {
-    posalji({ vrsta: 'greska', poruka: greska instanceof Error ? greska.message : String(greska) });
+    posalji({ vrsta: 'greska', poruka: porukaGreske(greska) });
   }
 };
