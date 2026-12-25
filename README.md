@@ -5,7 +5,7 @@ Web aplikacija za telefon koja iz snimka košarkaškog šuta meri pokret tela.
 - Sve se obrađuje na uređaju. Nema servera, naloga ni praćenja.
 - Slanje na druge adrese blokira sam pregledač (Content-Security-Policy). Ako blokada ne radi, aplikacija ne otvara snimak.
 - Sama nađe svaki šut na snimku i njegove trenutke: kad lopta krene gore, najdublji čučanj i izbačaj. Radi za snimak sa strane i spreda.
-- Nagib telefona nađe iz stubova i zgrada u pozadini i uračuna ga u uglove.
+- Libela pomaže da telefon na stalku stoji pravo. Bez nje nagib telefona nađe iz stubova i zgrada u pozadini i uračuna ga u uglove.
 - Uz svaki izmereni broj prikazuje orijentir iz stručnih izvora, kad postoji, i ostale šuteve sa istog snimka.
 - Prikazuje skelet preko snimka, sliku po sliku, a na snimku spreda i prste pomoćne ruke oko izbačaja.
 - Šta se meri, odakle su podaci i koliko merenje greši: [docs/struka.md](docs/struka.md).

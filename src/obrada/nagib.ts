@@ -1,6 +1,7 @@
 /**
  * Nagib telefona, iz onoga što u pozadini stoji uspravno: stubova, vrata, prozora, ivica zgrada.
- * Telefon svoj nagib ne upisuje u snimak. Koliko je procena tačna: docs/struka.md, odeljak 5.
+ * Telefon svoj nagib ne upisuje u snimak, a libela.ts ga zna samo ako je korišćena pre snimanja.
+ * Koliko je procena tačna: docs/struka.md, odeljak 5.
  */
 
 /** Više slika istog snimka sabranih u jednu. Ono što stoji ostaje oštro, a igrač i lišće se razmažu. */
