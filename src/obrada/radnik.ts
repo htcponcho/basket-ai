@@ -12,12 +12,12 @@ import { kadarSuta, nadjiLet, type SlikeSuta, uSnimku } from './lopta.ts';
 import { nagibIzLinija, sabiracPozadine, uspravneLinije } from './nagib.ts';
 import type { MerenjeObrade, Odgovor, OpisSnimka, Procesor, Zahtev } from './poruke.ts';
 import { isecakSake, SAKA_POSLE_S, SAKA_PRE_S, upisiSaku } from './saka.ts';
-import { nadjiSuteve, nadjiTrenutke, pogodiRuku, sekunda, type Sut } from './sutevi.ts';
+import { nadjiSuteve, nadjiTrenutke, pogledUSutevima, pogodiRuku, type Sut } from './sutevi.ts';
 import {
   BROJ_TACAKA, druga, GORNJI_DEO, imaTelo, type Let, medijana, najblizaSlika, PO_SACI, PO_SLICI, POLJA, type Pokret, type Saka,
-  type Strana, tacka, uzmi,
+  sekunda, type Strana, tacka, uzmi,
 } from './tacke.ts';
-import { type Osobine, osobine, type Pogled, skeletMoguc } from './uglovi.ts';
+import { type Osobine, osobine, osobineOko, osobineSuta, type Pogled, skeletMoguc } from './uglovi.ts';
 import { popuniIzmedju, ublaziDeo } from './ublazavanje.ts';
 import { vremeSnimanja } from './vreme.ts';
 
@@ -123,13 +123,14 @@ async function izmeriSaku(
     dlan: new Float32Array(vremena.length).fill(NaN),
   };
   const korak = korakZa(opis, SAKA_FPS);
-  const delovi = sutevi.flatMap((s): [number, number][] => {
-    const { izbacaj } = nadjiTrenutke(p, s, ruka, 'spreda', o);
+  const delovi = sutevi.flatMap((s) => {
+    const os = osobineSuta(p, s, o);
+    const { izbacaj } = nadjiTrenutke(p, s, ruka, 'spreda', os);
     if (izbacaj === null) return [];
     const slikaNa = (pomak: number) => najblizaSlika(vremena, vremena[izbacaj]! + pomak * p.usporenje);
-    return [[Math.max(s.od, slikaNa(-SAKA_PRE_S)), Math.min(s.doo, slikaNa(SAKA_POSLE_S))]];
+    return [{ od: Math.max(s.od, slikaNa(-SAKA_PRE_S)), doo: Math.min(s.doo, slikaNa(SAKA_POSLE_S)), trup: os.trup }];
   });
-  const trazene = delovi.flatMap(([od, doo]) => Array.from({ length: Math.floor((doo - od) / korak) + 1 }, (_, k) => od + k * korak));
+  const trazene = delovi.flatMap(({ od, doo }) => Array.from({ length: Math.floor((doo - od) / korak) + 1 }, (_, k) => od + k * korak));
 
   const { model } = await napraviModel('hand_landmarker.task', (wasm, baseOptions) =>
     HandLandmarker.createFromOptions(wasm, {
@@ -148,16 +149,17 @@ async function izmeriSaku(
     for await (const uzorak of slike.samplesAtTimestamps(trazene.map((i) => vremena[i]! + 1e-4))) {
       if (!uzorak) continue;
       const i = najblizaSlika(vremena, uzorak.timestamp);
-      const isecak = isecakSake(p.tacke, i, strana, o.trup);
+      const { trup } = delovi.find((d) => i >= d.od && i <= d.doo) ?? o;
+      const isecak = isecakSake(p.tacke, i, strana, trup);
       if (Number.isFinite(isecak.x)) {
         crtez.clearRect(0, 0, PLATNO_SAKE, PLATNO_SAKE);
         uzorak.draw(crtez, isecak.x, isecak.y, isecak.stranica, isecak.stranica, 0, 0, PLATNO_SAKE, PLATNO_SAKE);
-        if (upisiSaku(saka, i, model.detect(platno), isecak, p.tacke, o.trup)) nadjeno++;
+        if (upisiSaku(saka, i, model.detect(platno), isecak, p.tacke, trup)) nadjeno++;
       }
       uzorak.close();
       if (++slika % 5 === 0) posalji({ vrsta: 'napredak', korak: 'saka', uradjeno: slika, ukupno: trazene.length });
     }
-    for (const [od, doo] of delovi) popuniIzmedju(saka.tacke, PO_SACI, od, doo, korak);
+    for (const { od, doo } of delovi) popuniIzmedju(saka.tacke, PO_SACI, od, doo, korak);
     p.saka = saka;
     return { slika, nadjeno, ukupnoMs: performance.now() - pocetak };
   } finally {
@@ -172,8 +174,9 @@ async function pratiLoptu(
   const pocetak = performance.now();
   const korak = korakZa(opis, MERENJE_FPS);
   const kadrovi = sutevi.flatMap((s) => {
-    const { izbacaj } = nadjiTrenutke(p, s, ruka, 'strana', o);
-    const kadar = izbacaj === null ? null : kadarSuta(p, izbacaj, ruka, o, korak);
+    const os = osobineSuta(p, s, o);
+    const { izbacaj } = nadjiTrenutke(p, s, ruka, 'strana', os);
+    const kadar = izbacaj === null ? null : kadarSuta(p, izbacaj, ruka, os, korak);
     return kadar ? [{ ...kadar, t: sekunda(p, izbacaj!) }] : [];
   });
   const ukupno = kadrovi.reduce((z, k) => z + k.slike.length, 0);
@@ -224,12 +227,13 @@ async function obradi(
       uzorak.close();
       return i;
     };
-    const upisi = (u: Float32Array, i: number, nalaz: PoseLandmarkerResult) => {
+    /** Kad model nije dobio celu širinu slike, kaže se odakle počinje i koliko je širok deo koji je dobio. */
+    const upisi = (u: Float32Array, i: number, nalaz: PoseLandmarkerResult, levo = 0, sirinaDela = sirina) => {
       const telo = nalaz.landmarks[0];
       u.fill(NaN, i * PO_SLICI, (i + 1) * PO_SLICI);
       for (let j = 0; telo && j < BROJ_TACAKA; j++) {
         const t = telo[j]!;
-        u.set([t.x * sirina, t.y * visina, t.visibility], i * PO_SLICI + j * POLJA);
+        u.set([levo + t.x * sirinaDela, t.y * visina, t.visibility], i * PO_SLICI + j * POLJA);
       }
     };
     let redni = 0;
@@ -270,6 +274,7 @@ async function obradi(
     o.nagib = nagibIzLinija(uspravneLinije(slikaPozadine), slikaPozadine, (mestoIgraca * pw) / sirina);
     const sutevi = ceo ? [] : nadjiSuteve(p, o);
     if (!ceo && !sutevi.length) return posalji({ vrsta: 'nemaSuteva' });
+    Object.assign(o, pogledUSutevima(p, sutevi, o));
 
     // 2. Detaljno, ali samo šutevi. Dva bliska šuta se delimično poklapaju, pa se spajaju da se ništa ne radi dvaput.
     const korak = korakZa(opis, MERENJE_FPS);
@@ -297,27 +302,36 @@ async function obradi(
     // Zato se na takvim mestima telo traži iznova na svakoj slici, što je sporije ali se ne prenosi.
     // Noge ostaju iz praćenja. Gornji deo koji ni tada nije moguć se briše, da ne pokvari susedne slike.
     const uDelu = (i: number) => delovi.some(([od, doo]) => i >= od && i <= doo);
-    const nejasno: number[] = [];
-    for (let i = 0; i < n; i++) {
-      if (!imaTelo(p.tacke, i) || skeletMoguc(p.tacke, i, o)) continue;
-      if (uDelu(i)) nejasno.push(i);
-      else p.tacke.fill(NaN, i * PO_SLICI, i * PO_SLICI + GORNJI_DEO);
-    }
+    // Merilo se uzima pre nego što se išta obriše.
+    const nejasne = Array.from({ length: n }, (_, i) => i)
+      .filter((i) => imaTelo(p.tacke, i))
+      .map((i) => ({ i, ovde: osobineOko(p, sekunda(p, i), o) }))
+      .filter(({ i, ovde }) => !skeletMoguc(p.tacke, i, ovde));
+    const nejasno = new Map(nejasne.filter(({ i }) => uDelu(i)).map(({ i, ovde }) => [i, ovde]));
+    for (const { i } of nejasne) if (!nejasno.has(i)) p.tacke.fill(NaN, i * PO_SLICI, i * PO_SLICI + GORNJI_DEO);
     let nejasnih = 0;
-    if (nejasno.length) {
+    if (nejasno.size) {
       await model.setOptions({ runningMode: 'IMAGE' });
+      // Bez praćenja model gleda celu sliku smanjenu na 224 piksela, a na vodoravnoj bi igrač tada bio presitan.
+      // Zato dobija uspravan deo slike oko njega. Uspravan snimak je već takav.
+      const sirinaDela = Math.min(sirina, (visina * 9) / 16);
+      [platno.width, platno.height] = umanji(sirinaDela, visina, NAJDUZA_STRANA);
       const novo = new Float32Array(PO_SLICI);
       let k = 0;
-      for await (const uzorak of slike.samplesAtTimestamps(nejasno.map((i) => vremena[i]! + 1e-4))) {
+      for await (const uzorak of slike.samplesAtTimestamps([...nejasno.keys()].map((i) => vremena[i]! + 1e-4))) {
         if (!uzorak) continue;
-        const i = nacrtaj(uzorak);
-        upisi(novo, 0, model.detect(platno));
-        if (!skeletMoguc(novo, 0, o)) {
+        const i = najblizaSlika(vremena, uzorak.timestamp);
+        const kuk = uzmi(p.tacke, i, tacka('kuk', 'desna')).x;
+        const levo = Math.min(sirina - sirinaDela, Math.max(0, kuk - sirinaDela / 2));
+        uzorak.draw(crtez, levo, 0, sirinaDela, visina, 0, 0, platno.width, platno.height);
+        uzorak.close();
+        upisi(novo, 0, model.detect(platno), levo, sirinaDela);
+        if (!skeletMoguc(novo, 0, nejasno.get(i) ?? o)) {
           novo.fill(NaN);
           nejasnih++;
         }
         p.tacke.set(novo.subarray(0, GORNJI_DEO), i * PO_SLICI);
-        if (++k % 5 === 0) posalji({ vrsta: 'napredak', korak: 'provera', uradjeno: k, ukupno: nejasno.length });
+        if (++k % 5 === 0) posalji({ vrsta: 'napredak', korak: 'provera', uradjeno: k, ukupno: nejasno.size });
       }
     }
 
@@ -339,7 +353,7 @@ async function obradi(
       pregledMs,
       slika,
       saTelom,
-      provereno: nejasno.length,
+      provereno: nejasno.size,
       nejasnih,
       pripremaMs,
       poSliciMs,

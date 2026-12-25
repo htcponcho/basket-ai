@@ -1,7 +1,7 @@
 import { metara, Zaglavlje } from '../delovi.tsx';
 import { datum, sati, SNIMAK, SUT, uzBroj } from '../izvestaj.ts';
 import { Ikona } from '../Ikona.tsx';
-import { type Analiza, poDanima, pravi, type SacuvanSut, ucinak } from '../podaci.ts';
+import { type Analiza, poDanima, pravi, type SacuvanSut, ucinak, VRSTE, vrstaSuta } from '../podaci.ts';
 import type { Skladiste } from '../usePodaci.ts';
 
 export const POGLEDI = { strana: 'Sa strane', spreda: 'Spreda' } as const;
@@ -16,7 +16,7 @@ export function Snimak({ a }: { a: Analiza }) {
   return (
     <a className="red" href={`#/analiza/${a.id}`}>
       <span>
-        <strong>{sati(a.snimljeno)}, {POGLEDI[a.pogled].toLowerCase()}</strong>
+        <strong>{sati(a.snimljeno)}, {POGLEDI[a.pogled].toLowerCase()}, {VRSTE[vrstaSuta(a)].toLowerCase()}</strong>
         <span className="tiho">
           {opisSuteva(pravi(a))}, {a.udaljenost === null ? 'udaljenost nije upisana' : `sa ${metara(a.udaljenost)}`}
         </span>

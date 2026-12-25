@@ -11,6 +11,7 @@
   --zona: #e3d8ca;
   --sut-a: #b94f12;
   --sut-b: #1f6fb5;
+  --visina-ekrana: 60svh;
   font-family: system-ui, sans-serif;
   line-height: 1.45;
   color: var(--tekst);
@@ -31,6 +32,10 @@
     --sut-a: #d9702c;
     --sut-b: #3f8fdb;
   }
+}
+/* Kad je telefon okrenut vodoravno, snimku treba skoro cela visina. */
+@media (max-height: 30rem) {
+  :root { --visina-ekrana: 90svh; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -243,6 +248,7 @@ progress { width: 100%; accent-color: var(--glavna); }
 .tacka.ova { width: 14px; height: 14px; background: var(--glavna); }
 .osa .tacka { position: absolute; top: 50%; transform: translate(-50%, -50%); }
 
+.lice { display: grid; gap: 0.75rem; align-content: center; }
 .libela-broj { font-size: 2.5rem; font-weight: 600; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
 .libela-poruka { text-align: center; font-weight: 600; }
 .dobro { color: var(--dobro); }
@@ -268,7 +274,7 @@ summary { cursor: pointer; padding: 0.25rem 0; color: var(--tisi); }
 .objasnjenja dd { text-align: left; }
 
 .kretnje { display: grid; gap: 0.5rem; }
-.kretnje svg { width: 100%; max-height: 60svh; border: 1px solid var(--linija); border-radius: 1rem; background: var(--kartica); }
+.kretnje svg { width: 100%; max-height: var(--visina-ekrana); border: 1px solid var(--linija); border-radius: 1rem; background: var(--kartica); }
 .kretnje svg g { stroke: var(--sut-a); stroke-linecap: round; }
 .kretnje svg .sut-2, .kretnje svg .sut-2 g { stroke: var(--sut-b); }
 .kretnje .tlo { stroke: var(--linija); }

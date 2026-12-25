@@ -1,5 +1,5 @@
 import { mestoLopte } from './lopta.ts';
-import { type Deo, druga, type Let, OKO, PO_SACI, type Pokret, type Strana, type T, tacka, uzmi } from './tacke.ts';
+import { type Deo, druga, type Let, OKO, PO_SACI, type Pokret, type Strana, STRANE, type T, tacka, uzmi } from './tacke.ts';
 import { NAJMANJA_VIDLJIVOST } from './uglovi.ts';
 
 const RUKA: [Deo, Deo][] = [['rame', 'lakat'], ['lakat', 'saka'], ['saka', 'prsti']];
@@ -83,6 +83,24 @@ function nacrtajLoptu(c: CanvasRenderingContext2D, l: Let, vreme: number, kx: nu
   c.restore();
 }
 
+/** Vodoravan snimak je na telefonu sitan, pa se po širini prikazuje samo deo u kome je igrač tokom šuta. Uspravan se vidi ceo. */
+export function deoZaPrikaz(p: Pokret, od: number, doo: number): { levo: number; sirina: number } {
+  // Levo i desno od kukova staju i ispružena ruka i početak leta lopte.
+  const oko = 0.4 * p.visina;
+  let [levo, desno] = [Infinity, -Infinity];
+  for (let i = od; i <= doo; i++) {
+    for (const s of STRANE) {
+      const { x } = uzmi(p.tacke, i, tacka('kuk', s));
+      if (Number.isNaN(x)) continue;
+      levo = Math.min(levo, x - oko);
+      desno = Math.max(desno, x + oko);
+    }
+  }
+  if (p.sirina <= p.visina || levo > desno) return { levo: 0, sirina: p.sirina };
+  levo = Math.max(0, levo);
+  return { levo, sirina: Math.min(p.sirina, desno) - levo };
+}
+
 /** Isprekidane linije u pravcu u kome bi na slici trebalo da stoje uspravne stvari. */
 export function nacrtajUspravno(c: CanvasRenderingContext2D, nagib: number): void {
   const { width: w, height: h } = c.canvas;
@@ -90,7 +108,7 @@ export function nacrtajUspravno(c: CanvasRenderingContext2D, nagib: number): voi
   c.save();
   for (const [boja, debljina] of [['#000a', 5], ['#fff', 2.5]] as const) {
     c.strokeStyle = boja;
-    c.lineWidth = (debljina * w) / 1080;
+    c.lineWidth = (debljina * Math.min(w, h)) / 1080;
     c.setLineDash([h / 60, h / 90]);
     c.beginPath();
     for (let k = 1; k < 8; k++) {

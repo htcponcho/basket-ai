@@ -7,7 +7,7 @@ import {
   blize, type Dan, kretanja, type KretanjeMere, NAJMANJE_ISHODA, NAJMANJE_TRENINGA, type Pogoci, pogoci, poTreninzima,
 } from '../napredak.ts';
 import { odDo, orijentirZa, raspon, velicina } from '../obrada/sazetak.ts';
-import { pravi } from '../podaci.ts';
+import { pravi, VRSTE } from '../podaci.ts';
 import { odstupanje, prosek } from '../statistika.ts';
 import { type Grupa, grupisi, NAJMANJE_SUTEVA } from '../trening.ts';
 import type { Skladiste } from '../usePodaci.ts';
@@ -76,14 +76,14 @@ function GrafikonPogodaka({ p, naziv, izabran, izaberi }: { p: Pogoci; naziv: st
   );
 }
 
-function GrafikonMere({ dani, k: { mera, treninzi, prosek: promena, rasipanje }, udaljenost, izabran, izaberi }: {
+function GrafikonMere({ dani, k: { mera, treninzi, prosek: promena, rasipanje }, g, izabran, izaberi }: {
   dani: Dan[];
   k: KretanjeMere;
-  udaljenost: number | null;
+  g: Grupa;
 } & Izbor) {
   const sve = treninzi.flat();
   if (!sve.length) return null;
-  const orijentir = orijentirZa(mera, udaljenost);
+  const orijentir = orijentirZa(mera, g.udaljenost, g.vrsta);
   const zona = orijentir?.zona;
   const [min, max] = [Math.min(...sve), Math.max(...sve)];
   // Najbliža ivica orijentira mora da se vidi, a sitno šetanje merenja ne sme da izgleda kao velika promena.
@@ -154,12 +154,12 @@ function GrafikonMere({ dani, k: { mera, treninzi, prosek: promena, rasipanje },
 }
 
 /** Izabran trening je zajednički za sve grafikone. Zaseban je deo da se zbog dodira ne računa sve iz početka. */
-function Grafikoni({ dani, k, p, udaljenost }: { dani: Dan[]; k: KretanjeMere[]; p: Pogoci; udaljenost: number }) {
+function Grafikoni({ dani, k, p, g }: { dani: Dan[]; k: KretanjeMere[]; p: Pogoci; g: Grupa }) {
   const [izabran, izaberi] = useState<number | null>(null);
   const izbor = { izabran, izaberi };
   return (
     <>
-      <GrafikonPogodaka p={p} naziv={`Pogoci sa ${metara(udaljenost)}`} {...izbor} />
+      <GrafikonPogodaka p={p} naziv={`Pogoci sa ${metara(g.udaljenost!)}, ${VRSTE[g.vrsta].toLowerCase()}`} {...izbor} />
       <section className="grafikoni">
         <h2>Pokret</h2>
         <p className="legenda">
@@ -168,7 +168,7 @@ function Grafikoni({ dani, k, p, udaljenost }: { dani: Dan[]; k: KretanjeMere[];
           <span><i className="zona" /> orijentir</span>
         </p>
         <p className="tiho">Dodirni trening na grafikonu da vidiš brojeve.</p>
-        {k.map((x) => <GrafikonMere key={x.mera.id} dani={dani} k={x} udaljenost={udaljenost} {...izbor} />)}
+        {k.map((x) => <GrafikonMere key={x.mera.id} dani={dani} k={x} g={g} {...izbor} />)}
       </section>
     </>
   );
@@ -201,7 +201,7 @@ export function Napredak({ skladiste: { podaci, aktivan } }: { skladiste: Skladi
   }
   const { g } = izabrana;
   const dani = svi ? izabrana.dani : izabrana.dani.slice(-NA_EKRANU);
-  const k = kretanja(dani, g.pogled);
+  const k = kretanja(dani, g);
   const promene = k.filter((x) => x.prosek || x.rasipanje);
   return (
     <>
@@ -238,8 +238,8 @@ export function Napredak({ skladiste: { podaci, aktivan } }: { skladiste: Skladi
       <Grafikoni
         dani={dani}
         k={[...promene, ...k.filter((x) => !promene.includes(x))]}
-        p={pogoci(analize, g.udaljenost)}
-        udaljenost={g.udaljenost!}
+        p={pogoci(analize, g)}
+        g={g}
       />
       {izabrana.dani.length > NA_EKRANU && (
         <button type="button" className="sporedno" onClick={() => setSvi(!svi)}>

@@ -3,8 +3,8 @@ import { vrednostiIz } from '../analiza.ts';
 import { IzborIshoda, IzborSuta, OSnimku, Potvrda, Zaglavlje } from '../delovi.tsx';
 import { broj, datum, opisNagiba, sati } from '../izvestaj.ts';
 import { Kretnje } from '../Kretnje.tsx';
-import { MERE_SUTA } from '../obrada/sazetak.ts';
-import { type Analiza, dan, type SacuvanSut } from '../podaci.ts';
+import { mereZa } from '../obrada/sazetak.ts';
+import { type Analiza, dan, type SacuvanSut, vrstaSuta } from '../podaci.ts';
 import { Sazetak } from '../Sazetak.tsx';
 import { nazad } from '../strana.ts';
 import type { Skladiste } from '../usePodaci.ts';
@@ -16,6 +16,7 @@ const IZVORI = { libela: 'po libeli', pozadina: 'iz pozadine snimka', rucno: 'ru
 export function SacuvanaAnaliza({ analiza: a, skladiste }: { analiza: Analiza; skladiste: Skladiste }) {
   const [izabran, setIzabran] = useState(0);
   const sut = a.sutevi[izabran]!;
+  const vrsta = vrstaSuta(a);
   const promeni = (deo: Partial<Analiza>) => skladiste.sacuvajAnalizu({ ...a, ...deo, izmenjeno: Date.now() });
   const promeniSut = (deo: Partial<SacuvanSut>) =>
     promeni({ sutevi: a.sutevi.map((s, k) => (k === izabran ? { ...s, ...deo } : s)) });
@@ -34,7 +35,7 @@ export function SacuvanaAnaliza({ analiza: a, skladiste }: { analiza: Analiza; s
           {sut.kretnja && <Kretnje key={izabran} sutevi={[{ kretnja: sut.kretnja, ruka: a.ruka, pogled: a.pogled }]} />}
           {sut.vreme === null
             ? <p>Izbačaj na ovom šutu nije nađen, pa nema brojeva.</p>
-            : <Sazetak mere={MERE_SUTA[a.pogled]} udaljenost={a.udaljenost} vrednosti={vrednostiIz(a)} izabran={izabran} />}
+            : <Sazetak mere={mereZa(a.pogled, vrsta)} udaljenost={a.udaljenost} vrsta={vrsta} vrednosti={vrednostiIz(a)} izabran={izabran} />}
         </>
       )}
       <a className="dugme" href={`#/trening/${dan(a.snimljeno)}`}>Savet za ovaj trening</a>
@@ -48,6 +49,7 @@ export function SacuvanaAnaliza({ analiza: a, skladiste }: { analiza: Analiza; s
         <OSnimku
           igraci={skladiste.podaci!.igraci}
           igrac={a.igrac}
+          vrsta={vrsta}
           udaljenost={a.udaljenost}
           napomena={a.napomena}
           promeni={promeni}

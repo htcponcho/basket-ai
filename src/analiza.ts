@@ -2,11 +2,12 @@
 import { type Ocitavanje, procitajOcitavanja, zaSnimak } from './libela.ts';
 import { sazmiKretnju, vremeIzbacaja } from './obrada/kretnja.ts';
 import type { Nalaz, OpisSnimka } from './obrada/poruke.ts';
-import { izmeriSut, MERE_SUTA } from './obrada/sazetak.ts';
-import { nadjiTrenutke, pogodiRuku, sekunda, type Trenuci } from './obrada/sutevi.ts';
-import { najblizaSlika, type Strana } from './obrada/tacke.ts';
-import type { Osobine, Pogled } from './obrada/uglovi.ts';
-import { type Analiza, type Igrac, type Ishod, type IzvorNagiba, oznakaSnimka } from './podaci.ts';
+import { izmeriSut, MERE_SUTA, mereZa } from './obrada/sazetak.ts';
+import { prepoznajVrstu, type Vrsta } from './obrada/skok.ts';
+import { nadjiTrenutke, pogodiRuku, type Trenuci } from './obrada/sutevi.ts';
+import { najblizaSlika, sekunda, type Strana } from './obrada/tacke.ts';
+import { type Osobine, osobineSuta, type Pogled } from './obrada/uglovi.ts';
+import { type Analiza, type Igrac, type Ishod, type IzvorNagiba, oznakaSnimka, vrstaSuta } from './podaci.ts';
 
 /** Povećati kad se promeni način merenja, jer se stari i novi brojevi tada ne smeju porediti. */
 const METODA = 1;
@@ -23,6 +24,7 @@ export interface OSutu {
 export interface Izbori {
   igrac: string;
   pogled: Pogled;
+  vrsta: Vrsta;
   ruka: Strana;
   /** Ručno podešen nagib. Bez njega važi izmereni. */
   nagib: number | null;
@@ -33,12 +35,14 @@ export interface Izbori {
 
 export interface Izracunato {
   izbori: Izbori;
+  /** Za ceo snimak, i za svaki šut posebno. */
   o: Osobine;
+  uSutu: Osobine[];
   izvorNagiba: IzvorNagiba | null;
   /** Trenuci kako su nađeni, i kakvi su posle ručnih ispravki. */
   nadjeni: Trenuci[];
   trenuci: Trenuci[];
-  /** Po meri, pa po šutu, i za ono za šta je rečeno da nije šut. */
+  /** Po meri iz `MERE_SUTA`, pa po šutu, i za ono za šta je rečeno da nije šut. */
   vrednosti: (number | null)[][];
 }
 
@@ -56,10 +60,14 @@ export function pocetniIzbori(
       return t >= sekunda(pokret, od) && t <= sekunda(pokret, doo);
     });
   };
+  const pogled = stara?.pogled ?? osobine.pogled;
+  const ruka = stara?.ruka ?? igrac.ruka ?? pogodiRuku(pokret, sutevi, osobine);
   return {
     igrac: stara?.igrac ?? igrac.id,
-    pogled: stara?.pogled ?? osobine.pogled,
-    ruka: stara?.ruka ?? igrac.ruka ?? pogodiRuku(pokret, sutevi, osobine),
+    pogled,
+    vrsta: stara?.vrsta
+      ?? prepoznajVrstu(pokret, sutevi.map((s) => nadjiTrenutke(pokret, s, ruka, pogled, osobineSuta(pokret, s, osobine))), osobine),
+    ruka,
     nagib: stara?.izvorNagiba === 'rucno' ? stara.nagib : null,
     udaljenost,
     napomena: stara?.napomena ?? '',
@@ -76,10 +84,11 @@ export function pocetniIzbori(
 }
 
 /** Pamti se samo poslednjih nekoliko očitavanja, pa se za stariji snimak uzima ono što je uz njega sačuvano. */
-export function libelaZa({ snimljeno }: OpisSnimka, stara?: Analiza): Ocitavanje | null {
-  const iz = zaSnimak(procitajOcitavanja(), snimljeno);
+export function libelaZa({ snimljeno, sirina, visina }: OpisSnimka, stara?: Analiza): Ocitavanje | null {
+  const vodoravno = sirina > visina;
+  const iz = zaSnimak(procitajOcitavanja(), snimljeno, vodoravno);
   if (iz || stara?.izvorNagiba !== 'libela' || stara.nagib === null) return iz;
-  return { od: snimljeno, doo: snimljeno, nagib: stara.nagib };
+  return { od: snimljeno, doo: snimljeno, nagib: stara.nagib, vodoravno };
 }
 
 /** Libela pre snimanja je pouzdanija od onoga što se vidi u pozadini, a ručno podešavanje je iznad oba. */
@@ -87,10 +96,11 @@ export function izracunaj({ pokret, osobine, sutevi }: Nalaz, libela: Ocitavanje
   const { ruka, pogled } = izbori;
   const izmeren = libela?.nagib ?? osobine.nagib;
   const o = { ...osobine, nagib: izbori.nagib ?? izmeren };
-  const nadjeni = sutevi.map((s) => nadjiTrenutke(pokret, s, ruka, pogled, o));
+  const uSutu = sutevi.map((s) => osobineSuta(pokret, s, o));
+  const nadjeni = sutevi.map((s, k) => nadjiTrenutke(pokret, s, ruka, pogled, uSutu[k]!));
   const trenuci = nadjeni.map((t, k) => {
     const { izbacaj } = izbori.sutevi[k]!;
-    return izbacaj === null ? t : nadjiTrenutke(pokret, sutevi[k]!, ruka, pogled, o, izbacaj);
+    return izbacaj === null ? t : nadjiTrenutke(pokret, sutevi[k]!, ruka, pogled, uSutu[k]!, izbacaj);
   });
   return {
     izbori,
@@ -98,7 +108,8 @@ export function izracunaj({ pokret, osobine, sutevi }: Nalaz, libela: Ocitavanje
     izvorNagiba: izbori.nagib !== null ? 'rucno' : libela ? 'libela' : izmeren === null ? null : 'pozadina',
     nadjeni,
     trenuci,
-    vrednosti: MERE_SUTA[pogled].map((m) => sutevi.map((s, k) => izmeriSut(m, pokret, s, trenuci[k]!, ruka, pogled, o))),
+    uSutu,
+    vrednosti: MERE_SUTA[pogled].map((m) => sutevi.map((s, k) => izmeriSut(m, pokret, s, trenuci[k]!, ruka, pogled, uSutu[k]!))),
   };
 }
 
@@ -110,6 +121,7 @@ export function zaIstoriju({ pokret, sutevi }: Nalaz, opis: OpisSnimka, r: Izrac
     snimljeno: opis.snimljeno,
     izmenjeno: sada,
     pogled: izbori.pogled,
+    vrsta: izbori.vrsta,
     ruka: izbori.ruka,
     smer: o.smer,
     udaljenost: izbori.udaljenost,
@@ -136,12 +148,12 @@ export function zaIstoriju({ pokret, sutevi }: Nalaz, opis: OpisSnimka, r: Izrac
             return v === null ? [] : [[id, v]];
           }),
         ),
-        kretnja: izbacaj === null ? null : sazmiKretnju(pokret, s, izbacaj, o),
+        kretnja: izbacaj === null ? null : sazmiKretnju(pokret, s, izbacaj, r.uSutu[k]!),
       };
     }),
   };
 }
 
-/** Po meri, pa po šutu. Ono što nije šut se ne računa. */
-export const vrednostiIz = (a: Pick<Analiza, 'pogled' | 'sutevi'>): (number | null)[][] =>
-  MERE_SUTA[a.pogled].map((m) => a.sutevi.map((s) => (s.nijeSut ? null : (s.mere[m.id] ?? null))));
+/** Po meri iz `mereZa`, pa po šutu. Ono što nije šut se ne računa. */
+export const vrednostiIz = (a: Pick<Analiza, 'pogled' | 'vrsta' | 'sutevi'>): (number | null)[][] =>
+  mereZa(a.pogled, vrstaSuta(a)).map((m) => a.sutevi.map((s) => (s.nijeSut ? null : (s.mere[m.id] ?? null))));

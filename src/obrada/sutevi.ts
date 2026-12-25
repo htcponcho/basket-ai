@@ -2,8 +2,9 @@
  * Nalaženje šuteva i njihovih trenutaka iz pokreta tela, bez praćenja lopte.
  * Pragovi su provereni na 25 ručno obeleženih šuteva: docs/struka.md, odeljak 5.
  */
-import { imaTelo, type Pokret, type Strana, STRANE, tacka, uzmi } from './tacke.ts';
-import { izmeri, MERE, type Osobine, type Pogled, skeletMoguc } from './uglovi.ts';
+import { nadjiSkok, naPodu, type Skok } from './skok.ts';
+import { imaTelo, type Pokret, sekunda, slikaOd, slikeIzmedju, type Strana, STRANE, tacka, uzmi } from './tacke.ts';
+import { izmeri, MERE, type Osobine, osobine, osobineOko, type Pogled, skeletMoguc } from './uglovi.ts';
 
 /** Koliko se pre i posle izbačaja detaljno obrađuje, u stvarnim sekundama. */
 const PRE_S = 1.3;
@@ -26,6 +27,8 @@ const DO_IZBACAJA_S = 0.027;
 
 /** Lopta je krenula naviše kad je šaka ovoliko dužina trupa iznad svog najnižeg mesta. */
 const POCETAK_DIZANJA = 0.05;
+/** Kad je pre toga šaka bila ovoliko više ili niže, to je bio dribling ili hvatanje lopte, a ne ovaj šut. */
+const PRE_DIZANJA = 0.15;
 
 /** Deo snimka koji pripada jednom šutu: prva i poslednja slika. */
 export interface Sut {
@@ -41,13 +44,12 @@ export interface Trenuci {
   cucanj: number | null;
   /** Prva slika na kojoj lopta više ne dodiruje šaku. */
   izbacaj: number | null;
+  /** Null kad se šutira bez skoka. */
+  skok: Skok | null;
 }
 
-/** Stvarno vreme slike u sekundama, i kad je snimak usporen. */
-export const sekunda = (p: Pokret, slika: number): number => p.vremena[slika]! / p.usporenje;
-
 /** Visina šake iznad ramena, u dužinama trupa. Ne zavisi od skoka ni od udaljenosti kamere. */
-export function visinaSake(p: Pokret, slika: number, ruka: Strana, o: Osobine): number {
+export function visinaSake(p: Pokret, slika: number, ruka: Strana, o: Pick<Osobine, 'trup'>): number {
   return (uzmi(p.tacke, slika, tacka('rame', ruka)).y - uzmi(p.tacke, slika, tacka('saka', ruka)).y) / o.trup;
 }
 
@@ -66,18 +68,6 @@ function prelazNavise(tacke: { t: number; v: number }[], nivo: number): number |
   return null;
 }
 
-/** Prva slika od zadatog vremena, u stvarnim sekundama. */
-function slikaOd(p: Pokret, vreme: number): number {
-  let a = 0;
-  let b = p.vremena.length;
-  while (a < b) {
-    const s = (a + b) >> 1;
-    if (sekunda(p, s) < vreme) a = s + 1;
-    else b = s;
-  }
-  return a;
-}
-
 /**
  * Nalazi šuteve i kad je telo traženo samo na svakoj desetinki sekunde.
  * Ne pita kojom rukom se šutira: računa se ona koja je više.
@@ -86,11 +76,14 @@ export function nadjiSuteve(p: Pokret, o: Osobine): Sut[] {
   const n = p.vremena.length;
   const niz: { t: number; v: number; kuk: number }[] = [];
   for (let i = 0; i < n; i++) {
-    if (!skeletMoguc(p.tacke, i, o)) continue;
+    if (!imaTelo(p.tacke, i)) continue;
+    const t = sekunda(p, i);
+    const ovde = osobineOko(p, t, o);
+    if (!skeletMoguc(p.tacke, i, ovde)) continue;
     niz.push({
-      t: sekunda(p, i),
-      v: Math.max(...STRANE.map((r) => visinaSake(p, i, r, o))),
-      kuk: visinaKukova(p, i, o),
+      t,
+      v: Math.max(...STRANE.map((r) => visinaSake(p, i, r, ovde))),
+      kuk: visinaKukova(p, i, ovde),
     });
   }
 
@@ -115,6 +108,12 @@ export function nadjiSuteve(p: Pokret, o: Osobine): Sut[] {
   });
 }
 
+/** Kuda igrač gleda i sa koje strane je sniman, samo dok šutira. Između šuteva hoda, okreće se i vraća po loptu. */
+export function pogledUSutevima(p: Pokret, sutevi: Sut[], o: Osobine): Pick<Osobine, 'pogled' | 'smer'> {
+  const { pogled, smer } = osobine(p.tacke, p.vremena.length, (i) => sutevi.some((s) => i >= s.od && i <= s.doo)) ?? o;
+  return { pogled, smer };
+}
+
 /** Trenutak kad lopta napušta šaku glavne ruke. */
 function nadjiIzbacaj(p: Pokret, sut: Sut, ruka: Strana, o: Osobine): number | null {
   const niz: { t: number; v: number }[] = [];
@@ -135,7 +134,7 @@ function nadjiIzbacaj(p: Pokret, sut: Sut, ruka: Strana, o: Osobine): number | n
 function najmanje(p: Pokret, od: number, doo: number, vrednost: (slika: number) => number | null): number | null {
   let slika: number | null = null;
   let naj = Infinity;
-  for (let i = slikaOd(p, od); i < p.vremena.length && sekunda(p, i) <= doo; i++) {
+  for (const i of slikeIzmedju(p, od, doo)) {
     const v = vrednost(i);
     if (v !== null && v < naj) {
       naj = v;
@@ -152,8 +151,23 @@ function najmanje(p: Pokret, od: number, doo: number, vrednost: (slika: number) 
 function nadjiDizanje(p: Pokret, sut: Sut, izbacaj: number, ruka: Strana, o: Osobine): number | null {
   const dole = (i: number) => uzmi(p.tacke, i, tacka('saka', ruka)).y;
   let najnize = -Infinity;
-  for (let i = sut.od; i <= izbacaj; i++) if (dole(i) > najnize) najnize = dole(i);
-  for (let i = izbacaj; i >= sut.od; i--) {
+  // Gde je šaka mirovala bar desetinku sekunde.
+  let zastoj = NaN;
+  let od = izbacaj;
+  for (; od >= sut.od; od--) {
+    const y = dole(od);
+    // Iznad ramena se lopta samo namešta, pa tamo ni zastoj ni malo spuštanje nisu početak podizanja.
+    if (najnize > uzmi(p.tacke, od, tacka('rame', ruka)).y) {
+      if (y < najnize - PRE_DIZANJA * o.trup) break;
+      if (y > zastoj + PRE_DIZANJA * o.trup) {
+        najnize = zastoj;
+        break;
+      }
+      if (Number.isNaN(zastoj) && Math.abs(dole(slikaOd(p, sekunda(p, od) + 0.1)) - y) < 0.02 * o.trup) zastoj = y;
+    }
+    if (y > najnize) najnize = y;
+  }
+  for (let i = izbacaj; i > od; i--) {
     if (dole(i) < najnize - POCETAK_DIZANJA * o.trup || Number.isNaN(dole(i))) continue;
     // Kad je i tu iznad ramena, lopta je podignuta pre početka ovog dela snimka.
     return visinaSake(p, i, ruka, o) < 0 ? i : null;
@@ -161,18 +175,19 @@ function nadjiDizanje(p: Pokret, sut: Sut, izbacaj: number, ruka: Strana, o: Oso
   return null;
 }
 
-/** Najdublji čučanj pre izbačaja: sa strane je to najmanji ugao kolena, a spreda najniži kukovi. */
+/** Najdublji čučanj pre izbačaja, dok su stopala na podu: sa strane je to najmanji ugao kolena, a spreda najniži kukovi. */
 function nadjiCucanj(p: Pokret, izbacaj: number, ruka: Strana, pogled: Pogled, o: Osobine): number | null {
   const t = sekunda(p, izbacaj);
   if (pogled === 'strana') {
     const koleno = MERE.strana.find((m) => m.id === 'koleno')!;
-    return najmanje(p, t - 1, t, (i) => izmeri(koleno, p, i, ruka, o));
+    return najmanje(p, t - 1, t, (i) => (naPodu(p, i, ruka, pogled, o) ? izmeri(koleno, p, i, ruka, o) : null));
   }
   // Kad lopta prođe ispred lica, i kukovi na slici na tren poskoče. Zato se traži najniži prosek od 0,15 s.
   return najmanje(p, t - 0.8, t - 0.05, (i) => {
+    if (!naPodu(p, i, ruka, pogled, o)) return null;
     let zbir = 0;
     let broj = 0;
-    for (let k = slikaOd(p, sekunda(p, i) - 0.075); k < p.vremena.length && sekunda(p, k) <= sekunda(p, i) + 0.075; k++) {
+    for (const k of slikeIzmedju(p, sekunda(p, i) - 0.075, sekunda(p, i) + 0.075)) {
       if (!imaTelo(p.tacke, k)) continue;
       zbir += visinaKukova(p, k, o);
       broj++;
@@ -185,8 +200,13 @@ function nadjiCucanj(p: Pokret, izbacaj: number, ruka: Strana, pogled: Pogled, o
 export function nadjiTrenutke(
   p: Pokret, sut: Sut, ruka: Strana, pogled: Pogled, o: Osobine, izbacaj = nadjiIzbacaj(p, sut, ruka, o),
 ): Trenuci {
-  if (izbacaj === null) return { dizanje: null, cucanj: null, izbacaj };
-  return { dizanje: nadjiDizanje(p, sut, izbacaj, ruka, o), cucanj: nadjiCucanj(p, izbacaj, ruka, pogled, o), izbacaj };
+  if (izbacaj === null) return { dizanje: null, cucanj: null, izbacaj, skok: null };
+  return {
+    dizanje: nadjiDizanje(p, sut, izbacaj, ruka, o),
+    cucanj: nadjiCucanj(p, izbacaj, ruka, pogled, o),
+    izbacaj,
+    skok: nadjiSkok(p, sut.doo, izbacaj, ruka, pogled, o),
+  };
 }
 
 /** Ruka kojom se šutira ide više od pomoćne. Gledaju se svi šutevi zajedno. */

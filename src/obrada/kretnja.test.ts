@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { izTeksta, KRETNJA_PRE, KRETNJA_SLIKA, sazmiKretnju, tackaKretnje, uTekst, vremeKretnje } from './kretnja.ts';
-import { suter } from './proba-suter.ts';
+import { izTeksta, KRETNJA_PRE, KRETNJA_SLIKA, okvirKretnje, sazmiKretnju, tackaKretnje, uTekst, vremeKretnje } from './kretnja.ts';
+import { suter, uKretanju } from './proba-suter.ts';
 import { nadjiSuteve, nadjiTrenutke } from './sutevi.ts';
 import { tacka, uzmi } from './tacke.ts';
 import { osobine } from './uglovi.ts';
@@ -34,6 +34,14 @@ describe('sažet pokret šuta', () => {
     expect(tackaKretnje(kratak, 0, 'kuk', 'desna')).toBeNull();
     expect(tackaKretnje(kratak, KRETNJA_SLIKA - 1, 'kuk', 'leva')).toBeNull();
     expect(tackaKretnje(kratak, KRETNJA_PRE, 'kuk', 'desna')).not.toBeNull();
+  });
+
+  it('kad igrač skoči, pod je niže od stopala u trenutku izbačaja, za visinu skoka', () => {
+    const { dole } = okvirKretnje(k);
+    const skok = okvirKretnje(sazmiKretnju(uKretanju(p, { izbacaj: 2, skok: 0.26 }), sut, izbacaj, o));
+    // Trup je 0,52 m, pa je 0,26 m pola njegove dužine.
+    expect(skok.dole - dole).toBeCloseTo(0.5, 2);
+    expect(okvirKretnje(k).gore).toBeLessThan(-3);
   });
 
   it('kao tekst se vraća ista, a pogrešan tekst se odbija', () => {

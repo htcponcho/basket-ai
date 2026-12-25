@@ -28,8 +28,16 @@ function KakoSeSnima() {
       <summary>Kako se snima</summary>
       <ol>
         <li>
-          Telefon stoji uspravno na stalku, spreda oko 3 m od igrača, a sa strane oko 3,5 do 4 m. U kadar staje celo telo i
-          lopta iznad glave.
+          Telefon stoji na stalku, uspravno ili vodoravno. U kadar staje celo telo i lopta iznad glave, bez drugih ljudi:
+          <table>
+            <thead><tr><th>Telefon</th><th>Spreda</th><th>Sa strane</th></tr></thead>
+            <tbody>
+              <tr><td>uspravno</td><td>oko 3 m</td><td>3,5 do 4 m</td></tr>
+              <tr><td>vodoravno</td><td>oko 5 m</td><td>6 do 7 m</td></tr>
+            </tbody>
+          </table>
+          Uspravno je bolje kad se šutira sa jednog mesta, jer je igrač na slici veći. Vodoravno je bolje za šut iz kretanja,
+          jer se vidi i odakle igrač dolazi.
         </li>
         <li>
           Sočivo je na sredini između poda i lopte iznad glave:
@@ -40,12 +48,18 @@ function KakoSeSnima() {
         </li>
         <li>
           <strong>Sa strane</strong>: tačno sa strane ruke kojom igrač šutira. Vide se koleno, lakat, trup, glava i ugao pod
-          kojim lopta izlazi iz šake. Za ugao lopte iznad ispružene ruke treba da ostane bar 1 m praznog, a reflektor ili
-          sunce ne smeju da budu iza lopte. <strong>Spreda</strong>: tačno ispred igrača, ne ukoso. Vide se podlaktica,
+          kojim lopta izlazi iz šake. Za ugao lopte iznad ispružene ruke treba da ostane bar 1 m praznog, a za skok šut još
+          pola metra. Reflektor ili sunce ne smeju da budu iza lopte. <strong>Spreda</strong>: tačno ispred igrača, ne ukoso. Vide se podlaktica,
           pomoćna ruka i kolena.
         </li>
         <li>Izaberi usporeni snimak (slow motion) u 1080p sa 120 slika u sekundi. Radi i običan snimak sa 60.</li>
-        <li>Snimi oko pet šuteva sa istog mesta. Posle svakog šuta ruka ostaje gore dok lopta ne stigne do koša.</li>
+        <li>
+          Snimi oko pet šuteva sa istog mesta, i to iste vrste: ili iz mesta, ili skok šut, ili iz kretanja. Posle svakog šuta
+          ruka ostaje gore dok lopta ne stigne do koša.
+        </li>
+        <li>
+          Šut iz kretanja snimaj sa strane, dok igrač ide pravo ka košu. Tako je stalno jednako daleko od telefona.
+        </li>
         <li>Mesto stalka obeleži trakom. Treninzi mogu da se porede samo kad kamera i igrač stoje na istom mestu.</li>
       </ol>
     </details>

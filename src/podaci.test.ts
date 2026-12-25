@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BROJEVA_KRETNJE } from './obrada/kretnja.ts';
 import {
-  type Analiza, dan, type Igrac, napraviKopiju, poDanima, type Podaci, pravi, procitajKopiju, type SacuvanSut, spoji, ucinak, uzrast,
+  aktivanIgrac, type Analiza, dan, type Igrac, napraviKopiju, poDanima, type Podaci, pravi, procitajKopiju, PRVI, type SacuvanSut, spoji,
+  ucinak, uzrast, vrstaSuta,
 } from './podaci.ts';
 
 const igrac = (id: string, izmenjeno = 1): Igrac => ({ id, ime: `Igrač ${id}`, rodjen: 2014, ruka: 'desna', izmenjeno });
@@ -9,7 +10,7 @@ const sut = (s: Partial<SacuvanSut> = {}): SacuvanSut => ({
   vreme: 1.5, dizanje: -0.61, cucanj: -0.25, rucno: false, nijeSut: false, ishod: null, mere: { 'koleno-cucanj': 104.25 }, kretnja: null, ...s,
 });
 const analiza = (id: string, a: Partial<Analiza> = {}): Analiza => ({
-  id, igrac: 'a', snimljeno: new Date(2026, 11, 24, 18, 5).getTime(), izmenjeno: 1, pogled: 'strana', ruka: 'desna', smer: 1,
+  id, igrac: 'a', snimljeno: new Date(2026, 11, 24, 18, 5).getTime(), izmenjeno: 1, pogled: 'strana', vrsta: 'skok', ruka: 'desna', smer: 1,
   udaljenost: 4.6, nagib: -0.6, izvorNagiba: 'libela', metoda: 1, fps: 120, napomena: 'veče, „hladno“', sutevi: [sut()], ...a,
 });
 
@@ -46,6 +47,15 @@ describe('rezervna kopija', () => {
     expect(pokvari((z) => { z.igraci.pop(); })).toThrow('oštećena');
   });
 
+  it('čita i kopiju iz vremena kad se vrsta šuta nije razlikovala', () => {
+    const z = JSON.parse(napraviKopiju(podaci, 1));
+    delete z.analize[0].vrsta;
+    const { analize } = procitajKopiju(JSON.stringify(z));
+    expect(analize.map((a) => [a.vrsta, vrstaSuta(a)])).toEqual([[null, 'mesto'], ['skok', 'skok']]);
+    z.analize[0].vrsta = 'zakucavanje';
+    expect(() => procitajKopiju(JSON.stringify(z))).toThrow('oštećena');
+  });
+
   it('polja koja aplikacija ne poznaje se ne prenose', () => {
     const z = JSON.parse(napraviKopiju(podaci, 1));
     z.igraci[0].tajna = 1;
@@ -73,6 +83,15 @@ describe('spajanje kopije sa onim što je na telefonu', () => {
 });
 
 describe('pregled podataka', () => {
+  it('dok niko nije izabran, igrač iz kopije ne postaje aktivan', () => {
+    const drugi = { ...PRVI, id: 'a1', ime: 'Drugi' };
+    expect(aktivanIgrac([drugi, PRVI], null)).toBe(PRVI);
+    expect(aktivanIgrac([drugi, PRVI], 'a1')).toBe(drugi);
+    // Izabran je u međuvremenu obrisan.
+    expect(aktivanIgrac([drugi], 'nema')).toBe(drugi);
+    expect(aktivanIgrac([], null)).toBe(PRVI);
+  });
+
   it('snimci istog dana su zajedno, najnoviji prvi', () => {
     const u = (d: number, h: number) => new Date(2026, 11, d, h).getTime();
     const g = poDanima([analiza('1', { snimljeno: u(24, 18) }), analiza('2', { snimljeno: u(25, 9) }), analiza('3', { snimljeno: u(24, 20) })]);

@@ -2,7 +2,7 @@ import { metara, Zaglavlje } from '../delovi.tsx';
 import { broj, datum, SNIMAK, SUT, uzBroj } from '../izvestaj.ts';
 import { Izvori } from '../Izvori.tsx';
 import { raspon, velicina } from '../obrada/sazetak.ts';
-import { dan, ucinak, uzrast } from '../podaci.ts';
+import { dan, ucinak, uzrast, VRSTE } from '../podaci.ts';
 import { najnejednakije, savetZa } from '../saveti.ts';
 import { Traka } from '../Sazetak.tsx';
 import { type Grupa, grupisi, NAJMANJE_SUTEVA, type Ocena, oceniSve, poIshodu, slikaUSekundi, ZA_POREDJENJE } from '../trening.ts';
@@ -11,7 +11,7 @@ import { opisSuteva, POGLEDI, Snimak } from './Istorija.tsx';
 
 /** Broj slika se piše samo kad ima još snimaka sa istog mesta, jer se tada samo po njemu razlikuju. */
 export function nazivGrupe(g: Grupa, sve: Grupa[]): string {
-  const naziv = (x: Grupa) => `${POGLEDI[x.pogled]}${x.udaljenost === null ? '' : `, sa ${metara(x.udaljenost)}`}`;
+  const naziv = (x: Grupa) => `${POGLEDI[x.pogled]}, ${VRSTE[x.vrsta].toLowerCase()}${x.udaljenost === null ? '' : `, sa ${metara(x.udaljenost)}`}`;
   const istih = sve.filter((x) => naziv(x) === naziv(g)).length;
   return naziv(g) + (istih > 1 ? `, ${slikaUSekundi(g.analize[0]!)} slika u sekundi` : '');
 }
@@ -142,6 +142,12 @@ export function Trening({ pocetak, skladiste: { podaci, aktivan } }: { pocetak: 
                 <Izvori brojevi={[8]} dokaz="treneri" />
               </>
             )}
+            {(godina === null || godina < 14) && grupe.some((g) => g.vrsta !== 'mesto') && (
+              <>
+                <p>Skok šut traži snagu. Treneri savetuju da se sačeka dok je igrač nema dovoljno, jer se inače kvari tehnika.</p>
+                <Izvori brojevi={[33]} dokaz="treneri" />
+              </>
+            )}
             {godina === null && (
               <p className="tiho">Godina rođenja nije upisana, a od uzrasta zavisi savet. <a href="#/igraci">Upiši je</a></p>
             )}
@@ -168,7 +174,7 @@ export function Trening({ pocetak, skladiste: { podaci, aktivan } }: { pocetak: 
 
           <section>
             <h2>Pogodak i promašaj</h2>
-            <p className="tiho">Broje se šutevi sa svih treninga, snimljeni sa iste strane i sa iste udaljenosti.</p>
+            <p className="tiho">Broje se šutevi iste vrste sa svih treninga, snimljeni sa iste strane i sa iste udaljenosti.</p>
             {saIshodom.map((g) => <PoIshodu key={g.uslovi} grupa={g} naziv={nazivGrupe(g, grupe)} />)}
             {!saIshodom.length && (
               <p>Još nije upisano nijedno. Upiši uz svaki šut da li je pogodak, da bi se videlo čime se pogoci razlikuju od promašaja.</p>

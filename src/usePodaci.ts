@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as baza from './baza.ts';
-import type { Analiza, Igrac, Podaci } from './podaci.ts';
+import { type Analiza, aktivanIgrac, type Podaci, PRVI } from './podaci.ts';
 
-/** Igrač koji postoji od prvog otvaranja. Nikad nije menjan, pa kopija uvek ima prednost nad njim. */
-const PRVI: Igrac = { id: 'prvi', ime: 'Moj igrač', rodjen: null, ruka: null, izmenjeno: 0 };
 const KLJUC = 'igrac';
 
 function dopuni<T extends { id: string }>(stari: T[], novi: T[] = []): T[] {
@@ -55,11 +53,10 @@ export function usePodaci() {
     );
   }
 
-  const igraci = podaci?.igraci ?? [];
   return {
     podaci,
     greska,
-    aktivan: igraci.find((i) => i.id === izabran) ?? igraci[0] ?? PRVI,
+    aktivan: aktivanIgrac(podaci?.igraci ?? [], izabran),
     izaberiIgraca(id: string) {
       localStorage.setItem(KLJUC, id);
       setIzabran(id);

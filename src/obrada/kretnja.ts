@@ -2,8 +2,8 @@
  * Sažet pokret jednog šuta, bez ijedne slike, da može da se sačuva i kasnije uporedi sa drugim šutem.
  * Mere su u hiljaditim delovima dužine trupa, pa se porede i snimci sa različite udaljenosti.
  */
-import { type Sut, sekunda } from './sutevi.ts';
-import { type Deo, najblizaSlika, OKO, type Pokret, STRANE, tacka, type T, uzmi } from './tacke.ts';
+import type { Sut } from './sutevi.ts';
+import { type Deo, najblizaSlika, OKO, type Pokret, sekunda, STRANE, tacka, type T, uzmi } from './tacke.ts';
 import { NAJMANJA_VIDLJIVOST, type Osobine } from './uglovi.ts';
 
 export const KRETNJA_FPS = 60;
@@ -66,6 +66,20 @@ export function tackaKretnje(
   const mesto = 2 * (DELOVI_KRETNJE.length * (slika * STRANE.length + STRANE.indexOf(strana)) + DELOVI_KRETNJE.indexOf(deo));
   const x = k[mesto];
   return x === undefined || x === NEMA ? null : { x: x / 1000, y: k[mesto + 1]! / 1000 };
+}
+
+/** Koliko prostora zauzme ceo pokret, u dužinama trupa. */
+export function okvirKretnje(k: Kretnja): { levo: number; desno: number; gore: number; dole: number } {
+  const o = { levo: 0, desno: 0, gore: 0, dole: 0 };
+  for (let i = 0; i < k.length; i += 2) {
+    if (k[i] === NEMA) continue;
+    const [x, y] = [k[i]! / 1000, k[i + 1]! / 1000];
+    o.levo = Math.min(o.levo, x);
+    o.desno = Math.max(o.desno, x);
+    o.gore = Math.min(o.gore, y);
+    o.dole = Math.max(o.dole, y);
+  }
+  return o;
 }
 
 export function uTekst(k: Kretnja): string {

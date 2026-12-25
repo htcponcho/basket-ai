@@ -3,7 +3,9 @@
  * Sve se računa u ravni slike, zato mesto kamere mora da bude kao u uputstvu za snimanje.
  */
 import { broj } from '../izvestaj.ts';
-import { type Deo, druga, imaTelo, medijana, NOS, OKO, type Pokret, type Strana, STRANE, type T, tacka, uzmi } from './tacke.ts';
+import {
+  type Deo, druga, imaTelo, medijana, NOS, OKO, type Pokret, sekunda, slikeIzmedju, type Strana, STRANE, type T, tacka, uzmi,
+} from './tacke.ts';
 
 export type Pogled = 'strana' | 'spreda';
 
@@ -41,7 +43,7 @@ const duzinaTrupa = (tacke: Float32Array, i: number) =>
     sredina(uzmi(tacke, i, tacka('kuk', 'leva')), uzmi(tacke, i, tacka('kuk', 'desna'))),
   );
 
-/** Ono što važi za ceo snimak i služi kao mera za pojedinačne slike. */
+/** Ono što služi kao mera za pojedinačne slike. Važi za ceo snimak ili za jedan šut. */
 export interface Osobine {
   /** Uobičajena dužina trupa, u pikselima. */
   trup: number;
@@ -58,17 +60,18 @@ export interface Osobine {
   nagib: number | null;
 }
 
-export function osobine(tacke: Float32Array, brojSlika: number): Osobine | null {
+/** `uzima` bira slike koje se računaju. */
+export function osobine(tacke: Float32Array, brojSlika: number, uzima = (_: number) => true): Osobine | null {
   const trup: number[] = [];
   const ramena: number[] = [];
   const spustene: number[] = [];
   const smer: number[] = [];
   for (let i = 0; i < brojSlika; i++) {
-    if (!imaTelo(tacke, i)) continue;
+    if (!imaTelo(tacke, i) || !uzima(i)) continue;
     const t = (d: Deo, s: Strana) => uzmi(tacke, i, tacka(d, s));
     trup.push(duzinaTrupa(tacke, i));
     ramena.push(Math.abs(t('rame', 'leva').x - t('rame', 'desna').x));
-    if (STRANE.every((s) => t('saka', s).y > t('rame', s).y)) spustene.push(ramena.at(-1)!);
+    if (rukeDole(tacke, i)) spustene.push(ramena.at(-1)!);
     smer.push(uzmi(tacke, i, NOS).x - (t('uho', 'leva').x + t('uho', 'desna').x) / 2);
   }
   if (!trup.length) return null;
@@ -80,6 +83,44 @@ export function osobine(tacke: Float32Array, brojSlika: number): Osobine | null 
     smer: medijana(smer) < 0 ? -1 : 1,
     nagib: null,
   };
+}
+
+const rukeDole = (tacke: Float32Array, i: number) =>
+  STRANE.every((s) => uzmi(tacke, i, tacka('saka', s)).y > uzmi(tacke, i, tacka('rame', s)).y);
+
+/** Uobičajena vrednost između dva vremena, na slikama na kojima ima tela. NaN kad takvih nema. */
+function uobicajeno(p: Pokret, od: number, doo: number, vrednost: (slika: number) => number | null): number {
+  return medijana(slikeIzmedju(p, od, doo).filter((i) => imaTelo(p.tacke, i)).flatMap((i) => vrednost(i) ?? []));
+}
+
+/**
+ * Osobine za sekundu pre i posle datog vremena. Kad igrač priđe kameri, na slici je veći.
+ * Trup se i dok igrač stoji na mestu skrati ili produži do 12%, od čučnja i podignutih ruku, pa se to ne računa.
+ */
+export function osobineOko(p: Pokret, vreme: number, o: Osobine): Osobine {
+  const odnos = uobicajeno(p, vreme - 1, vreme + 1, (i) => duzinaTrupa(p.tacke, i)) / o.trup;
+  return Math.abs(odnos - 1) > 0.13 ? { ...o, trup: o.trup * odnos, ramena: o.ramena * odnos } : o;
+}
+
+/** Podignute ruke podignu i ramena, pa je trup dok se šutira spreda na slici ovoliko puta duži nego inače. */
+const TRUP_U_SUTU: Record<Pogled, number> = { strana: 1, spreda: 1.07 };
+/** Od šuta do šuta sa istog mesta trup se na slici razlikuje do 4%, a ramena do 5%. Više od ovoga je druga udaljenost. */
+const ISTA_VELICINA = 0.08;
+
+/** Osobine za jedan šut, jer igrač ne šutira uvek sa iste udaljenosti od kamere. Gleda se od 0,8 s pre do 0,6 s posle izbačaja. */
+export function osobineSuta(p: Pokret, { doo }: { doo: number }, o: Osobine): Osobine {
+  const kraj = sekunda(p, doo);
+  const trup = uobicajeno(p, kraj - 1.4, kraj, (i) => duzinaTrupa(p.tacke, i)) / TRUP_U_SUTU[o.pogled];
+  const ramena = uobicajeno(p, kraj - 1.4, kraj, (i) =>
+    rukeDole(p.tacke, i) ? Math.abs(uzmi(p.tacke, i, tacka('rame', 'leva')).x - uzmi(p.tacke, i, tacka('rame', 'desna')).x) : null);
+  const drugo = (a: number, b: number) => Math.abs(a / b - 1) > ISTA_VELICINA;
+  const nov = { ...o };
+  if (drugo(trup, o.trup)) {
+    nov.trup = trup;
+    nov.ramena *= trup / o.trup;
+  }
+  if (o.pogled === 'spreda' && drugo(ramena, nov.ramena)) nov.ramena = ramena;
+  return nov;
 }
 
 /**

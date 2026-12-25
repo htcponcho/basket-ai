@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { IZVORI } from './izvori.ts';
-import { MERE_SUTA } from './obrada/sazetak.ts';
+import { MERE_SUTA, orijentirZa } from './obrada/sazetak.ts';
 import type { Ishod } from './podaci.ts';
 import { analiza, sut } from './proba-zapisi.ts';
 import { PRAVILA, savetZa } from './saveti.ts';
@@ -12,6 +12,7 @@ const DOBRO_SPREDA = {
   'podlaktica-pre': 10, 'podlaktica-izbacaj': 10, 'pomocna-na-lopti': 0, 'pomocna-pusta': 0.05, 'pomocna-dlan-posle': 0,
   'pomocna-saka-posle': 0, 'kolena-cucanj': 1.2, stav: 1, 'trup-bocno-izbacaj': 0, 'glava-bocno-izbacaj': 0, 'ruka-gore': 1.2,
 };
+const DOBAR_SKOK = { ...DOBRO_STRANA, 'izbacaj-skok': 0, doskok: 0, 'visina-skoka': 0.3 };
 const strana = (mere = {}, n = 5, ishodi: (Ishod | null)[] = []) =>
   analiza(Array.from({ length: n }, (_, i) => sut({ ...DOBRO_STRANA, ...mere }, ishodi[i] ?? null)));
 const spreda = (mere = {}, n = 5) => analiza(Array.from({ length: n }, () => sut({ ...DOBRO_SPREDA, ...mere })), { pogled: 'spreda' });
@@ -55,6 +56,20 @@ describe('savet', () => {
     expect(savet([strana({ 'ugao-lopte': 40 })]).savet!.vidjeno).toBe('Lopta izlazi iz šake ravno, u proseku pod 40°. Ispod orijentira je na 5 od 5 šuteva.');
   });
 
+  it('skok šut: doskok na drugom mestu i izbačaj na padu, a rani izbačaj nije razlog', () => {
+    const skok = (mere = {}, a = {}) => savet([{ ...strana({ ...DOBAR_SKOK, ...mere }), vrsta: 'skok', ...a }]).savet;
+    expect(skok()).toBeNull();
+    expect(skok({ doskok: -1.2 })!.vidjeno).toBe('Mesto doskoka je u proseku 1,2 stopala nazad od mesta odraza, a van orijentira je na 5 od 5 šuteva.');
+    // Sme malo napred, a greška merenja je 0,2 stopala.
+    expect([1.6, 1.9].map((doskok) => skok({ doskok })?.id)).toEqual([undefined, 'doskok']);
+    expect(skok({ 'izbacaj-skok': 0.12 })!.vidjeno).toBe('Lopta napušta šaku kad telo već pada, u proseku 0,12 s posle vrha, i tako je na 5 od 5 šuteva.');
+    expect(skok({ 'izbacaj-skok': -0.25 })).toBeNull();
+    // Isti brojevi kad se šutira iz mesta ne znače ništa.
+    expect(skok({ doskok: -1.2, 'izbacaj-skok': 0.12 }, { vrsta: 'mesto' })).toBeNull();
+    const uStranu = { ...spreda({ 'doskok-u-stranu': -1 }), vrsta: 'skok' } as const;
+    expect(savet([uStranu]).savet!.vidjeno).toContain('1,0 stopala ka pomoćnoj ruci od mesta odraza');
+  });
+
   it('pomoćna ruka se ne ispravlja mlađima ni kad se uzrast ne zna', () => {
     const a = [spreda({ 'pomocna-dlan-posle': 55 })];
     expect(savet(a, 30).savet!.id).toBe('pomocna');
@@ -90,7 +105,8 @@ describe('izvori', () => {
   it('svaki savet i svaki orijentir ima izvor, i to isti kao u docs/struka.md', () => {
     const svi = [
       ...PRAVILA.map((p) => p.izvori),
-      ...Object.values(MERE_SUTA).flat().flatMap((m) => (m.orijentir ? [m.orijentir.izvori] : [])),
+      ...Object.values(MERE_SUTA).flat().flatMap((m) =>
+        (['mesto', 'skok'] as const).flatMap((vrsta) => [orijentirZa(m, 3, vrsta)?.izvori ?? []].filter((i) => i.length))),
     ];
     for (const izvori of svi) {
       expect(izvori.length).toBeGreaterThan(0);

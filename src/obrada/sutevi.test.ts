@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { proredi, suter } from './proba-suter.ts';
-import { nadjiSuteve, nadjiTrenutke, pogodiRuku, sekunda } from './sutevi.ts';
-import { PO_SLICI, type Pokret } from './tacke.ts';
+import { nadjiSuteve, nadjiTrenutke, pogodiRuku } from './sutevi.ts';
+import { PO_SLICI, type Pokret, sekunda } from './tacke.ts';
 import { osobine, type Pogled } from './uglovi.ts';
 
 const nadji = (p: Pokret, korak = 12) => {
@@ -100,7 +100,7 @@ describe('trenuci šuta', () => {
     const p = suter({ izbacaji: [2] });
     const o = osobine(p.tacke, p.vremena.length)!;
     p.tacke.fill(NaN);
-    expect(nadjiTrenutke(p, { od: 80, doo: 300 }, 'desna', 'strana', o)).toEqual({ dizanje: null, cucanj: null, izbacaj: null });
+    expect(nadjiTrenutke(p, { od: 80, doo: 300 }, 'desna', 'strana', o)).toEqual({ dizanje: null, cucanj: null, izbacaj: null, skok: null });
   });
 });
 

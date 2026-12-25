@@ -1,5 +1,6 @@
 import { Izvori } from './Izvori.tsx';
 import { type MeraSuta, orijentirZa, raspon, velicina } from './obrada/sazetak.ts';
+import type { Vrsta } from './obrada/skok.ts';
 
 /** Gde je ovaj šut na skali, gde su ostali i gde je orijentir. Isto piše i rečima ispod. */
 export function Traka({ mera, zona, vrednosti, izabran }: {
@@ -25,9 +26,10 @@ export function Traka({ mera, zona, vrednosti, izabran }: {
 }
 
 /** Mere jednog šuta, uz orijentir i ostale šuteve sa istog snimka. */
-export function Sazetak({ mere, udaljenost, vrednosti, izabran }: {
+export function Sazetak({ mere, udaljenost, vrsta, vrednosti, izabran }: {
   mere: MeraSuta[];
   udaljenost: number | null;
+  vrsta: Vrsta;
   /** Po meri, pa po šutu. */
   vrednosti: (number | null)[][];
   izabran: number;
@@ -43,7 +45,7 @@ export function Sazetak({ mere, udaljenost, vrednosti, izabran }: {
       {mere.map((m, i) => {
         const svi = vrednosti[i]!.filter((v) => v !== null);
         const v = vrednosti[i]![izabran] ?? null;
-        const orijentir = orijentirZa(m, udaljenost);
+        const orijentir = orijentirZa(m, udaljenost, vrsta);
         return (
           <details key={m.id}>
             <summary>

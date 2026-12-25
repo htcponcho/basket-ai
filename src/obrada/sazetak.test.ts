@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { suter } from './proba-suter.ts';
-import { izmeriSut, MERE_SUTA, odDo, raspon } from './sazetak.ts';
+import { izmeriSut, MERE_SUTA, odDo, raspon, velicina } from './sazetak.ts';
 import { nadjiSuteve, nadjiTrenutke, type Sut } from './sutevi.ts';
-import { sekunda } from './sutevi.ts';
-import { type Let, PO_SACI, type Pokret, type Strana } from './tacke.ts';
+import { type Let, PO_SACI, type Pokret, sekunda, type Strana } from './tacke.ts';
 import { osobine, type Pogled } from './uglovi.ts';
 
 const mera = (pogled: Pogled, id: string) => MERE_SUTA[pogled].find((m) => m.id === id)!;
@@ -99,7 +98,7 @@ describe('mere jednog šuta', () => {
     const p = suter({ izbacaji: [2] });
     const o = osobine(p.tacke, p.vremena.length)!;
     for (const m of MERE_SUTA.strana) {
-      expect(izmeriSut(m, p, { od: 0, doo: 100 }, { dizanje: null, cucanj: null, izbacaj: null }, 'desna', 'strana', o)).toBeNull();
+      expect(izmeriSut(m, p, { od: 0, doo: 100 }, { dizanje: null, cucanj: null, izbacaj: null, skok: null }, 'desna', 'strana', o)).toBeNull();
     }
   });
 });
@@ -110,6 +109,14 @@ describe('prikaz', () => {
       expect(m.osa[0]).toBeLessThan(m.osa[1]);
       const zona = m.orijentir?.zona;
       if (zona) expect(Math.max(zona[0], m.osa[0])).toBeLessThan(Math.min(zona[1], m.osa[1]));
+    }
+  });
+
+  it('veličina je broj sa celom jedinicom, kod svake mere', () => {
+    expect(velicina(mera('strana', 'doskok'), 1.9)).toBe('1,9 stopala');
+    expect(odDo(mera('strana', 'doskok'), 1.9, 0.7)).toBe('sa 1,9 stopala na 0,7 stopala napred');
+    for (const m of [...MERE_SUTA.strana, ...MERE_SUTA.spreda]) {
+      for (const v of m.osa) if (/^\d/.test(m.ispis(v))) expect(m.ispis(v).slice(velicina(m, v).length), `${m.id} ${v}`).toMatch(/^( |$)/);
     }
   });
 

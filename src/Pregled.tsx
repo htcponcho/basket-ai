@@ -3,19 +3,20 @@ import { type Izbori, izracunaj, libelaZa, type OSutu, pocetniIzbori, vrednostiI
 import { Izbor, IzborIshoda, IzborSuta, OSnimku } from './delovi.tsx';
 import { broj, opisNagiba, type Red, sati } from './izvestaj.ts';
 import type { Nalaz, OpisSnimka } from './obrada/poruke.ts';
-import { letSuta, MERE_SUTA } from './obrada/sazetak.ts';
+import { letSuta, mereZa } from './obrada/sazetak.ts';
 import { NAJVECI_NAGIB } from './obrada/nagib.ts';
-import { nacrtajSkelet, nacrtajUspravno } from './obrada/skelet.ts';
-import { sekunda } from './obrada/sutevi.ts';
-import { druga, najblizaSlika, type Strana, tacka, uzmi } from './obrada/tacke.ts';
+import { deoZaPrikaz, nacrtajSkelet, nacrtajUspravno } from './obrada/skelet.ts';
+import { druga, najblizaSlika, sekunda, type Strana, tacka, uzmi } from './obrada/tacke.ts';
 import { izmeri, MERE } from './obrada/uglovi.ts';
-import { dan, oznakaSnimka } from './podaci.ts';
+import { dan, oznakaSnimka, VRSTE } from './podaci.ts';
 import { Sazetak } from './Sazetak.tsx';
 import type { Skladiste } from './usePodaci.ts';
 
 const BRZINE: [number, string][] = [[1, '1×'], [1 / 2, '1/2'], [1 / 4, '1/4'], [1 / 8, '1/8']];
 /** Koliko puta se uveća šaka. Na ekranu telefona je inače visoka oko pola centimetra. */
 const UVECANJE = 4;
+/** Kraća strana platna sa skeletom, u pikselima. */
+const PLATNO = 1080;
 /** Kad se libela i pozadina toliko razlikuju, stalak je možda pomeren posle libele. */
 const RAZLIKA_NAGIBA = 1.5;
 
@@ -52,9 +53,9 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
     izracunaj(nalaz, libela, pocetniIzbori(nalaz, skladiste.aktivan, sacuvana?.udaljenost ?? null, sacuvana)),
   );
   const { izbori, o, nadjeni, trenuci } = r;
-  const { pogled, ruka } = izbori;
+  const { pogled, vrsta, ruka } = izbori;
   // „Lopta se nije dovoljno videla“ sme da piše samo kad je lopta tražena.
-  const zaPrikaz = pokret.lopta ? MERE_SUTA[pogled] : MERE_SUTA[pogled].map((m) => ({ ...m, nema: undefined }));
+  const mere = mereZa(pogled, vrsta).map((m) => (m.id === 'ugao-lopte' && !pokret.lopta ? { ...m, nema: undefined } : m));
   const zapis = useMemo(() => zaIstoriju(nalaz, opis, r, 0), [nalaz, opis, r]);
   const vrednosti = useMemo(() => vrednostiIz(zapis), [zapis]);
 
@@ -98,6 +99,7 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
         ...(libela ? [`libela u ${sati(libela.doo)}: ${opisNagiba(libela.nagib)}`] : []),
         `iz pozadine: ${opisNagiba(izPozadine)}`,
       ].join('; ')],
+      ['Vrsta šuta', VRSTE[vrsta].toLowerCase()],
       ...sutevi.map((_, k): Red => {
         const { izbacaj, dizanje } = trenuci[k]!;
         const { izbacaj: rucno, nijeSut } = izbori.sutevi[k]!;
@@ -114,11 +116,11 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
         const lopta = l
           ? [`lopta praćena na ${l.slika} slika, ${broj(1000 * (l.doo - l.t))} ms, šetanje ugla ${broj(l.greska, 1)}°`]
           : [];
-        const mere = MERE_SUTA[pogled].map((m, i) => {
+        const izmereno = mere.map((m, i) => {
           const v = vrednosti[i]![k]!;
           return `${m.naziv}: ${v === null ? 'nije izmereno' : m.ispis(v)}`;
         });
-        return [naziv, [...pomeren, ...kretanje, ...lopta, ...mere].join('; ')];
+        return [naziv, [...pomeren, ...kretanje, ...lopta, ...izmereno].join('; ')];
       }),
     ],
   }));
@@ -218,18 +220,22 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
   const trenutak = trenuci[izabran];
   const oSutu = izbori.sutevi[izabran];
   const vreme = sekunda(pokret, pozicija);
+  const prikaz = useMemo(() => deoZaPrikaz(pokret, od, doo), [pokret, od, doo]);
+  const celaSlika = { left: `${(-100 * prikaz.levo) / prikaz.sirina}%`, width: `${(100 * pokret.sirina) / prikaz.sirina}%` };
+  const naPlatno = PLATNO / Math.min(pokret.sirina, pokret.visina);
 
   return (
     <>
       <div
         className="ekran"
         style={{
-          aspectRatio: `${pokret.sirina} / ${pokret.visina}`,
-          width: `min(100%, ${(60 * pokret.sirina) / pokret.visina}svh)`,
+          aspectRatio: `${prikaz.sirina} / ${pokret.visina}`,
+          width: `min(100%, calc(var(--visina-ekrana) * ${prikaz.sirina / pokret.visina}))`,
         }}
       >
         <video
           ref={video}
+          style={celaSlika}
           muted
           playsInline
           preload="auto"
@@ -248,7 +254,13 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
           }}
           onEnded={() => idi(n - 1)}
         />
-        <canvas ref={platno} width={1080} height={Math.round((1080 * pokret.visina) / pokret.sirina)} aria-hidden="true" />
+        <canvas
+          ref={platno}
+          style={celaSlika}
+          width={Math.round(naPlatno * pokret.sirina)}
+          height={Math.round(naPlatno * pokret.visina)}
+          aria-hidden="true"
+        />
       </div>
 
       {sutevi.length > 0 && (
@@ -306,6 +318,7 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
           <OSnimku
             igraci={skladiste.podaci!.igraci}
             igrac={izbori.igrac}
+            vrsta={vrsta}
             udaljenost={izbori.udaljenost}
             napomena={izbori.napomena}
             promeni={promeni}
@@ -378,7 +391,7 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
           ) : trenutak.izbacaj === null ? (
             <p>Izbačaj na ovom šutu nije nađen, pa nema brojeva. Možeš da ga postaviš iznad.</p>
           ) : (
-            <Sazetak mere={zaPrikaz} udaljenost={izbori.udaljenost} vrednosti={vrednosti} izabran={izabran} />
+            <Sazetak mere={mere} udaljenost={izbori.udaljenost} vrsta={vrsta} vrednosti={vrednosti} izabran={izabran} />
           )}
         </>
       )}
@@ -401,7 +414,7 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
         <summary>Uglovi na slici koja se vidi</summary>
         <ul className="mere">
           {MERE[pogled].map((m) => {
-            const v = izmeri(m, pokret, slika, ruka, o);
+            const v = izmeri(m, pokret, slika, ruka, r.uSutu[izabran] ?? o);
             return (
               <li key={m.id}>
                 <span>{m.naziv}</span>

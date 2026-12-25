@@ -37,6 +37,10 @@ describe('položaj telefona iz senzora', () => {
     expect(telefon(91.5, 5)!.nagib).toBeCloseTo(-1.5, 5);
   });
 
+  it('javlja na koju stranu je telefon okrenut', () => {
+    expect([3, -88, 91.5, 178, -178].map((udesno) => telefon(udesno, 5)!.okret)).toEqual([0, 90, -90, 180, 180].map((x) => x || expect.closeTo(0)));
+  });
+
   it('telefon koji leži nema nagib', () => {
     expect(polozaj(0, 0)).toBeNull();
     expect(polozaj(20, 3)).toBeNull();
@@ -55,7 +59,7 @@ describe('položaj telefona iz senzora', () => {
 });
 
 describe('mirovanje', () => {
-  const niz = (f: (i: number) => number, n = 100) => Array.from({ length: n }, (_, i) => ({ vreme: 1000 + i * 16, nagib: f(i), gledanje: 0 }));
+  const niz = (f: (i: number) => number, n = 100) => Array.from({ length: n }, (_, i) => ({ vreme: 1000 + i * 16, nagib: f(i), gledanje: 0, okret: 0 }));
 
   it('na stalku daje prosek', () => {
     expect(mirno(niz((i) => 1 + (i % 2) * 0.1))).toBeCloseTo(1.05, 1);
@@ -73,19 +77,23 @@ describe('očitavanja', () => {
 
   it('isti položaj produžava zapis, a novi pravi novi', () => {
     let l: Ocitavanje[] = [];
-    l = dodajOcitavanje(l, 0.1, 0);
-    l = dodajOcitavanje(l, 0.15, 1000);
-    expect(l).toEqual([{ od: 0, doo: 1000, nagib: 0.15 }]);
-    l = dodajOcitavanje(l, 1.5, 2000);
-    l = dodajOcitavanje(l, 1.5, 5 * MIN);
+    l = dodajOcitavanje(l, 0.1, false, 0);
+    l = dodajOcitavanje(l, 0.15, false, 1000);
+    expect(l).toEqual([{ od: 0, doo: 1000, nagib: 0.15, vodoravno: false }]);
+    l = dodajOcitavanje(l, 1.5, false, 2000);
+    l = dodajOcitavanje(l, 1.5, false, 5 * MIN);
     expect(l).toHaveLength(3);
+    // Telefon je okrenut, pa je to drugi položaj i kad je nagib isti.
+    expect(dodajOcitavanje(l, 1.5, true, 5 * MIN + 100)).toHaveLength(4);
   });
 
   it('snimku pripada poslednje očitavanje pre njega, ako nije staro', () => {
-    const l = [{ od: 0, doo: MIN, nagib: 0.1 }, { od: 10 * MIN, doo: 11 * MIN, nagib: 0.2 }, { od: 20 * MIN, doo: 21 * MIN, nagib: 4 }];
-    expect(zaSnimak(l, 12 * MIN)?.nagib).toBe(0.2);
-    expect(zaSnimak(l, 5 * MIN)?.nagib).toBe(0.1);
-    expect(zaSnimak(l, -MIN)).toBeNull();
-    expect(zaSnimak(l, 200 * MIN)).toBeNull();
+    const l = ([[0, 0.1], [10, 0.2], [20, 4]] as const).map(([m, nagib]) => ({ od: m * MIN, doo: (m + 1) * MIN, nagib, vodoravno: false }));
+    expect(zaSnimak(l, 12 * MIN, false)?.nagib).toBe(0.2);
+    expect(zaSnimak(l, 5 * MIN, false)?.nagib).toBe(0.1);
+    expect(zaSnimak(l, -MIN, false)).toBeNull();
+    expect(zaSnimak(l, 200 * MIN, false)).toBeNull();
+    // Snimano vodoravno, a libela je bila za uspravan telefon.
+    expect(zaSnimak(l, 12 * MIN, true)).toBeNull();
   });
 });

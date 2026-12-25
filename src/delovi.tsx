@@ -1,7 +1,8 @@
 import { type ReactNode, useState } from 'react';
 import { broj } from './izvestaj.ts';
 import { Ikona } from './Ikona.tsx';
-import { type Igrac, type Ishod, ISHODI, type SacuvanSut, UDALJENOSTI } from './podaci.ts';
+import type { Vrsta } from './obrada/skok.ts';
+import { type Igrac, type Ishod, ISHODI, type SacuvanSut, UDALJENOSTI, VRSTE } from './podaci.ts';
 import { nazad } from './strana.ts';
 
 export function Zaglavlje({ naslov, ispod }: { naslov: string; ispod?: ReactNode }) {
@@ -98,12 +99,13 @@ export function IzborUdaljenosti({ vrednost, promeni }: { vrednost: number | nul
 export const metara = (u: number) => `${broj(u, u % 1 ? (u * 10) % 1 ? 2 : 1 : 0)} m`;
 
 /** Podaci o snimku koje samo korisnik zna. */
-export function OSnimku({ igraci, igrac, udaljenost, napomena, promeni }: {
+export function OSnimku({ igraci, igrac, vrsta, udaljenost, napomena, promeni }: {
   igraci: Igrac[];
   igrac: string;
+  vrsta: Vrsta;
   udaljenost: number | null;
   napomena: string;
-  promeni: (p: { igrac?: string; udaljenost?: number | null; napomena?: string }) => void;
+  promeni: (p: { igrac?: string; vrsta?: Vrsta; udaljenost?: number | null; napomena?: string }) => void;
 }) {
   return (
     <>
@@ -114,6 +116,11 @@ export function OSnimku({ igraci, igrac, udaljenost, napomena, promeni }: {
           </select>
         </Polje>
       )}
+      <Izbor naziv="Vrsta šuta" vrednost={vrsta} ponuda={Object.entries(VRSTE) as [Vrsta, string][]} promeni={(v) => promeni({ vrsta: v })} />
+      <p className="tiho">
+        Prepoznato je iz snimka. Skok šut je kad lopta napusti šaku dok su stopala u vazduhu, a iz kretanja kad igrač do mesta
+        sa koga šutira dođe driblingom, trčanjem ili korakom.
+      </p>
       <IzborUdaljenosti vrednost={udaljenost} promeni={(u) => promeni({ udaljenost: u })} />
       <Polje naziv="Napomena">
         <textarea rows={2} maxLength={500} value={napomena} onChange={(e) => promeni({ napomena: e.target.value })} />

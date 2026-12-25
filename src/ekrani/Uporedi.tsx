@@ -3,8 +3,8 @@ import { metara, Zaglavlje } from '../delovi.tsx';
 import { kratakDatum, sati } from '../izvestaj.ts';
 import { Kretnje } from '../Kretnje.tsx';
 import type { Kretnja } from '../obrada/kretnja.ts';
-import { MERE_SUTA } from '../obrada/sazetak.ts';
-import { type Analiza, ISHODI, type SacuvanSut } from '../podaci.ts';
+import { mereZa } from '../obrada/sazetak.ts';
+import { type Analiza, ISHODI, type SacuvanSut, VRSTE, vrstaSuta } from '../podaci.ts';
 import type { Skladiste } from '../usePodaci.ts';
 
 interface Kandidat {
@@ -25,7 +25,8 @@ function IzborJednog({ slovo, kandidati, vrednost, promeni }: {
 }) {
   const analize = [...new Set(kandidati.map((k) => k.analiza))];
   const { analiza, sut } = kandidati.find((k) => k.kljuc === vrednost)!;
-  const mesto = (a: Analiza) => `${kratakDatum(a.snimljeno)}${a.udaljenost === null ? '' : `, sa ${metara(a.udaljenost)}`}`;
+  const mesto = (a: Analiza) =>
+    `${kratakDatum(a.snimljeno)}, ${VRSTE[vrstaSuta(a)].toLowerCase()}${a.udaljenost === null ? '' : `, sa ${metara(a.udaljenost)}`}`;
   return (
     <label className="polje">
       <span><i className={`uzorak uzorak-${slovo}`} /> Šut {slovo}</span>
@@ -77,6 +78,8 @@ export function Uporedi({ id, redni, skladiste: { podaci } }: { id: string; redn
       </>
     );
   }
+  // Kad je bar jedan sa skokom, prikazuje se i skok, a onom drugom tu stoji crtica.
+  const vrsta = [a, b].map((k) => vrstaSuta(k.analiza)).find((v) => v !== 'mesto') ?? 'mesto';
   return (
     <>
       <Zaglavlje naslov="Uporedi dva šuta" ispod="Poravnati su na trenutak izbačaja i na mesto stopala." />
@@ -89,7 +92,7 @@ export function Uporedi({ id, redni, skladiste: { podaci } }: { id: string; redn
         <table className="poredjenje">
           <thead><tr><th>Mera</th><th><i className="uzorak uzorak-A" /> A</th><th><i className="uzorak uzorak-B" /> B</th></tr></thead>
           <tbody>
-            {MERE_SUTA[a.analiza.pogled].map((m) => {
+            {mereZa(a.analiza.pogled, vrsta).map((m) => {
               const [x, y] = [a, b].map((k) => k.sut.mere[m.id]);
               const razlikuje = x !== undefined && y !== undefined && Math.abs(x - y) > SIGURNO * m.sum;
               return (

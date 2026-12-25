@@ -85,6 +85,28 @@ export function medijana(v: number[]): number {
 
 export const imaTelo = (tacke: Float32Array, slika: number): boolean => !Number.isNaN(tacke[slika * PO_SLICI]);
 
+/** Stvarno vreme slike u sekundama, i kad je snimak usporen. */
+export const sekunda = (p: Pokret, slika: number): number => p.vremena[slika]! / p.usporenje;
+
+/** Prva slika od zadatog vremena, u stvarnim sekundama. */
+export function slikaOd(p: Pokret, vreme: number): number {
+  let a = 0;
+  let b = p.vremena.length;
+  while (a < b) {
+    const s = (a + b) >> 1;
+    if (sekunda(p, s) < vreme) a = s + 1;
+    else b = s;
+  }
+  return a;
+}
+
+/** Redni brojevi slika između dva vremena, u stvarnim sekundama. */
+export function slikeIzmedju(p: Pokret, od: number, doo: number): number[] {
+  const slike: number[] = [];
+  for (let i = slikaOd(p, od); i < p.vremena.length && sekunda(p, i) <= doo; i++) slike.push(i);
+  return slike;
+}
+
 /** Slika čije je vreme najbliže traženom. `vremena` su poređana. */
 export function najblizaSlika(vremena: Float64Array, vreme: number): number {
   let a = 0;

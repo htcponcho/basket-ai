@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { broj } from './izvestaj.ts';
-import { type DeoKretnje, type Kretnja, KRETNJA_FPS, KRETNJA_PRE, KRETNJA_SLIKA, tackaKretnje, vremeKretnje } from './obrada/kretnja.ts';
+import {
+  type DeoKretnje, type Kretnja, KRETNJA_FPS, KRETNJA_PRE, KRETNJA_SLIKA, okvirKretnje, tackaKretnje, vremeKretnje,
+} from './obrada/kretnja.ts';
 import { druga, type Strana, STRANE } from './obrada/tacke.ts';
 import { OKO_IZNAD_UHA, type Pogled } from './obrada/uglovi.ts';
 
@@ -8,6 +10,8 @@ const RUKA: [DeoKretnje, DeoKretnje][] = [['rame', 'lakat'], ['lakat', 'saka'], 
 const OSTALO: [DeoKretnje, DeoKretnje][] = [['rame', 'kuk'], ['kuk', 'koleno'], ['koleno', 'clanak'], ['clanak', 'stopalo']];
 /** Poluprečnik glave, u dužinama trupa. */
 const GLAVA = 0.21;
+/** Visina poda na crtežu. */
+const TLO = 0.33;
 /** Pokret se pušta četiri puta sporije nego što je bio. */
 const USPORENO = 4;
 
@@ -66,6 +70,14 @@ function Igrac({ kretnja, ruka, pogled, slika, redni }: ZaCrtanje & { slika: num
   );
 }
 
+/** Sačuvane tačke se mere od stopala u trenutku izbačaja, a tada je igrač možda u vazduhu. Zato se crtež spušta na pod. */
+function naPod(k: Kretnja) {
+  const o = okvirKretnje(k);
+  // Kad se stopala ne vide, ne zna se gde je pod.
+  const pomak = o.dole > 0.2 ? TLO - o.dole : 0;
+  return { ...o, gore: o.gore + pomak, pomak };
+}
+
 /** Jedan ili dva sačuvana šuta, poravnata na trenutak izbačaja i na mesto stopala. */
 export function Kretnje({ sutevi }: { sutevi: ZaCrtanje[] }) {
   const [slika, setSlika] = useState(KRETNJA_PRE);
@@ -93,11 +105,18 @@ export function Kretnje({ sutevi }: { sutevi: ZaCrtanje[] }) {
     setSlika(Math.min(poslednja, Math.max(0, s)));
   };
   const t = vremeKretnje(slika);
+  const okviri = sutevi.map((s) => naPod(s.kretnja));
+  // Kad igrač skače ili trči, treba više mesta.
+  const levo = Math.min(-1.8, ...okviri.map((o) => o.levo - 0.3));
+  const desno = Math.max(1.8, ...okviri.map((o) => o.desno + 0.3));
+  const gore = Math.min(-4.5, ...okviri.map((o) => o.gore - 0.3));
   return (
     <div className="kretnje">
-      <svg viewBox="-1.8 -4.5 3.6 5" role="img" aria-label={sutevi.length > 1 ? 'Dva šuta jedan preko drugog' : 'Pokret tela u šutu'}>
-        <line className="tlo" x1={-1.8} x2={1.8} y1={0.33} y2={0.33} strokeWidth={0.02} />
-        {sutevi.map((s, i) => <Igrac key={i} {...s} slika={slika} redni={i + 1} />)}
+      <svg viewBox={`${levo} ${gore} ${desno - levo} ${0.5 - gore}`} role="img" aria-label={sutevi.length > 1 ? 'Dva šuta jedan preko drugog' : 'Pokret tela u šutu'}>
+        <line className="tlo" x1={levo} x2={desno} y1={TLO} y2={TLO} strokeWidth={0.02} />
+        {sutevi.map((s, i) => (
+          <g key={i} transform={`translate(0 ${okviri[i]!.pomak})`}><Igrac {...s} slika={slika} redni={i + 1} /></g>
+        ))}
       </svg>
       <div className="komande">
         <input type="range" min={0} max={poslednja} value={slika} onChange={(e) => idi(Number(e.target.value))} aria-label="Trenutak šuta" />

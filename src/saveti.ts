@@ -90,7 +90,7 @@ export const PRAVILA: Pravilo[] = [
   {
     id: 'trup',
     naslov: 'Diži se pravo naviše',
-    zasto: 'U istraživanju su bolji šuteri pri izbačaju bili uspravniji. Treneri kažu da se telo naginje kad stopala nisu poravnata ili se pomoćna ruka spusti prerano.',
+    zasto: 'U istraživanju slobodnih bacanja su bolji šuteri pri izbačaju bili uspravniji. Treneri kažu da se telo naginje kad stopala nisu poravnata ili se pomoćna ruka spusti prerano.',
     vezba: [
       'Pre šuta poravnaj stopala ka košu.',
       'Kreni izbliza, sa 1 do 1,5 m, i diži se pravo naviše, bez naginjanja.',
@@ -101,6 +101,37 @@ export const PRAVILA: Pravilo[] = [
     nadji: (v) => {
       const n = van(v, 'trup-izbacaj', 'ispod') ?? van(v, 'trup-izbacaj', 'iznad');
       return n && `Trup je pri izbačaju u proseku ${n.prosek}, a van uspravnog je ${n.koliko}.`;
+    },
+  },
+  {
+    id: 'doskok',
+    naslov: 'Skoči pravo naviše i doskoči na isto mesto',
+    zasto: 'Treneri po doskoku procenjuju ravnotežu, a na nju se oslanja ceo šut. Izdaleka telo sme malo napred, ali ne nazad ni u stranu.',
+    vezba: [
+      'Šutiraj deset puta izbliza. Posle svakog šuta ostani na mestu doskoka i pogledaj koliko je daleko od mesta odraza.',
+      'Udaljavaj se malo po malo. Čim telo počne da beži, vrati se bliže.',
+      'Posle driblinga prvo uhvati loptu ispred kolena noge na strani šuterske ruke, pa tek onda skoči pravo naviše.',
+    ],
+    izvori: [8, 33, 34, 35],
+    dokaz: 'treneri',
+    nadji: (v) => {
+      const n = van(v, 'doskok', 'ispod') ?? van(v, 'doskok', 'iznad') ?? van(v, 'doskok-u-stranu', 'ispod') ?? van(v, 'doskok-u-stranu', 'iznad');
+      return n && `Mesto doskoka je u proseku ${n.prosek} od mesta odraza, a van orijentira je ${n.koliko}.`;
+    },
+  },
+  {
+    id: 'kasno',
+    naslov: 'Izbaci loptu na vrhu skoka ili malo pre njega',
+    zasto: 'Treneri kažu da je to važnije što se šutira sa veće udaljenosti, jer tada skok pomaže da lopta stigne do koša. Kad telo već pada, sva snaga mora da dođe iz ruke.',
+    vezba: [
+      'Kreni sasvim blizu koša, na korak od njega, i misli samo na trenutak kad lopta napušta šaku.',
+      'Udaljavaj se malo po malo. Kad se pokret pokvari, vrati se bliže.',
+    ],
+    izvori: [33],
+    dokaz: 'treneri',
+    nadji: (v) => {
+      const n = van(v, 'izbacaj-skok', 'iznad');
+      return n && `Lopta napušta šaku kad telo već pada, u proseku ${n.prosek}, i tako je ${n.koliko}.`;
     },
   },
   {

@@ -5,8 +5,9 @@
 import { broj } from '../izvestaj.ts';
 import type { Dokaz } from '../izvori.ts';
 import { ugaoLeta } from './lopta.ts';
-import { sekunda, type Sut, type Trenuci, visinaSake } from './sutevi.ts';
-import { druga, type Let, medijana, type Pokret, type Strana, tacka, uzmi } from './tacke.ts';
+import type { Skok, Vrsta } from './skok.ts';
+import { type Sut, type Trenuci, visinaSake } from './sutevi.ts';
+import { druga, type Let, medijana, type Pokret, sekunda, type Strana, tacka, uzmi } from './tacke.ts';
 import { izmeri, MERE, type Osobine, type Pogled, saSmerom } from './uglovi.ts';
 
 export interface Orijentir {
@@ -30,6 +31,8 @@ export interface MeraSuta {
   sum: number;
   /** Šta piše kad nije izmereno. */
   nema?: string;
+  /** Prikazuje se samo za skok šut i šut iz kretanja. */
+  uSkoku?: true;
   ispis: (v: number) => string;
   racunaj: (s: Slucaj) => number | null;
 }
@@ -41,6 +44,7 @@ interface Slucaj {
   dizanje: number | null;
   cucanj: number | null;
   izbacaj: number;
+  skok: Skok | null;
   ruka: Strana;
   o: Osobine;
   pogled: Pogled;
@@ -165,6 +169,27 @@ const UGAO_LOPTE: MeraSuta = {
 /** Od ove udaljenosti bliže se šutira primetno strmije. */
 const BLIZU = 4;
 
+const NEPROVERENO = 'Skok za sada nije proveren na pravim snimcima, pa prvih nekoliko puta uporedi broj sa onim što vidiš.';
+const BEZ_SKOKA = 'skok nije nađen';
+
+const VISINA_SKOKA: MeraSuta = {
+  id: 'visina-skoka',
+  naziv: 'Visina skoka',
+  objasnjenje: `Računa se iz vremena koje stopala provedu u vazduhu. Nije ocena: u radu sa profesionalcima bolji i slabiji šuteri su pri izbačaju bili jednako visoko od poda. Važno je da je svaki put slično. ${NEPROVERENO}`,
+  osa: [0, 0.6],
+  krajevi: ['niže', 'više'],
+  greska: 0.03,
+  sum: 0.02,
+  nema: BEZ_SKOKA,
+  uSkoku: true,
+  ispis: (v) => `${broj(100 * v)} cm`,
+  racunaj: ({ skok }) => skok && skok.visina,
+};
+
+/** Mesto doskoka u odnosu na mesto odraza. */
+const uStopalima = (plus: string, minus: string) => (v: number) =>
+  Math.abs(v) < 0.15 ? 'na istom mestu' : `${broj(Math.abs(v), 1)} stopala ${v > 0 ? plus : minus}`;
+
 const SA_STRANE: MeraSuta[] = [
   UGAO_LOPTE,
   {
@@ -183,8 +208,7 @@ const SA_STRANE: MeraSuta[] = [
   {
     id: 'koleno-cucanj',
     naziv: 'Koleno u najdubljem čučnju',
-    objasnjenje:
-      '180° je ispružena noga, a manji broj je dublji čučanj. U dva rada o slobodnim bacanjima oko dve trećine odraslih je bilo u ovom rasponu.',
+    objasnjenje: '180° je ispružena noga, a manji broj je dublji čučanj. U orijentiru je bilo oko dve trećine odraslih iz navedenih radova.',
     orijentir: { tekst: '100–125°', zona: [100, 125], izvori: [3, 4], dokaz: 'slabo' },
     osa: [60, 180],
     krajevi: ['dublje', 'pliće'],
@@ -230,6 +254,35 @@ const SA_STRANE: MeraSuta[] = [
     ispis: sekundi,
     racunaj: ({ p, izbacaj, cucanj }) => (cucanj === null ? null : sekunda(p, izbacaj) - sekunda(p, cucanj)),
   },
+  {
+    id: 'izbacaj-skok',
+    naziv: 'Izbačaj i vrh skoka',
+    objasnjenje: `Koliko pre ili posle najviše tačke skoka lopta napusti šaku. Treneri traže da to bude na vrhu ili malo pre njega, pogotovo izdaleka. Iskusni odrasli su u jednom istraživanju sa 6,4 m izbacivali oko 0,1 s pre vrha, a sa 2,8 m malo posle njega. ${NEPROVERENO}`,
+    orijentir: { tekst: 'na vrhu skoka ili malo pre njega', zona: [-0.15, 0.05], izvori: [33, 29], dokaz: 'slabo' },
+    osa: [-0.3, 0.3],
+    krajevi: ['pre vrha', 'posle'],
+    greska: 0.03,
+    sum: 0.02,
+    nema: BEZ_SKOKA,
+    uSkoku: true,
+    ispis: (v) => (Math.abs(v) < 0.015 ? 'na vrhu skoka' : `${sekundi(Math.abs(v))} ${v < 0 ? 'pre vrha' : 'posle vrha'}`),
+    racunaj: ({ p, izbacaj, skok }) => skok && sekunda(p, izbacaj) - skok.vrh,
+  },
+  {
+    id: 'doskok',
+    naziv: 'Mesto doskoka',
+    objasnjenje: `Gde stopala dodirnu pod posle šuta, u odnosu na mesto odraza, mereno dužinom stopala. Treneri traže skok pravo naviše i doskok na isto mesto, a izdaleka može i malo napred. Iskusni odrasli se u jednom istraživanju pomere napred oko jednog stopala. Kad je doskok svaki put na drugom mestu, treneri u tome vide slabu ravnotežu. ${NEPROVERENO}`,
+    orijentir: { tekst: 'na istom mestu ili malo napred, do jednog i po stopala', zona: [-0.3, 1.5], izvori: [8, 33, 34, 29], dokaz: 'treneri' },
+    osa: [-2, 2],
+    krajevi: ['nazad', 'napred'],
+    greska: 0.2,
+    sum: 0.1,
+    nema: BEZ_SKOKA,
+    uSkoku: true,
+    ispis: uStopalima('napred', 'nazad'),
+    racunaj: ({ skok, o }) => (skok?.pomak == null ? null : skok.pomak * o.smer),
+  },
+  VISINA_SKOKA,
   RUKA_GORE,
 ];
 
@@ -355,10 +408,30 @@ const SPREDA: MeraSuta[] = [
     ispis: ispis('spreda', 'glava-bocno'),
     racunaj: (s) => iliNista(medijana(izmedju('glava-bocno', s, -0.02, 0.02))),
   },
+  {
+    id: 'doskok-u-stranu',
+    naziv: 'Doskok u stranu',
+    objasnjenje: `Gde stopala dodirnu pod posle šuta, u odnosu na mesto odraza, mereno dužinom stopala. Treneri traže skok pravo naviše, bez bežanja u stranu. ${NEPROVERENO}`,
+    orijentir: { tekst: 'na istom mestu, do pola stopala u stranu', zona: [-0.5, 0.5], izvori: [8, 33, 34], dokaz: 'treneri' },
+    osa: [-2, 2],
+    krajevi: ['pomoćna', 'glavna'],
+    greska: 0.2,
+    sum: 0.1,
+    nema: BEZ_SKOKA,
+    uSkoku: true,
+    ispis: uStopalima('ka glavnoj ruci', 'ka pomoćnoj ruci'),
+    racunaj: ({ skok, ruka }) => (skok?.pomak == null ? null : skok.pomak * (ruka === 'desna' ? -1 : 1)),
+  },
+  VISINA_SKOKA,
   RUKA_GORE,
 ];
 
+/** Sve što se izračuna i sačuva, bez obzira na vrstu šuta, jer korisnik vrstu može da promeni i kasnije. */
 export const MERE_SUTA: Record<Pogled, MeraSuta[]> = { strana: SA_STRANE, spreda: SPREDA };
+
+/** Ono što se za tu vrstu šuta prikazuje i poredi. */
+export const mereZa = (pogled: Pogled, vrsta: Vrsta): MeraSuta[] =>
+  MERE_SUTA[pogled].filter((m) => vrsta !== 'mesto' || !m.uSkoku);
 
 /**
  * Koliko lopta leti do koša, u sekundama. Naš račun za izbačaj pod 52° sa 2,1 m visine i obruč na 3,05 m.
@@ -371,8 +444,16 @@ export function letLopte(udaljenost: number): number {
   return d / vodoravno;
 }
 
-/** Koliko ruka treba da ostane gore i pod kojim uglom se šutira zavisi od udaljenosti, a ostali orijentiri su isti za sve šuteve. */
-export function orijentirZa(m: MeraSuta, udaljenost: number | null): Orijentir | undefined {
+/** Orijentiri za koleno, lakat i trup iz radova o skok šutu. Za slobodna bacanja su iz drugih radova. */
+const U_SKOKU: Record<string, Partial<Orijentir>> = {
+  'koleno-cucanj': { tekst: '100–120°', zona: [100, 120], izvori: [29, 30, 31] },
+  'lakat-posle': { izvori: [29] },
+  'trup-izbacaj': { izvori: [4, 33], dokaz: 'slabo' },
+};
+
+/** Koliko ruka treba da ostane gore i pod kojim uglom se šutira zavisi od udaljenosti, a koleno, lakat i trup od vrste šuta. */
+export function orijentirZa(m: MeraSuta, udaljenost: number | null, vrsta: Vrsta): Orijentir | undefined {
+  if (vrsta !== 'mesto' && m.orijentir && U_SKOKU[m.id]) return { ...m.orijentir, ...U_SKOKU[m.id] };
   if (udaljenost === null || !m.orijentir) return m.orijentir;
   if (m.id === 'ruka-gore') {
     const t = Math.round(10 * letLopte(udaljenost)) / 10;
@@ -394,7 +475,7 @@ export function izmeriSut(
 }
 
 /** Samo broj i jedinica, bez smera: „3°“ ili „0,1 s“. */
-export const velicina = (m: MeraSuta, v: number): string => m.ispis(v).match(/^[\d,]+(°| s)?/)?.[0] ?? '';
+export const velicina = (m: MeraSuta, v: number): string => m.ispis(v).match(/^[\d,]+(°| stopala| cm| s)?/)?.[0] ?? '';
 
 /** Promena u smeru u kom se desila, bez ponavljanja smera: „sa 47° na 11° ka košu“. */
 export function odDo(m: MeraSuta, od: number, doo: number): string {

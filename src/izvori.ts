@@ -25,7 +25,12 @@ export const IZVORI: Record<number, Izvor> = {
   25: { ime: 'Basketball Xpert, šut sa pomoćnom rukom', vrsta: 'treneri', adresa: 'https://basketballxpert.com/drills/details/two-hand-form-shooting-with-the-guide-hand' },
   26: { ime: 'Human Kinetics, odlomak o šutu', vrsta: 'treneri', adresa: 'https://us.humankinetics.com/blogs/excerpt/shooting' },
   28: { ime: 'Univerzitet Severna Karolina 2009, simulacija slobodnih bacanja', vrsta: 'istraživanje', adresa: 'https://news.ncsu.edu/?p=579' },
-  29: { ime: 'Okazaki i Rodacki 2012, šut sa tri udaljenosti, 10 iskusnih odraslih', vrsta: 'istraživanje', adresa: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3737873' },
+  29: { ime: 'Okazaki i Rodacki 2012, skok šut sa tri udaljenosti, 10 iskusnih odraslih', vrsta: 'istraživanje', adresa: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3737873' },
+  30: { ime: 'Cabarkapa i sar. 2022, 10 profesionalaca', vrsta: 'istraživanje', adresa: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9590067/' },
+  31: { ime: 'Cabarkapa i sar. 2021, šut iz mesta i posle koraka, 29 odraslih', vrsta: 'istraživanje', adresa: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8822900/' },
+  33: { ime: "Coach's Clipboard, skok šut", vrsta: 'treneri', adresa: 'https://www.coachesclipboard.net/youth/JumpShot.html' },
+  34: { ime: 'Pro Skills Basketball, ravnoteža u šutu', vrsta: 'treneri', adresa: 'https://proskillsbasketball.com/?p=1561' },
+  35: { ime: 'Hal Wissel, vežbe šuta posle driblinga', vrsta: 'treneri', adresa: 'https://www.coachesclipboard.net/youth/WisselShootingShootingDrills2.html' },
 };
 
 /** Koliko je nešto dokazano. Ovo je naša procena iz pročitanih radova: docs/struka.md, odeljak 2. */

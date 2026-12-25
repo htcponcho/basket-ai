@@ -11,6 +11,8 @@ export interface Polozaj {
   nagib: number;
   /** Koliko stepeni kamera gleda naviše, a kad je negativno, naniže. */
   gledanje: number;
+  /** Za koliko je telefon okrenut ulevo od uspravnog: 0, 90, 180 ili −90. */
+  okret: number;
 }
 
 /** Položaj telefona iz uglova koje javlja pregledač. Null kad telefon više leži nego što stoji. */
@@ -25,7 +27,8 @@ export function polozaj(beta: number, gama: number): Polozaj | null {
   if (Math.abs(gledanje) > 45) return null;
   const ugao = Math.atan2(x, y) * STEPEN;
   // Kad se snima vodoravno, telefon je okrenut za 90°, pa se gleda odstupanje od najbližeg pravog ugla.
-  return { nagib: ugao - 90 * Math.round(ugao / 90), gledanje };
+  const okret = 90 * Math.round(ugao / 90);
+  return { nagib: ugao - okret, gledanje, okret: okret === -180 ? 180 : okret };
 }
 
 export interface Uzorak extends Polozaj {
@@ -51,6 +54,8 @@ export interface Ocitavanje {
   od: number;
   doo: number;
   nagib: number;
+  /** Da li je telefon stajao vodoravno. Kad se posle toga okrene, ovo očitavanje ne važi. */
+  vodoravno: boolean;
 }
 
 const KLJUC = 'libela';
@@ -59,24 +64,24 @@ const NAJVISE_ZAPISA = 40;
 const VAZI = 60 * 60 * 1000;
 
 /** Isti položaj produžava poslednje očitavanje, a novi pravi novo. */
-export function dodajOcitavanje(lista: Ocitavanje[], nagib: number, sada: number): Ocitavanje[] {
+export function dodajOcitavanje(lista: Ocitavanje[], nagib: number, vodoravno: boolean, sada: number): Ocitavanje[] {
   const p = lista.at(-1);
-  if (p && Math.abs(p.nagib - nagib) <= MIRNO_RAZLIKA && sada - p.doo < 10_000 && sada >= p.doo) {
-    return [...lista.slice(0, -1), { od: p.od, doo: sada, nagib }];
-  }
-  return [...lista, { od: sada, doo: sada, nagib }].slice(-NAJVISE_ZAPISA);
+  const isti = p && p.vodoravno === vodoravno && Math.abs(p.nagib - nagib) <= MIRNO_RAZLIKA && sada - p.doo < 10_000 && sada >= p.doo;
+  return [...(isti ? lista.slice(0, -1) : lista), { od: isti ? p.od : sada, doo: sada, nagib, vodoravno }].slice(-NAJVISE_ZAPISA);
 }
 
-/** Poslednje očitavanje pre snimanja. Ono posle snimanja ne važi, jer je telefon tada već skinut sa stalka. */
-export function zaSnimak(lista: Ocitavanje[], snimljeno: number): Ocitavanje | null {
+/** Poslednje očitavanje pre snimanja, u istom položaju telefona. Ono posle snimanja ne važi, jer je telefon tada već skinut sa stalka. */
+export function zaSnimak(lista: Ocitavanje[], snimljeno: number, vodoravno: boolean): Ocitavanje | null {
   const o = lista.findLast((q) => q.od <= snimljeno);
-  return o && snimljeno - o.doo <= VAZI ? o : null;
+  return o && o.vodoravno === vodoravno && snimljeno - o.doo <= VAZI ? o : null;
 }
 
 export function procitajOcitavanja(): Ocitavanje[] {
   try {
     const l: unknown = JSON.parse(localStorage.getItem(KLJUC) ?? '[]');
-    return Array.isArray(l) ? l.filter((o) => [o?.od, o?.doo, o?.nagib].every(Number.isFinite)) : [];
+    return Array.isArray(l)
+      ? l.filter((o) => [o?.od, o?.doo, o?.nagib].every(Number.isFinite)).map((o) => ({ ...o, vodoravno: o.vodoravno === true }))
+      : [];
   } catch {
     return [];
   }

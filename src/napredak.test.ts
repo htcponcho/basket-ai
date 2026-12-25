@@ -17,7 +17,7 @@ describe('po treninzima', () => {
 });
 
 describe('promena jedne mere', () => {
-  const mera = (id: string, analize: ReturnType<typeof trening>[]) => kretanja(poTreninzima({ analize }), 'strana').find((k) => k.mera.id === id)!;
+  const mera = (id: string, analize: ReturnType<typeof trening>[]) => kretanja(poTreninzima({ analize }), { pogled: 'strana', vrsta: 'mesto' }).find((k) => k.mera.id === id)!;
 
   it('pravilan rast se vidi od pet treninga', () => {
     const niz = (n: number) => Array.from({ length: n }, (_, i) => trening(i, oko('trup-izbacaj', -14 + 2 * i)));
@@ -48,16 +48,19 @@ describe('promena jedne mere', () => {
 describe('pogoci', () => {
   const sutevi = (pogodaka: number, od: number) => Array.from({ length: od }, (_, i) => sut({}, i < pogodaka ? 'pogodak' : 'kratak'));
 
-  it('broji se po udaljenosti, sa obe strane snimanja, a neupisano se preskače', () => {
+  const ovde = { udaljenost: 3, vrsta: 'mesto' } as const;
+
+  it('broji se po udaljenosti i vrsti šuta, sa obe strane snimanja, a neupisano se preskače', () => {
     const p = pogoci([
       trening(0, sutevi(3, 10)), trening(0, sutevi(2, 5), { pogled: 'spreda' }), trening(1, sutevi(4, 5), { udaljenost: 6.75 }), trening(2, [sut()]),
-    ], 3);
+      trening(3, sutevi(1, 5), { vrsta: 'skok' }),
+    ], ovde);
     expect(p).toEqual({ dani: [{ dan: expect.any(Number), pogodaka: 5, upisano: 15 }], pogodaka: 5, upisano: 15, promena: null });
   });
 
   it('promena se prijavljuje tek kad je pouzdana i ima dovoljno šuteva', () => {
-    expect(pogoci([2, 4, 6, 8, 10].map((k, i) => trening(i, sutevi(k, 12))), 3).promena).toEqual({ od: expect.closeTo(1 / 6, 2), doo: expect.closeTo(5 / 6, 2) });
-    expect(pogoci([1, 2, 3, 4, 5].map((k, i) => trening(i, sutevi(k, 6))), 3).promena).toBeNull();
-    expect(pogoci([6, 5, 7, 6, 5].map((k, i) => trening(i, sutevi(k, 12))), 3).promena).toBeNull();
+    expect(pogoci([2, 4, 6, 8, 10].map((k, i) => trening(i, sutevi(k, 12))), ovde).promena).toEqual({ od: expect.closeTo(1 / 6, 2), doo: expect.closeTo(5 / 6, 2) });
+    expect(pogoci([1, 2, 3, 4, 5].map((k, i) => trening(i, sutevi(k, 6))), ovde).promena).toBeNull();
+    expect(pogoci([6, 5, 7, 6, 5].map((k, i) => trening(i, sutevi(k, 12))), ovde).promena).toBeNull();
   });
 });

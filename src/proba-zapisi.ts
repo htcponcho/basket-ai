@@ -7,6 +7,6 @@ export const sut = (mere: Record<string, number> = {}, ishod: Ishod | null = nul
 
 let redni = 0;
 export const analiza = (sutevi: SacuvanSut[], a: Partial<Analiza> = {}): Analiza => ({
-  id: String(++redni), igrac: 'a', snimljeno: redni * 1000, izmenjeno: 1, pogled: 'strana', ruka: 'desna', smer: 1,
+  id: String(++redni), igrac: 'a', snimljeno: redni * 1000, izmenjeno: 1, pogled: 'strana', vrsta: 'mesto', ruka: 'desna', smer: 1,
   udaljenost: 3, nagib: 0, izvorNagiba: 'libela', metoda: 1, fps: 120, napomena: '', sutevi, ...a,
 });

@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { MERE_SUTA } from './obrada/sazetak.ts';
+import type { Vrsta } from './obrada/skok.ts';
 import { analiza, sut } from './proba-zapisi.ts';
-import { grupisi, oceni, poIshodu, ZA_POREDJENJE } from './trening.ts';
+import { grupisi, oceni, oceniSve, poIshodu, ZA_POREDJENJE } from './trening.ts';
 
 const mera = (id: string) => MERE_SUTA.strana.find((m) => m.id === id)!;
-const grupa = (id: string, v: number[], udaljenost: number | null = 3) => ({ sutevi: v.map((x) => sut({ [id]: x })), udaljenost });
+const grupa = (id: string, v: number[], udaljenost: number | null = 3, vrsta: Vrsta = 'mesto') =>
+  ({ sutevi: v.map((x) => sut({ [id]: x })), udaljenost, vrsta });
 
 describe('šta sme da se poredi', () => {
-  it('samo snimci sa iste strane, udaljenosti i istim brojem slika', () => {
+  it('samo snimci iste vrste šuta, sa iste strane, udaljenosti i istim brojem slika', () => {
     const s = [sut()];
     const g = grupisi([
       analiza(s), analiza(s), analiza(s, { fps: 119 }), analiza(s, { fps: 60 }), analiza(s, { udaljenost: 4.2 }),
       analiza(s, { pogled: 'spreda' }), analiza(s, { ruka: 'leva' }), analiza(s, { smer: -1 }), analiza(s, { metoda: 2 }), analiza(s, { igrac: 'b' }),
+      analiza(s, { vrsta: 'skok' }), analiza(s, { vrsta: 'kretanje' }), analiza(s, { vrsta: null }),
     ]);
-    expect(g.map((x) => x.analize.length)).toEqual([3, 1, 1, 1, 1, 1, 1, 1]);
+    // Bez upisane vrste je snimak iz vremena kad se nije razlikovala, i računa se kao šut iz mesta.
+    expect(g.map((x) => x.analize.length)).toEqual([4, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
   });
 
   it('kad udaljenost nije upisana, snimak je sam za sebe', () => {
@@ -45,6 +49,15 @@ describe('ocena jedne mere', () => {
     const nejednako = (v: number[]) => oceni(mera('koleno-cucanj'), grupa('koleno-cucanj', v)).nalaz!.nejednako;
     expect(nejednako([108, 110, 112, 109, 111])).toBe(0);
     expect(nejednako([95, 110, 125, 100, 118])).toBeGreaterThan(5);
+  });
+
+  it('za skok šut važi drugi orijentir za koleno, a skok i doskok se ocenjuju samo tada', () => {
+    const koleno = (vrsta: Vrsta) => oceni(mera('koleno-cucanj'), grupa('koleno-cucanj', Array(5).fill(124), 3, vrsta));
+    expect([koleno('mesto'), koleno('skok')].map((x) => [x.nalaz!.polozaj, x.orijentir!.izvori])).toEqual([['u', [3, 4]], ['iznad', [29, 30, 31]]]);
+    const mere = (vrsta: Vrsta) => oceniSve(grupisi([analiza([sut()], { vrsta })])[0]!).map((x) => x.mera.id);
+    expect(mere('mesto')).not.toContain('doskok');
+    expect(mere('skok')).toEqual(expect.arrayContaining([...mere('mesto'), 'doskok', 'izbacaj-skok', 'visina-skoka']));
+    expect(mere('kretanje')).toEqual(mere('skok'));
   });
 
   it('koliko ruka treba da ostane gore zavisi od udaljenosti', () => {

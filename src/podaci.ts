@@ -1,5 +1,6 @@
 /** Šta se čuva na telefonu i kako izgleda rezervna kopija. Snimci i slike se ne čuvaju nigde. */
 import { izTeksta, type Kretnja, uTekst } from './obrada/kretnja.ts';
+import type { Vrsta } from './obrada/skok.ts';
 import type { Strana } from './obrada/tacke.ts';
 import type { Pogled } from './obrada/uglovi.ts';
 
@@ -23,6 +24,8 @@ export const ISHODI = {
   promasaj: 'Drugi promašaj',
 } as const;
 export type Ishod = keyof typeof ISHODI;
+
+export const VRSTE: Record<Vrsta, string> = { mesto: 'Iz mesta', skok: 'Skok šut', kretanje: 'Iz kretanja' };
 
 export type IzvorNagiba = 'libela' | 'pozadina' | 'rucno';
 
@@ -50,6 +53,8 @@ export interface Analiza {
   snimljeno: number;
   izmenjeno: number;
   pogled: Pogled;
+  /** Null na snimcima obrađenim pre nego što su razdvojene vrste. Čita se kroz `vrstaSuta`. */
+  vrsta: Vrsta | null;
   ruka: Strana;
   /** Na koju stranu igrač gleda na snimku sa strane: 1 udesno, −1 ulevo. */
   smer: 1 | -1;
@@ -80,11 +85,20 @@ export const UDALJENOSTI = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.2, 4.5, 5, 5.5, 6, 6.75
 
 export const pravi = (a: Analiza): SacuvanSut[] => a.sutevi.filter((s) => !s.nijeSut);
 
+export const vrstaSuta = (a: Pick<Analiza, 'vrsta'>): Vrsta => a.vrsta ?? 'mesto';
+
 /** Pogoci i svi šutevi za koje je upisano kako su se završili. */
 export function ucinak(sutevi: SacuvanSut[]): { pogodaka: number; upisano: number } {
   const upisani = sutevi.filter((s) => !s.nijeSut && s.ishod !== null);
   return { pogodaka: upisani.filter((s) => s.ishod === 'pogodak').length, upisano: upisani.length };
 }
+
+/** Igrač koji postoji od prvog otvaranja. Nikad nije menjan, pa kopija uvek ima prednost nad njim. */
+export const PRVI: Igrac = { id: 'prvi', ime: 'Moj igrač', rodjen: null, ruka: null, izmenjeno: 0 };
+
+/** Dok niko nije izabran, to je prvi igrač, a ne onaj koji je stigao iz kopije. */
+export const aktivanIgrac = (igraci: Igrac[], izabran: string | null): Igrac =>
+  igraci.find((i) => i.id === izabran) ?? igraci.find((i) => i.id === PRVI.id) ?? igraci[0] ?? PRVI;
 
 /** Uzrast u godini snimanja. Bez dana rođenja može da pogreši za godinu. */
 export const uzrast = (i: Igrac, kada: number): number | null =>
@@ -166,6 +180,7 @@ const procitajAnalizu = (v: unknown): Analiza => {
     snimljeno: broj(z.snimljeno),
     izmenjeno: broj(z.izmenjeno),
     pogled: jedno(['strana', 'spreda'] as const)(z.pogled),
+    vrsta: iliNull(z.vrsta ?? null, jedno(Object.keys(VRSTE) as Vrsta[])),
     ruka: jedno(STRANE)(z.ruka),
     smer: jedno([1, -1] as const)(z.smer),
     udaljenost: iliNull(z.udaljenost, broj),

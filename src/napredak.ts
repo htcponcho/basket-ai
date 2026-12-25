@@ -1,6 +1,6 @@
 /** Kako se šut menja kroz treninge. Porede se samo treninzi snimljeni pod istim uslovima. */
-import { type MeraSuta, MERE_SUTA } from './obrada/sazetak.ts';
-import { type Analiza, dan, type SacuvanSut, ucinak } from './podaci.ts';
+import { type MeraSuta, mereZa } from './obrada/sazetak.ts';
+import { type Analiza, dan, type SacuvanSut, ucinak, vrstaSuta } from './podaci.ts';
 import { odstupanje, prosek, trendovi, trendUdela } from './statistika.ts';
 import type { Grupa } from './trening.ts';
 
@@ -38,8 +38,8 @@ export interface KretanjeMere {
   rasipanje: Promena | null;
 }
 
-export function kretanja(dani: Dan[], pogled: Grupa['pogled']): KretanjeMere[] {
-  const mere = MERE_SUTA[pogled].map((mera) => ({ mera, treninzi: dani.map((d) => d.sutevi.flatMap((s) => s.mere[mera.id] ?? [])) }));
+export function kretanja(dani: Dan[], { pogled, vrsta }: Pick<Grupa, 'pogled' | 'vrsta'>): KretanjeMere[] {
+  const mere = mereZa(pogled, vrsta).map((mera) => ({ mera, treninzi: dani.map((d) => d.sutevi.flatMap((s) => s.mere[mera.id] ?? [])) }));
   // Prosek od jednog ili dva šuta previše skače, a rasipanje traži još više šuteva.
   const nizovi = mere.flatMap(({ treninzi }) => [
     treninzi.map((v) => (v.length < 3 ? null : prosek(v))),
@@ -74,9 +74,9 @@ export interface Pogoci {
   promena: Promena | null;
 }
 
-/** Za procenat je važna samo udaljenost, a ne i odakle je snimano. */
-export function pogoci(analize: Analiza[], udaljenost: number | null): Pogoci {
-  const dani = poTreninzima({ analize: analize.filter((a) => a.udaljenost === udaljenost) })
+/** Za procenat su važne samo udaljenost i vrsta šuta, a ne i odakle je snimano. */
+export function pogoci(analize: Analiza[], { udaljenost, vrsta }: Pick<Grupa, 'udaljenost' | 'vrsta'>): Pogoci {
+  const dani = poTreninzima({ analize: analize.filter((a) => a.udaljenost === udaljenost && vrstaSuta(a) === vrsta) })
     .map((t) => ({ dan: t.dan, ...ucinak(t.sutevi) }))
     .filter((t) => t.upisano > 0);
   const zbir = (deo: 'pogodaka' | 'upisano') => dani.reduce((z, d) => z + d[deo], 0);

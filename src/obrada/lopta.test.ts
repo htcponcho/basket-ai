@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kadarSuta, mestoLopte, nadjiLet, POZADINA_S, PRATI_S, type Ruka, type SlikeSuta, ugaoLeta, uSnimku } from './lopta.ts';
 import { suter } from './proba-suter.ts';
-import { sekunda } from './sutevi.ts';
-import { PO_SLICI, tacka, uzmi } from './tacke.ts';
+import { PO_SLICI, sekunda, tacka, uzmi } from './tacke.ts';
 import { osobine } from './uglovi.ts';
 
 const W = 270;
