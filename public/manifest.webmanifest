@@ -1,0 +1,17 @@
+{
+  "name": "Basket AI",
+  "short_name": "Basket AI",
+  "description": "Meri košarkaški šut sa snimka, na samom telefonu.",
+  "lang": "sr-Latn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#faf7f2",
+  "icons": [
+    { "src": "ikonica-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikonica-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikonica-maska-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "ikonica.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

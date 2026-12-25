@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barToliko, odstupanje, odstupanjeOdMerenja, slucajnost } from './statistika.ts';
+import { barToliko, odstupanje, odstupanjeOdMerenja, slucajnost, trendovi, trendUdela } from './statistika.ts';
 
 /** Ponovljivi slučajni brojevi sa normalnom raspodelom. */
 function normalni(seme: number) {
@@ -51,5 +51,45 @@ describe('statistika', () => {
     }
     // Očekuje se do 5%, a 10% bi od 200 pokušaja bilo retko i slučajno.
     expect(laznih).toBeLessThan(20);
+  });
+});
+
+describe('promena kroz treninge', () => {
+  it('nalazi pravilan rast, i kad su treninzi sa rupama', () => {
+    const g = normalni(3);
+    const rast = Array.from({ length: 10 }, (_, i) => 0.6 + 0.04 * i + 0.01 * g());
+    const rupe = rast.map((v, i) => (i === 3 || i === 7 ? null : v));
+    const isto = Array.from({ length: 10 }, () => 0.6 + 0.04 * g());
+    const [a, b, c, d] = trendovi([rast, rupe, isto, [1, 2, 3, 4, ...Array(6).fill(null)]], 5);
+    expect(a!.slucajnost).toBeLessThan(0.01);
+    expect([a!.od, a!.doo]).toEqual([expect.closeTo(0.6, 1), expect.closeTo(0.96, 1)]);
+    expect(b!.slucajnost).toBeLessThan(0.01);
+    expect(c!.slucajnost).toBeGreaterThan(0.05);
+    // Samo četiri treninga.
+    expect(d).toBeNull();
+    expect(trendovi([], 5)).toEqual([]);
+  });
+
+  it('kad promene nema, retko je „nađe“, i kad gleda dvadeset nizova odjednom', () => {
+    const g = normalni(29);
+    let laznih = 0;
+    for (let k = 0; k < 200; k++) {
+      const nizovi = Array.from({ length: 20 }, () => Array.from({ length: 8 }, () => g()));
+      if (trendovi(nizovi, 5, 200).some((t) => t!.slucajnost < 0.05)) laznih++;
+    }
+    expect(laznih).toBeLessThan(20);
+  });
+
+  it('niz bez ikakve razlike nije promena', () => {
+    expect(trendovi([Array(6).fill(3)], 5)[0]).toMatchObject({ od: 3, doo: 3, slucajnost: 1 });
+  });
+
+  it('procenat pogodaka: isto što i ručni račun Kokran–Armitidžovog testa', () => {
+    // Udeo je 0,4, zbirovi su 20 i 200, pa je hi-kvadrat 20² / (0,4 · 0,6 · 200) = 25/3, a p = 0,003892.
+    const t = trendUdela([[10, 40], [14, 40], [18, 40], [22, 40]]);
+    expect(t.slucajnost).toBeCloseTo(0.003892, 5);
+    expect([t.od, t.doo]).toEqual([expect.closeTo(0.25, 5), expect.closeTo(0.55, 5)]);
+    expect(trendUdela([[5, 10], [5, 10], [5, 10]]).slucajnost).toBeCloseTo(1, 5);
+    expect(trendUdela([[10, 10], [10, 10]]).slucajnost).toBeCloseTo(1, 5);
   });
 });

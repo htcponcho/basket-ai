@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { suter } from './proba-suter.ts';
-import { izmeriSut, MERE_SUTA, raspon } from './sazetak.ts';
+import { izmeriSut, MERE_SUTA, odDo, raspon } from './sazetak.ts';
 import { nadjiSuteve, nadjiTrenutke } from './sutevi.ts';
 import { PO_SACI, type Pokret, type Strana } from './tacke.ts';
 import { osobine, type Pogled } from './uglovi.ts';
@@ -100,5 +100,12 @@ describe('prikaz', () => {
     expect(raspon(mera('strana', 'trup-izbacaj'), [0.2, -0.4])).toBe('pravo');
     expect(raspon(mera('strana', 'glava-dizanje'), [-4, 0, -2])).toBe('pravo do 4° nadole');
     expect(raspon(mera('strana', 'glava-dizanje'), [0, 3])).toBe('pravo do 3° nagore');
+  });
+
+  it('promena piše smer jednom, a kad se on promeni, oba puta', () => {
+    expect(odDo(mera('strana', 'koleno-cucanj'), 118, 104)).toBe('sa 118° na 104°');
+    expect(odDo(mera('spreda', 'podlaktica-pre'), -31, -12)).toBe('sa 31° na 12° ka glavi');
+    expect(odDo(mera('spreda', 'podlaktica-izbacaj'), -4, 3)).toBe('sa 4° ka glavi na 3° od glave');
+    expect(odDo(mera('strana', 'glava-dizanje'), 9, 0)).toBe('sa 9° nagore na pravo');
   });
 });

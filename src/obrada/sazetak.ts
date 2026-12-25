@@ -351,6 +351,14 @@ export function izmeriSut(
 /** Samo broj i jedinica, bez smera: „3°“ ili „0,1 s“. */
 export const velicina = (m: MeraSuta, v: number): string => m.ispis(v).match(/^[\d,]+(°| s)?/)?.[0] ?? '';
 
+/** Promena u smeru u kom se desila, bez ponavljanja smera: „sa 47° na 11° ka košu“. */
+export function odDo(m: MeraSuta, od: number, doo: number): string {
+  const [a, b] = [m.ispis(od), m.ispis(doo)] as const;
+  const kratko = velicina(m, od);
+  const istiSmer = a.slice(kratko.length) === b.slice(velicina(m, doo).length);
+  return `sa ${istiSmer ? kratko : a} na ${b}`;
+}
+
 /** Raspon svih šuteva, bez ponavljanja jedinice i smera: „24° do 36° ka glavi“. */
 export function raspon(mera: MeraSuta, vrednosti: number[]): string {
   const [a, b] = [Math.min(...vrednosti), Math.max(...vrednosti)]

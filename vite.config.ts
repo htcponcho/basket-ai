@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { CSP, CSP_RAZVOJ } from './src/zastita/csp.ts';
+import { ADRESA, csp, CSP_RAZVOJ } from './src/zastita/csp.ts';
 
 const ubaciCsp: Plugin = {
   name: 'ubaci-csp',
@@ -9,7 +9,7 @@ const ubaciCsp: Plugin = {
   transformIndexHtml: () => [
     {
       tag: 'meta',
-      attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP },
+      attrs: { 'http-equiv': 'Content-Security-Policy', content: csp(process.env.ADRESA ?? ADRESA) },
       injectTo: 'head-prepend',
     },
   ],

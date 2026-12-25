@@ -10,7 +10,7 @@
     "test": "vitest run",
     "predev": "node alati/kopiraj-mediapipe.mjs razvoj",
     "prebuild": "node alati/kopiraj-mediapipe.mjs",
-    "postbuild": "node alati/proveri-dist.mjs"
+    "postbuild": "node alati/napravi-sw.mjs && node alati/proveri-dist.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.5.0",

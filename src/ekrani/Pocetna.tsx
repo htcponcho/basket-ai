@@ -1,4 +1,5 @@
 import { type ComponentProps } from 'react';
+import { type BezMreze, useIkonica } from '../bezMreze.ts';
 import { broj, datum, SUT, uzBroj } from '../izvestaj.ts';
 import { Ikona } from '../Ikona.tsx';
 import { dan, poDanima, pravi, ucinak, uzrast } from '../podaci.ts';
@@ -23,7 +24,12 @@ function Polje({ na, ikona, naslov, opis, glavno }: {
   );
 }
 
-export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezultat } }: { skladiste: Skladiste; obrada: Obrada }) {
+export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezultat }, bezMreze: { zameni } }: {
+  skladiste: Skladiste;
+  obrada: Obrada;
+  bezMreze: BezMreze;
+}) {
+  const dodajIkonicu = useIkonica();
   const analize = podaci!.analize.filter((a) => a.igrac === aktivan.id);
   const poslednji = poDanima(analize)[0];
   const sutevi = poslednji?.analize.flatMap(pravi) ?? [];
@@ -46,6 +52,12 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
         <span className="znacka">Aktivan</span>
       </a>
 
+      {zameni && !rad && !rezultat && (
+        <div className="kartica">
+          <strong>Nova verzija aplikacije je spremna</strong>
+          <button type="button" onClick={zameni}>Osveži</button>
+        </div>
+      )}
       {rad && (
         <a className="kartica red" href="#/nova">
           <span>
@@ -65,11 +77,7 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
       <nav className="ulazi" aria-label="Delovi aplikacije">
         <Polje na="#/nova" ikona="snimak" naslov="Nova analiza" opis="Učitaj video šutiranja" glavno />
         <Polje na="#/istorija" ikona="istorija" naslov="Istorija" opis="Prethodni treninzi" />
-        <div className="kartica ulaz iskljuceno">
-          <Ikona ime="napredak" />
-          <strong>Napredak</strong>
-          <span>Uskoro</span>
-        </div>
+        <Polje na="#/napredak" ikona="napredak" naslov="Napredak" opis="Poređenje treninga" />
         <Polje na="#/kopija" ikona="kopija" naslov="Rezervna kopija" opis="Izvoz i uvoz podataka" />
       </nav>
 
@@ -87,6 +95,7 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
           <Ikona ime="dalje" />
         </a>
       )}
+      {dodajIkonicu && <button type="button" className="sporedno" onClick={dodajIkonicu}>Dodaj ikonicu na telefon</button>}
     </>
   );
 }

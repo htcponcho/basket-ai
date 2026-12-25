@@ -10,7 +10,7 @@ import type { Skladiste } from '../usePodaci.ts';
 import { opisSuteva, POGLEDI, Snimak } from './Istorija.tsx';
 
 /** Broj slika se piše samo kad ima još snimaka sa istog mesta, jer se tada samo po njemu razlikuju. */
-function nazivGrupe(g: Grupa, sve: Grupa[]): string {
+export function nazivGrupe(g: Grupa, sve: Grupa[]): string {
   const naziv = (x: Grupa) => `${POGLEDI[x.pogled]}${x.udaljenost === null ? '' : `, sa ${metara(x.udaljenost)}`}`;
   const istih = sve.filter((x) => naziv(x) === naziv(g)).length;
   return naziv(g) + (istih > 1 ? `, ${slikaUSekundi(g.analize[0]!)} slika u sekundi` : '');
@@ -80,6 +80,7 @@ function MereGrupe({ grupa, naziv, otvoreno }: { grupa: Grupa; naziv: string; ot
 /** Pogoci i promašaji sa istog mesta, sa svih treninga zajedno. */
 function PoIshodu({ grupa, naziv }: { grupa: Grupa; naziv: string }) {
   const { pogodaka, promasaja, razlike } = poIshodu(grupa);
+  if (grupa.udaljenost === null) return <p>{naziv}, bez upisane udaljenosti: upiši je uz snimak, da bi se ovi šutevi brojali sa ostalima.</p>;
   const jos = [
     pogodaka < ZA_POREDJENJE && uzBroj(ZA_POREDJENJE - pogodaka, ['pogodak', 'pogotka', 'pogodaka']),
     promasaja < ZA_POREDJENJE && uzBroj(ZA_POREDJENJE - promasaja, ['promašaj', 'promašaja', 'promašaja']),

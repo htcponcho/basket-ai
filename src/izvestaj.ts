@@ -67,6 +67,9 @@ export const datum = (vreme: number): string =>
 /** Na primer: 24. 12. 2026. */
 export const kratakDatum = (vreme: number): string => new Intl.DateTimeFormat('sr-Latn', { dateStyle: 'short' }).format(vreme);
 
+/** Na primer: 24. 12. */
+export const danMesec = (vreme: number): string => `${new Date(vreme).getDate()}. ${new Date(vreme).getMonth() + 1}.`;
+
 /** Reč u obliku koji ide uz broj: 1 šut, 2 šuta, 5 šuteva. */
 export function uzBroj(n: number, [jedan, dva, pet]: readonly [string, string, string]): string {
   const d = n % 10;
@@ -76,6 +79,7 @@ export function uzBroj(n: number, [jedan, dva, pet]: readonly [string, string, s
 }
 export const SUT = ['šut', 'šuta', 'šuteva'] as const;
 export const SNIMAK = ['snimak', 'snimka', 'snimaka'] as const;
+export const TRENING = ['trening', 'treninga', 'treninga'] as const;
 
 export function redoviObrade(m: MerenjeObrade): Red[] {
   const { saka } = m;

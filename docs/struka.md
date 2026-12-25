@@ -166,6 +166,8 @@ Za mere sa orijentirom prosek mora da bude van orijentira više nego što merenj
 - **Broj šuteva:** za razliku od 3,5°, kolika je nađena u radu [3], treba oko **85 pogodaka i 85 promašaja**. Sa po 12 pouzdano se vidi tek razlika od oko 9°. (Naš račun: snaga testa 80%, prag 5%, rasipanje 8,2°.)
 
 - **Pogodak i promašaj** se porede tek od 12 i 12. Šutevi se 4000 puta nasumice podele u dve grupe iste veličine, i razlika se prijavi samo ako je veća od najveće slučajne u 95 od 100 takvih podela, gledano za sve mere zajedno. Tako se ne prijavljuje razlika koja se pojavi samo zato što se gleda mnogo mera.
+- **Napredak kroz treninge** (25.12.2026) se gleda od 5 treninga snimljenih sa istog mesta, iste udaljenosti i sa istim brojem slika u sekundi. Kroz proseke treninga se provuče prava linija, a promena se prijavi samo ako je pravilnija od najpravilnije u 95 od 100 nasumičnih redosleda treninga, opet za sve mere zajedno, i ako je veća od dvostrukog šetanja merenja iz tabele iznad. Isto se gleda i rasipanje, odnosno da li šutevi postaju ujednačeniji. Trening sa manje od 3 šuta ne ulazi u prosek, a sa manje od 5 u rasipanje. Prava linija ne vidi poboljšanje koje je bilo pa prošlo, a nju mogu da naprave i promena mesta telefona ili druga odeća.
+- **Procenat pogodaka** kroz treninge se prijavljuje tek od 5 treninga i 50 upisanih šuteva sa iste udaljenosti (Kokran–Armitidžov test trenda, prag 5%). Sa po 10 šuteva po treningu procenat od treninga do treninga sam skače i za 20–30 procentnih poena (naš račun: standardno odstupanje jednog treninga je oko 16 poena).
 
 Zato aplikacija:
 

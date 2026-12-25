@@ -9,6 +9,8 @@ Web aplikacija za telefon koja iz snimka košarkaškog šuta meri pokret tela.
 - Uz svaki izmereni broj prikazuje orijentir iz stručnih izvora, kad postoji, i ostale šuteve sa istog snimka.
 - Posle treninga daje jedan savet i vežbu, sa izvorom i pouzdanošću, i pokaže šta se od šuta do šuta najviše razlikuje.
 - Poredi dva šuta nacrtana linijama, poravnata na trenutak izbačaja, a pogotke i promašaje tek kad ih ima dovoljno.
+- Prikazuje grafikone kroz treninge, samo za one snimljene pod istim uslovima, i piše da se nešto promenilo tek kad je to veće od slučajnog.
+- Radi i bez interneta, pošto se jednom preuzme (oko 54 MB), i može da se doda kao ikonica na telefon.
 - Prikazuje skelet preko snimka, sliku po sliku, a na snimku spreda i prste pomoćne ruke oko izbačaja.
 - Pamti igrače i istoriju: brojeve svakog šuta, udaljenost i da li je šut bio pogodak ili promašaj. Snimci i slike se ne čuvaju.
 - Podaci su samo na telefonu. Mogu da se izvezu u jedan fajl, obrišu i vrate.
@@ -20,9 +22,11 @@ Web aplikacija za telefon koja iz snimka košarkaškog šuta meri pokret tela.
 npm install
 npm run dev       # razvoj
 npm test          # testovi
-npm run build     # gotova verzija u dist/, uz proveru blokade
+npm run build     # gotova verzija u dist/ i spisak fajlova za rad bez interneta, uz proveru blokade
 npm run preview   # gotova verzija, bez dodatnih zaglavlja, kao na GitHub Pages
 ```
+
+Rad bez interneta je dozvoljen samo za objavljenu adresu. Za probu na drugoj: `ADRESA=http://localhost:4173/ npm run build`.
 
 ## Tuđi delovi
 
