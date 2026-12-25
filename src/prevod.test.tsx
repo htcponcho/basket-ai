@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { izracunaj, pocetniIzbori, zaIstoriju } from './analiza.ts';
-import { Igraci } from './ekrani/Igraci.tsx';
+import { Igraci, Izmena } from './ekrani/Igraci.tsx';
 import { Istorija } from './ekrani/Istorija.tsx';
 import { Kopija } from './ekrani/Kopija.tsx';
 import { Napredak } from './ekrani/Napredak.tsx';
@@ -15,9 +15,11 @@ import { Trening } from './ekrani/Trening.tsx';
 import { Uporedi } from './ekrani/Uporedi.tsx';
 import { Ikonica } from './Ikonica.tsx';
 import { type Dvojezicno, type Jezik, promeniJezik } from './jezik.ts';
+import { PrikazLibele } from './Libela.tsx';
 import type { MerenjeObrade, Nalaz, OpisSnimka } from './obrada/poruke.ts';
 import { suter } from './obrada/proba-suter.ts';
 import { MERE_SUTA } from './obrada/sazetak.ts';
+import type { Vrsta } from './obrada/skok.ts';
 import { nadjiSuteve } from './obrada/sutevi.ts';
 import { MERE, osobine, type Pogled } from './obrada/uglovi.ts';
 import { type Analiza, dan, type Igrac, type Ishod, PRVI } from './podaci.ts';
@@ -38,7 +40,7 @@ const ISTE = [
   // Imena i izrazi koji se ne prevode.
   'basket', 'srb', 'eng', 'english', 'chrome', 'format', 'hevc', 'gpu', 'iphone', 'safari', 'slow', 'motion', 'video', 'server', 'internet', 'min',
   // Različite reči koje se isto pišu.
-  'one', 'put', 'let', 'tablet',
+  'one', 'put', 'let', 'tablet', 'april',
 ];
 
 const DAN = 86_400_000;
@@ -59,7 +61,7 @@ const merenje: MerenjeObrade = {
   poSliciMs: 40, ukupnoMs: 72_000, lopta: { sutevi: 2, nadjeno: 1, slika: 80, ukupnoMs: 900 },
 };
 const obradjena = (n: Nalaz, promene: Partial<Analiza> = {}): Analiza =>
-  ({ ...zaIstoriju(n, opis, izracunaj(n, null, pocetniIzbori(n, PRVI, 3)), 1), ...promene });
+  ({ ...zaIstoriju(n, opis, izracunaj(n, null, pocetniIzbori(n, PRVI, { vrsta: null, udaljenost: 3 })), 1), ...promene });
 
 /** Trening na kome svako pravilo iz saveta ima šta da kaže. */
 const strana = (i: number, ishodi: (Ishod | null)[], a: Partial<Analiza>) => analiza(ishodi.map((ishod, k) => sut({
@@ -83,12 +85,12 @@ const nedelje = Array.from({ length: 6 }, (_, i) => analiza(Array.from({ length:
   k < 2 * i + 1 ? 'pogodak' : 'kratak',
 )), { igrac: PRVI.id, snimljeno: POCETAK + 7 * i * DAN }));
 
-const drugi: Igrac = { id: 'b', ime: 'Bb', rodjen: 2017, ruka: 'leva', izmenjeno: 1 };
+const drugi: Igrac = { id: 'b', ime: 'Bb', rodjen: '2017-03', ruka: 'leva', izmenjeno: 1 };
 const skladiste = (analize: Analiza[], aktivan: Igrac = PRVI) =>
   ({ podaci: { igraci: [PRVI, drugi], analize }, aktivan }) as unknown as Skladiste;
 const obrada = (o: Partial<Obrada> = {}) => ({
   snimak: null, opis: null, obicanRadi: null, rad: null, obradjuje: false, rezultat: null, nemaSuteva: false, greska: null, zastita: true,
-  blokirano: [], ...o,
+  blokirano: [], vrsta: null, ...o,
 }) as unknown as Obrada;
 const bezMreze = (stanje: 'nije' | 'preuzima' | 'spremno' | null) => ({ stanje, preuzmi: () => undefined, zameni: () => undefined });
 const snimak = new File([], 'a');
@@ -98,6 +100,7 @@ const sacuvane = [
   { ...obradjena(saStrane), id: 'd', izvorNagiba: 'libela' as const, sutevi: [{ ...sut(), vreme: null }] },
   { ...obradjena(saStrane), id: 'e', sutevi: [{ ...sut(), nijeSut: true }] },
 ];
+const VRSTE: (Vrsta | null)[] = [null, 'mesto', 'skok', 'kretanje'];
 const koraci: Rad[] = [
   { korak: 'citanje' }, { korak: 'priprema' },
   ...(['pregled', 'skelet', 'provera', 'saka', 'lopta'] as const).map((korak) => ({ korak, deo: 0.5, ostalo: 95 })),
@@ -119,21 +122,33 @@ const EKRANI: Record<string, () => ReactElement> = {
     },
   ]))),
   kopija: () => <Kopija skladiste={skladiste(treninzi)} />,
-  istorija: () => <Istorija skladiste={skladiste(treninzi)} />,
-  istorijaPrazna: () => <Istorija skladiste={skladiste([])} />,
+  ...Object.fromEntries(['iPhone', 'Android Mobile'].flatMap((u) => ([null, 'treba', 'odbijena', 'ima'] as const).map((dozvola) => [
+    `libela ${u} ${dozvola}`, () => {
+      otvoriNa(u, true);
+      return <PrikazLibele dozvola={dozvola} stanje="cekam" zapamceno={null} ukljuci={() => undefined} />;
+    },
+  ]))),
+  ...Object.fromEntries(VRSTE.map((v) => [`istorija ${v}`, () => <Istorija vrsta={v} skladiste={skladiste(treninzi)} />])),
+  istorijaPrazna: () => <Istorija vrsta={null} skladiste={skladiste([])} />,
+  istorijaBezVrste: () => <Istorija vrsta="skok" skladiste={skladiste(nedelje)} />,
+  istorijaSlobodnih: () => <Istorija vrsta="mesto" skladiste={skladiste([strana(0, kratki, { udaljenost: 4.2 })])} />,
   igraci: () => <Igraci skladiste={skladiste(treninzi, drugi)} />,
+  igracIzmena: () => <Izmena igrac={drugi} sacuvaj={() => undefined} odustani={() => undefined} />,
   ...Object.fromEntries([0, 1, 2, 3].map((i) => [
-    `trening ${i}`, () => <Trening pocetak={dan(POCETAK + i * DAN)} skladiste={skladiste(treninzi)} />,
+    `trening ${i}`, () => <Trening pocetak={dan(POCETAK + i * DAN)} vrsta={null} skladiste={skladiste(treninzi)} />,
   ])),
+  treningVrste: () => <Trening pocetak={dan(POCETAK)} vrsta="mesto" skladiste={skladiste(treninzi)} />,
   treningDeteta: () => (
     <Trening
       pocetak={dan(POCETAK)}
+      vrsta={null}
       skladiste={skladiste([spreda(0, 1, { igrac: drugi.id, vrsta: 'skok' })], drugi)}
     />
   ),
-  napredak: () => <Napredak skladiste={skladiste([...nedelje, ...treninzi])} />,
-  napredakMalo: () => <Napredak skladiste={skladiste([nedelje[0]!, treninzi[2]!])} />,
-  napredakPrazan: () => <Napredak skladiste={skladiste([])} />,
+  ...Object.fromEntries(VRSTE.map((v) => [`napredak ${v}`, () => <Napredak vrsta={v} skladiste={skladiste([...nedelje, ...treninzi])} />])),
+  napredakMalo: () => <Napredak vrsta={null} skladiste={skladiste([nedelje[0]!, treninzi[2]!])} />,
+  napredakPrazan: () => <Napredak vrsta={null} skladiste={skladiste([])} />,
+  napredakBezVrste: () => <Napredak vrsta="skok" skladiste={skladiste(nedelje)} />,
   ...Object.fromEntries(sacuvane.map((a) => [
     `analiza ${a.id}`, () => <SacuvanaAnaliza analiza={a} skladiste={skladiste(sacuvane)} />,
   ])),
@@ -143,6 +158,13 @@ const EKRANI: Record<string, () => ReactElement> = {
     `nova ${zastita}`, () => <Nova obrada={obrada({ zastita })} skladiste={skladiste([])} />,
   ])),
   novaIzabran: () => <Nova obrada={obrada({ snimak, opis, obicanRadi: false, nemaSuteva: true })} skladiste={skladiste([])} />,
+  novaSaVrstom: () => <Nova obrada={obrada({ snimak, opis, vrsta: 'skok' })} skladiste={skladiste([])} />,
+  pregledDrugeVrste: () => (
+    <Nova
+      obrada={obrada({ snimak, opis, rezultat: { nalaz: saStrane, merenje } })}
+      skladiste={skladiste([obradjena(saStrane, { vrsta: 'skok' })])}
+    />
+  ),
   novaStara: () => <Nova obrada={obrada({ snimak, opis: { ...opis, mozeTacno: false } })} skladiste={skladiste(sacuvane)} />,
   ...Object.fromEntries(koraci.map((rad) => [
     `nova ${rad.korak}`, () => <Nova obrada={obrada({ snimak, opis, rad, obradjuje: rad.korak !== 'citanje' })} skladiste={skladiste([])} />,

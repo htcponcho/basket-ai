@@ -1,9 +1,11 @@
-import { saUdaljenosti, Zaglavlje } from '../delovi.tsx';
+import { merenRanije } from '../analiza.ts';
+import { Kategorije, odakle, Zaglavlje } from '../delovi.tsx';
 import { broj, datum, POGODAK, PROMASAJ, SNIMAK, SUT, uzBroj } from '../izvestaj.ts';
 import { Izvori } from '../Izvori.tsx';
 import { type Dvojezicno, tr } from '../jezik.ts';
 import { raspon, velicina } from '../obrada/sazetak.ts';
-import { dan, imeIgraca, POGLEDI, ucinak, uzrast, VRSTE } from '../podaci.ts';
+import type { Vrsta } from '../obrada/skok.ts';
+import { dan, imeIgraca, odVrste, POGLEDI, ucinak, uzrast, VRSTE, vrsteNa } from '../podaci.ts';
 import { najnejednakije, savetZa } from '../saveti.ts';
 import { opisOrijentira, Traka } from '../Sazetak.tsx';
 import { type Grupa, grupisi, NAJMANJE_SUTEVA, type Ocena, oceniSve, poIshodu, slikaUSekundi, ZA_POREDJENJE } from '../trening.ts';
@@ -11,9 +13,13 @@ import type { Skladiste } from '../usePodaci.ts';
 import { opisSuteva, Snimak } from './Istorija.tsx';
 
 /** Broj slika se piše samo kad ima još snimaka sa istog mesta, jer se tada samo po njemu razlikuju. */
-export function nazivGrupe(g: Grupa, sve: Grupa[]): string {
-  const naziv = (x: Grupa) =>
-    `${tr(POGLEDI[x.pogled])}, ${tr(VRSTE[x.vrsta]).toLowerCase()}${x.udaljenost === null ? '' : `, ${saUdaljenosti(x.udaljenost)}`}`;
+export function nazivGrupe(g: Grupa, sve: Grupa[], saVrstom = true): string {
+  const naziv = (x: Grupa) => [
+    tr(POGLEDI[x.pogled]),
+    saVrstom && tr(VRSTE[x.vrsta]).toLowerCase(),
+    x.udaljenost !== null && odakle(x.udaljenost, x.vrsta),
+    merenRanije(x.analize[0]!) && tr('mereno na stariji način', 'measured the older way'),
+  ].filter(Boolean).join(', ');
   const istih = sve.filter((x) => naziv(x) === naziv(g)).length;
   return naziv(g) + (istih > 1 ? `, ${slikaUSekundi(g.analize[0]!)} ${tr('slika u sekundi', 'frames per second')}` : '');
 }
@@ -157,10 +163,17 @@ function PoIshodu({ grupa, naziv }: { grupa: Grupa; naziv: string }) {
   );
 }
 
-/** Svi snimci jednog dana: jedan savet, šta je ujednačeno i šta odstupa. */
-export function Trening({ pocetak, skladiste: { podaci, aktivan } }: { pocetak: number; skladiste: Skladiste }) {
+/** Svi snimci jednog dana, ili samo jedne vrste šuta: jedan savet, šta je ujednačeno i šta odstupa. */
+export function Trening({ pocetak, vrsta: trazena, skladiste: { podaci, aktivan } }: {
+  pocetak: number;
+  vrsta: Vrsta | null;
+  skladiste: Skladiste;
+}) {
   const njegove = podaci!.analize.filter((a) => a.igrac === aktivan.id);
-  const analize = njegove.filter((a) => dan(a.snimljeno) === pocetak).sort((a, b) => a.snimljeno - b.snimljeno);
+  const togDana = njegove.filter((a) => dan(a.snimljeno) === pocetak).sort((a, b) => a.snimljeno - b.snimljeno);
+  const vrste = vrsteNa(togDana);
+  const vrsta = trazena && vrste.includes(trazena) ? trazena : null;
+  const analize = odVrste(togDana, vrsta);
   const grupe = grupisi(analize);
   const saIshodom = grupisi(njegove).filter((g) => grupe.some((x) => x.uslovi === g.uslovi) && ucinak(g.sutevi).upisano > 0);
   const godina = uzrast(aktivan, pocetak);
@@ -169,6 +182,7 @@ export function Trening({ pocetak, skladiste: { podaci, aktivan } }: { pocetak: 
   return (
     <>
       <Zaglavlje naslov={tr('Trening', 'Session')} ispod={`${datum(pocetak)}${tr(' ', ', ')}${imeIgraca(aktivan)}`} />
+      {vrste.length > 1 && <Kategorije na={`#/trening/${pocetak}`} izabrana={vrsta} analize={togDana} vrste={vrste} sve />}
       {!analize.length && <p>{tr('Za ovaj dan nema nijednog snimka.', 'There are no clips for this day.')}</p>}
       {analize.length > 0 && (
         <>
@@ -207,8 +221,8 @@ export function Trening({ pocetak, skladiste: { podaci, aktivan } }: { pocetak: 
             )}
             {godina === null && (
               <p className="tiho">
-                {tr('Godina rođenja nije upisana, a od uzrasta zavisi savet.', 'The year of birth is not entered, and the tip depends on age.')}{' '}
-                <a href="#/igraci">{tr('Upiši je', 'Enter it')}</a>
+                {tr('Mesec i godina rođenja nisu upisani, a od uzrasta zavisi savet.', 'The month and year of birth are not entered, and the tip depends on age.')}{' '}
+                <a href="#/igraci">{tr('Upiši ih', 'Enter them')}</a>
               </p>
             )}
           </section>

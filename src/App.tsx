@@ -12,7 +12,7 @@ import { SacuvanaAnaliza } from './ekrani/SacuvanaAnaliza.tsx';
 import { Trening } from './ekrani/Trening.tsx';
 import { Uporedi } from './ekrani/Uporedi.tsx';
 import { tr } from './jezik.ts';
-import { oznakaSnimka } from './podaci.ts';
+import { jesteVrsta, oznakaSnimka } from './podaci.ts';
 import { useStrana } from './strana.ts';
 import { useJezik } from './useJezik.ts';
 import { useObrada } from './useObrada.ts';
@@ -30,7 +30,7 @@ export function App() {
     // Odmah se čuva, da se posao od nekoliko minuta ne izgubi ako korisnik zatvori aplikaciju.
     const stara = podaci?.analize.find((a) => a.id === oznakaSnimka(opis.snimljeno, opis.frejmovi.broj));
     const udaljenost = obrada.udaljenost === undefined ? (stara?.udaljenost ?? null) : obrada.udaljenost;
-    const r = izracunaj(nalaz, libelaZa(opis, stara), pocetniIzbori(nalaz, aktivan, udaljenost, stara));
+    const r = izracunaj(nalaz, libelaZa(opis, stara), pocetniIzbori(nalaz, aktivan, { vrsta: obrada.vrsta, udaljenost }, stara));
     skladiste.sacuvajAnalizu(zaIstoriju(nalaz, opis, r, Date.now()));
   });
 
@@ -45,15 +45,18 @@ export function App() {
   }, [ekran, id]);
 
   const analiza = ekran === 'analiza' && podaci?.analize.find((a) => a.id === id);
+  // Izabrana vrsta šuta je na kraju adrese, na primer #/istorija/skok.
+  const vrsta = ekran === 'trening' ? redni : id;
+  const izabrana = jesteVrsta(vrsta) ? vrsta : null;
   return (
     <main>
       {greska && <p className="greska" role="alert">{tr(greska)}</p>}
       {podaci && (
         analiza ? <SacuvanaAnaliza key={analiza.id} analiza={analiza} skladiste={skladiste} />
         : ekran === 'nova' ? <Nova obrada={obrada} skladiste={skladiste} />
-        : ekran === 'istorija' || ekran === 'analiza' ? <Istorija skladiste={skladiste} />
-        : ekran === 'napredak' ? <Napredak skladiste={skladiste} />
-        : ekran === 'trening' ? <Trening pocetak={Number(id)} skladiste={skladiste} />
+        : ekran === 'istorija' || ekran === 'analiza' ? <Istorija vrsta={izabrana} skladiste={skladiste} />
+        : ekran === 'napredak' ? <Napredak vrsta={izabrana} skladiste={skladiste} />
+        : ekran === 'trening' ? <Trening pocetak={Number(id)} vrsta={izabrana} skladiste={skladiste} />
         : ekran === 'uporedi' ? <Uporedi key={id} id={id!} redni={redni} skladiste={skladiste} />
         : ekran === 'kopija' ? <Kopija skladiste={skladiste} />
         : ekran === 'igraci' ? <Igraci skladiste={skladiste} />

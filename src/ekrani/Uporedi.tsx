@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { saUdaljenosti, Zaglavlje } from '../delovi.tsx';
+import { odakle, Zaglavlje } from '../delovi.tsx';
 import { kratakDatum, sati } from '../izvestaj.ts';
 import { tr } from '../jezik.ts';
 import { Kretnje } from '../Kretnje.tsx';
@@ -27,7 +27,7 @@ function IzborJednog({ slovo, kandidati, vrednost, promeni }: {
   const analize = [...new Set(kandidati.map((k) => k.analiza))];
   const { analiza, sut } = kandidati.find((k) => k.kljuc === vrednost)!;
   const mesto = (a: Analiza) =>
-    `${kratakDatum(a.snimljeno)}, ${tr(VRSTE[vrstaSuta(a)]).toLowerCase()}${a.udaljenost === null ? '' : `, ${saUdaljenosti(a.udaljenost)}`}`;
+    `${kratakDatum(a.snimljeno)}, ${tr(VRSTE[vrstaSuta(a)]).toLowerCase()}${a.udaljenost === null ? '' : `, ${odakle(a.udaljenost, vrstaSuta(a))}`}`;
   const kraj = (i: Ishod) => tr(ISHODI[i]).toLowerCase();
   return (
     <label className="polje">

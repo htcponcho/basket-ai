@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { vrednostiIz } from '../analiza.ts';
+import { merenRanije, vrednostiIz } from '../analiza.ts';
 import { Dalje, IzborIshoda, IzborSuta, jesteIliNije, NIJE_SUT, OSnimku, Potvrda, Zaglavlje } from '../delovi.tsx';
 import { broj, datum, opisNagiba, sati } from '../izvestaj.ts';
 import { type Dvojezicno, tr } from '../jezik.ts';
 import { Kretnje } from '../Kretnje.tsx';
 import { mereZa } from '../obrada/sazetak.ts';
-import { type Analiza, imeIgraca, type IzvorNagiba, POGLEDI, type SacuvanSut, vrstaSuta } from '../podaci.ts';
+import { type Analiza, imeIgraca, type IzvorNagiba, POGLEDI, type SacuvanSut, VRSTE, vrstaSuta } from '../podaci.ts';
 import { Sazetak } from '../Sazetak.tsx';
 import { nazad } from '../strana.ts';
 import type { Skladiste } from '../usePodaci.ts';
@@ -28,8 +28,12 @@ export function SacuvanaAnaliza({ analiza: a, skladiste }: { analiza: Analiza; s
   return (
     <>
       <Zaglavlje
-        naslov={`${tr(POGLEDI[a.pogled])}, ${sati(a.snimljeno)}`}
-        ispod={<>{datum(a.snimljeno)}{igrac && `${tr(' ', ', ')}${imeIgraca(igrac)}`}</>}
+        naslov={tr(VRSTE[vrsta])}
+        ispod={
+          <>
+            {tr(POGLEDI[a.pogled])}, {datum(a.snimljeno)} {tr('u', 'at')} {sati(a.snimljeno)}{igrac && `. ${imeIgraca(igrac)}`}
+          </>
+        }
       />
       <IzborSuta sutevi={a.sutevi} izabran={izabran} promeni={setIzabran} />
       {sut.nijeSut ? (
@@ -66,6 +70,14 @@ export function SacuvanaAnaliza({ analiza: a, skladiste }: { analiza: Analiza; s
             <dd>{opisNagiba(a.nagib)}{a.izvorNagiba && `, ${tr(IZVORI[a.izvorNagiba])}`}</dd>
           </div>
         </dl>
+        {merenRanije(a) && (
+          <p>
+            {tr(
+              'Ovo je mereno na stariji način, kad su savijena kolena spreda izgledala razmaknutija nego što jesu. Obradi snimak ponovo da bi mogao da se poredi sa novim. Upisani pogoci i napomena ostaju.',
+              'This was measured the older way, when bent knees looked wider apart from the front than they are. Process the clip again so that it can be compared with new ones. The makes and the note you entered will stay.',
+            )}
+          </p>
+        )}
         <p className="tiho">
           {tr(
             'Snimak se ne čuva u aplikaciji. Da ga gledaš sa skeletom, izaberi ga ponovo u „Nova analiza“.',

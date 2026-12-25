@@ -75,7 +75,7 @@ describe('savet', () => {
     const a = [spreda({ 'pomocna-dlan-posle': 55 })];
     expect(savet(a, 30).savet!.id).toBe('pomocna');
     expect(savet([spreda({ 'pomocna-na-lopti': -45 })], 14).savet!.id).toBe('pomocna-mesto');
-    for (const [uzrast, zasto] of [[12, 'Mlađima'], [null, 'nije upisana']] as const) {
+    for (const [uzrast, zasto] of [[12, 'Mlađima'], [null, 'nisu upisani']] as const) {
       const r = savet(a, uzrast);
       expect(r.savet).toBeNull();
       expect(r.kasnije[0]!.odlozeno).toContain(zasto);

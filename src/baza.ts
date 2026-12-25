@@ -1,6 +1,6 @@
 /** Podaci u bazi pregledača (IndexedDB), samo na ovom telefonu. */
 import { Greska } from './jezik.ts';
-import type { Analiza, Igrac, Podaci } from './podaci.ts';
+import { type Analiza, bezSameGodine, type Igrac, type Podaci } from './podaci.ts';
 
 const IME = 'basket-ai';
 
@@ -46,7 +46,7 @@ export async function procitajSve(): Promise<Podaci> {
       z.onerror = () => odbij(z.error);
     });
   const [igraci, analize] = await Promise.all([svi<Igrac>('igraci'), svi<Analiza>('analize')]);
-  return { igraci, analize };
+  return { igraci: igraci.map(bezSameGodine), analize };
 }
 
 export const upisi = (p: Partial<Podaci>) =>

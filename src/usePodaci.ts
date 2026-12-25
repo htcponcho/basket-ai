@@ -18,7 +18,7 @@ export function usePodaci() {
 
   const javiGresku = (e: unknown) => {
     const { sr, en } = porukaGreske(e);
-    setGreska({ sr: `Podaci ne mogu da se sačuvaju na ovom telefonu: ${sr}`, en: `The data cannot be saved on this phone: ${en}` });
+    setGreska({ sr: `Podaci ne mogu da se sačuvaju na ovom uređaju: ${sr}`, en: `The data cannot be saved on this device: ${en}` });
   };
 
   useEffect(() => {

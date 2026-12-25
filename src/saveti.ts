@@ -443,7 +443,7 @@ export interface ZaTrening {
   nema: string | null;
 }
 
-/** Uzrast je null kad godina rođenja nije upisana. Tada se pomoćna ruka ne ispravlja, za slučaj da je dete. */
+/** Uzrast je null kad mesec i godina rođenja nisu upisani. Tada se pomoćna ruka ne ispravlja, za slučaj da je dete. */
 export function savetZa(grupe: Grupa[], uzrast: number | null): ZaTrening {
   const najvise = Math.max(0, ...grupe.map((g) => g.sutevi.length));
   if (najvise < NAJMANJE_SUTEVA) {
@@ -474,8 +474,8 @@ export function savetZa(grupe: Grupa[], uzrast: number | null): ZaTrening {
         ...(rano && {
           odlozeno: uzrast === null
             ? tr(
-              `Ovo se ispravlja tek od ${odGodina}. godine, a godina rođenja nije upisana.`,
-              `This is corrected only from the age of ${odGodina}, and the year of birth has not been entered.`,
+              `Ovo se ispravlja tek od ${odGodina}. godine, a mesec i godina rođenja nisu upisani.`,
+              `This is corrected only from the age of ${odGodina}, and the month and year of birth have not been entered.`,
             )
             : tr(
               `Ovo se ispravlja tek od ${odGodina}. godine. Mlađima pomoćna ruka daje snagu koju još nemaju.`,

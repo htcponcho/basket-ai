@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { dodajOcitavanje, mirno, type Ocitavanje, polozaj, zaSnimak } from './libela.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { dodajOcitavanje, mirno, type Ocitavanje, polozaj, zaSnimak, zatraziDozvolu } from './libela.ts';
 
 const STEPEN = 180 / Math.PI;
 
@@ -95,5 +95,57 @@ describe('očitavanja', () => {
     expect(zaSnimak(l, 200 * MIN, false)).toBeNull();
     // Snimano vodoravno, a libela je bila za uspravan telefon.
     expect(zaSnimak(l, 12 * MIN, true)).toBeNull();
+  });
+});
+
+describe('iPhone', () => {
+  /** Kako Safari od položaja iz iOS-a pravi uglove koje javlja (WebKit, WebCoreMotionManager.mm). Skretanje ovde nije važno. */
+  function safari(x: number, y: number, z: number): [number, number] {
+    const beta = Math.asin(y) * STEPEN;
+    const odPozadi = -beta + (-beta >= 0 ? -180 : 180);
+    if (z > 0) return [beta, Math.atan2(-x, z) * STEPEN];
+    if (z < 0) return [odPozadi, Math.atan2(x, -z) * STEPEN];
+    if (x === 0) return [90 * Math.sign(y), 0];
+    return [x > 0 ? beta : odPozadi, -90];
+  }
+
+  it('daje isti nagib kao na ostalim telefonima', () => {
+    for (const udesno of [-91, -90, -88, -3, -0.4, 0, 0.3, 5, 88, 90, 92]) {
+      for (const gore of [-12, -3, -0.1, 0, 0.1, 4, 10]) {
+        const [u, g] = [udesno / STEPEN, gore / STEPEN];
+        const p = polozaj(...safari(-Math.sin(u) * Math.cos(g), Math.cos(u) * Math.cos(g), -Math.sin(g)))!;
+        const uspravan = Math.abs(udesno) < 45;
+        expect(p.nagib).toBeCloseTo(uspravan ? -udesno : Math.sign(udesno) * 90 - udesno, 5);
+        expect(p.gledanje).toBeCloseTo(gore, 5);
+        expect(p.okret).toBeCloseTo(uspravan ? 0 : -90 * Math.sign(udesno));
+      }
+    }
+  });
+});
+
+describe('dozvola za senzor', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const sa = (requestPermission?: () => Promise<string>) => vi.stubGlobal('DeviceOrientationEvent', { requestPermission });
+
+  it('gde pregledač ne pita, dozvola već postoji', async () => {
+    expect(await zatraziDozvolu()).toBe('ima');
+    sa();
+    expect(await zatraziDozvolu()).toBe('ima');
+  });
+
+  it('prenosi odgovor korisnika, a kad još nije pitan, traži dodir', async () => {
+    sa(async () => 'granted');
+    expect(await zatraziDozvolu()).toBe('ima');
+    sa(async () => 'denied');
+    expect(await zatraziDozvolu()).toBe('odbijena');
+    sa(async () => { throw new DOMException('Requesting device orientation access requires a user gesture to prompt', 'NotAllowedError'); });
+    expect(await zatraziDozvolu()).toBe('treba');
+  });
+
+  it('pita odmah, jer Safari posle čekanja dodir više ne priznaje', () => {
+    const pitaj = vi.fn(async () => 'granted');
+    sa(pitaj);
+    zatraziDozvolu();
+    expect(pitaj).toHaveBeenCalledOnce();
   });
 });

@@ -1,5 +1,5 @@
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { type Izbori, izracunaj, libelaZa, type OSutu, pocetniIzbori, vrednostiIz, zaIstoriju } from './analiza.ts';
+import { type Izbori, izracunaj, libelaZa, type OSutu, pocetniIzbori, type Uneto, vrednostiIz, zaIstoriju } from './analiza.ts';
 import { Dalje, Izbor, IzborIshoda, IzborSuta, jesteIliNije, NIJE_SUT, OSnimku, ponuda } from './delovi.tsx';
 import { broj, odIzbacaja, opisNagiba, type Red, sati } from './izvestaj.ts';
 import { tr } from './jezik.ts';
@@ -30,10 +30,12 @@ export interface PregledRef {
 }
 
 /** Snimak sa skeletom, šut po šut i sliku po sliku, i ono što je izmereno. */
-export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
+export function Pregled({ snimak, opis, nalaz, uneto, skladiste, ref }: {
   snimak: File;
   opis: OpisSnimka;
   nalaz: Nalaz;
+  /** Važi dok snimka nema u istoriji. */
+  uneto: Uneto;
   skladiste: Skladiste;
   ref: Ref<PregledRef>;
 }) {
@@ -45,9 +47,9 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
   const sacuvana = skladiste.podaci!.analize.find((a) => a.id === id);
   const [libela] = useState(() => libelaZa(opis, sacuvana));
   const [r, setR] = useState(() =>
-    izracunaj(nalaz, libela, pocetniIzbori(nalaz, skladiste.aktivan, sacuvana?.udaljenost ?? null, sacuvana)),
+    izracunaj(nalaz, libela, pocetniIzbori(nalaz, skladiste.aktivan, sacuvana ?? uneto, sacuvana)),
   );
-  const { izbori, o, nadjeni, trenuci } = r;
+  const { izbori, vidjena, o, nadjeni, trenuci } = r;
   const { pogled, vrsta, ruka } = izbori;
   // „Lopta se nije dovoljno videla“ sme da piše samo kad je lopta tražena.
   const mere = mereZa(pogled, vrsta).map((m) => (m.id === 'ugao-lopte' && !pokret.lopta ? { ...m, nema: undefined } : m));
@@ -94,7 +96,11 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
         ...(libela ? [`${tr('libela u', 'level at')} ${sati(libela.doo)}: ${opisNagiba(libela.nagib)}`] : []),
         `${tr('iz pozadine', 'from the background')}: ${opisNagiba(izPozadine)}`,
       ].join('; ')],
-      [tr('Vrsta šuta', 'Shot type'), tr(VRSTE[vrsta]).toLowerCase()],
+      [
+        tr('Vrsta šuta', 'Shot type'),
+        tr(VRSTE[vrsta]).toLowerCase()
+          + (vidjena && vidjena !== vrsta ? `${tr(', a na snimku se vidi', ', but the clip shows')}: ${tr(VRSTE[vidjena]).toLowerCase()}` : ''),
+      ],
       ...sutevi.map((_, k): Red => {
         const { izbacaj, dizanje } = trenuci[k]!;
         const { izbacaj: rucno, nijeSut } = izbori.sutevi[k]!;
@@ -318,6 +324,7 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
             igraci={skladiste.podaci!.igraci}
             igrac={izbori.igrac}
             vrsta={vrsta}
+            vidjena={vidjena}
             udaljenost={izbori.udaljenost}
             napomena={izbori.napomena}
             promeni={promeni}

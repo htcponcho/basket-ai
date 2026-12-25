@@ -8,8 +8,8 @@ import type { Pogled } from './obrada/uglovi.ts';
 export interface Igrac {
   id: string;
   ime: string;
-  /** Godina rođenja. Od uzrasta zavise saveti. */
-  rodjen: number | null;
+  /** Godina i mesec rođenja, na primer 2014-05. Od uzrasta zavise saveti. */
+  rodjen: string | null;
   /** Ruka kojom šutira. Dok nije upisana, prepoznaje se iz snimka. */
   ruka: Strana | null;
   izmenjeno: number;
@@ -31,6 +31,8 @@ export const VRSTE: Record<Vrsta, Dvojezicno> = {
   skok: { sr: 'Skok šut', en: 'Jump shot' },
   kretanje: { sr: 'Iz kretanja', en: 'On the move' },
 };
+
+export const jesteVrsta = (v: string | undefined): v is Vrsta => v !== undefined && Object.hasOwn(VRSTE, v);
 
 export const POGLEDI: Record<Pogled, Dvojezicno> = {
   strana: { sr: 'Sa strane', en: 'Side view' },
@@ -87,15 +89,22 @@ export interface Podaci {
 
 export const oznakaSnimka = (snimljeno: number, brojSlika: number): string => `${snimljeno}-${brojSlika}`;
 
-/**
- * Udaljenosti koje se nude, od tačke ispod sredine obruča. Tako je linija za slobodna bacanja na 4,2 m (na 4,6 m
- * je od table), a za trojku na 6,75 m.
- */
-export const UDALJENOSTI = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.2, 4.5, 5, 5.5, 6, 6.75, 7.5];
+/** Linija za slobodna bacanja, od tačke ispod sredine obruča. Od table je na 4,6 m. */
+export const SLOBODNA_BACANJA = 4.2;
+/** Udaljenosti koje se nude, od iste tačke. Trojka je sa 6,75 m. */
+export const UDALJENOSTI = [1, 1.5, 2, 2.5, 3, 3.5, 4, SLOBODNA_BACANJA, 4.5, 5, 5.5, 6, 6.75, 7.5];
 
 export const pravi = (a: Analiza): SacuvanSut[] => a.sutevi.filter((s) => !s.nijeSut);
 
 export const vrstaSuta = (a: Pick<Analiza, 'vrsta'>): Vrsta => a.vrsta ?? 'mesto';
+
+/** Snimci jedne vrste šuta, ili svi kad vrsta nije izabrana. */
+export const odVrste = (analize: Analiza[], vrsta: Vrsta | null): Analiza[] =>
+  vrsta === null ? analize : analize.filter((a) => vrstaSuta(a) === vrsta);
+
+/** Koje vrste šuta postoje na ovim snimcima, uvek istim redom. */
+export const vrsteNa = (analize: Analiza[]): Vrsta[] =>
+  (Object.keys(VRSTE) as Vrsta[]).filter((v) => odVrste(analize, v).length > 0);
 
 /** Pogoci i svi šutevi za koje je upisano kako su se završili. */
 export function ucinak(sutevi: SacuvanSut[]): { pogodaka: number; upisano: number } {
@@ -116,9 +125,16 @@ export const imeIgraca = ({ id, ime }: Igrac): string =>
 export const aktivanIgrac = (igraci: Igrac[], izabran: string | null): Igrac =>
   igraci.find((i) => i.id === izabran) ?? igraci.find((i) => i.id === PRVI.id) ?? igraci[0] ?? PRVI;
 
-/** Uzrast u godini snimanja. Bez dana rođenja može da pogreši za godinu. */
-export const uzrast = (i: Igrac, kada: number): number | null =>
-  i.rodjen === null ? null : new Date(kada).getFullYear() - i.rodjen;
+/** Navršene godine kad je snimljeno. Dan rođenja se ne pita, pa se ceo mesec rođendana računa kao da je već bio. */
+export function uzrast({ rodjen }: Igrac, kada: number): number | null {
+  if (rodjen === null) return null;
+  const [godina, mesec] = rodjen.split('-').map(Number) as [number, number];
+  const d = new Date(kada);
+  return d.getFullYear() - godina - (d.getMonth() + 1 < mesec ? 1 : 0);
+}
+
+/** Ranije se upisivala samo godina, kao broj. Bez meseca se ne čuva, pa se pita ponovo. */
+export const bezSameGodine = (i: Igrac): Igrac => (typeof i.rodjen === 'number' ? { ...i, rodjen: null } : i);
 
 /** Početak dana kad je snimljeno, po satu na telefonu. Služi da se snimci istog treninga prikažu zajedno. */
 export const dan = (vreme: number): number => new Date(vreme).setHours(0, 0, 0, 0);
@@ -133,7 +149,8 @@ export function poDanima(analize: Analiza[]): { dan: number; analize: Analiza[] 
 }
 
 const VRSTA = 'basket-ai';
-const VERZIJA = 1;
+/** U verziji 1 je umesto meseca i godine rođenja bila samo godina. */
+const VERZIJA = 2;
 
 export function napraviKopiju(p: Podaci, sada: number): string {
   return JSON.stringify({
@@ -161,12 +178,14 @@ const jedno = <T extends string | number>(ponuda: readonly T[]) => (v: unknown):
 const STRANE = ['desna', 'leva'] as const;
 const oznaka = (v: unknown) => tekst(v, 100) || greska();
 
+const mesecRodjenja = (v: unknown): string => (/^\d{4}-(0[1-9]|1[0-2])$/.test(tekst(v)) ? (v as string) : greska());
+
 const procitajIgraca = (v: unknown): Igrac => {
-  const z = zapis(v);
+  const z = bezSameGodine(zapis(v) as unknown as Igrac);
   return {
     id: oznaka(z.id),
     ime: tekst(z.ime, 100),
-    rodjen: iliNull(z.rodjen, broj),
+    rodjen: iliNull(z.rodjen, mesecRodjenja),
     ruka: iliNull(z.ruka, jedno(STRANE)),
     izmenjeno: broj(z.izmenjeno),
   };

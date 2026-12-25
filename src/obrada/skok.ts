@@ -117,12 +117,13 @@ function dosao(p: Pokret, t: number, o: Osobine): boolean {
 export type Vrsta = 'mesto' | 'skok' | 'kretanje';
 
 /** Vrsta koje na snimku ima najviše. Korisnik može da je promeni. */
-export function prepoznajVrstu(p: Pokret, sutevi: { izbacaj: number | null; skok: Skok | null }[], o: Osobine): Vrsta {
+export function prepoznajVrstu(p: Pokret, sutevi: { izbacaj: number | null; skok: Skok | null }[], o: Osobine): Vrsta | null {
   const broj: Record<Vrsta, number> = { mesto: 0, skok: 0, kretanje: 0 };
   for (const { izbacaj, skok } of sutevi) {
     if (izbacaj === null) continue;
     const t = sekunda(p, izbacaj);
     broj[dosao(p, t, o) ? 'kretanje' : skok && skok.odraz < t && t < skok.doskok ? 'skok' : 'mesto']++;
   }
-  return (['mesto', 'skok', 'kretanje'] as const).reduce((a, b) => (broj[b] > broj[a] ? b : a));
+  const vrsta = (['mesto', 'skok', 'kretanje'] as const).reduce((a, b) => (broj[b] > broj[a] ? b : a));
+  return broj[vrsta] > 0 ? vrsta : null;
 }

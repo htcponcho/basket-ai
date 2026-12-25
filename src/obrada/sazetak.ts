@@ -436,8 +436,8 @@ const SPREDA: MeraSuta[] = [
     id: 'kolena-cucanj',
     naziv: { sr: 'Kolena u najnižem položaju', en: 'Knees at the lowest point' },
     objasnjenje: {
-      sr: 'Razmak kolena podeljen razmakom članaka, kad je telo najniže. 1 znači koleno iznad članka, a manje od 1 da idu ka unutra.',
-      en: 'Distance between the knees divided by the distance between the ankles, when the body is lowest. 1 means each knee is above its ankle, and less than 1 means the knees go inward.',
+      sr: 'Razmak kolena podeljen razmakom članaka, kad je telo najniže. 1 znači koleno iznad članka, a manje od 1 da idu ka unutra. Savijena kolena su bliža telefonu, pa na slici izgledaju razmaknutija nego što jesu. To je ovde već ispravljeno.',
+      en: 'Distance between the knees divided by the distance between the ankles, when the body is lowest. 1 means each knee is above its ankle, and less than 1 means the knees go inward. Bent knees are closer to the phone, so in the picture they look wider apart than they are. This is already corrected here.',
     },
     orijentir: { tekst: { sr: '1 ili više, kolena ne idu ka unutra', en: '1 or more, the knees do not go inward' }, zona: [1, Infinity], izvori: [12], dokaz: 'nema' },
     osa: [0.5, 2],

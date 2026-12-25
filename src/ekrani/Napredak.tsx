@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Polje, saUdaljenosti, Zaglavlje } from '../delovi.tsx';
+import { Kategorije, odakle, Polje, Zaglavlje } from '../delovi.tsx';
 import { Grafikon, GUSTO, type Kolona } from '../Grafikon.tsx';
 import { broj, danMesec, kratakDatum, odUkupno, SNIMAK, SUT, TRENING, uzBroj } from '../izvestaj.ts';
 import { Izvori } from '../Izvori.tsx';
@@ -8,7 +8,8 @@ import {
   blize, type Dan, kretanja, type KretanjeMere, NAJMANJE_ISHODA, NAJMANJE_TRENINGA, type Pogoci, pogoci, poTreninzima,
 } from '../napredak.ts';
 import { odDo, orijentirZa, raspon, velicina } from '../obrada/sazetak.ts';
-import { imeIgraca, pravi, VRSTE } from '../podaci.ts';
+import type { Vrsta } from '../obrada/skok.ts';
+import { imeIgraca, odVrste, pravi, VRSTE } from '../podaci.ts';
 import { opisOrijentira } from '../Sazetak.tsx';
 import { odstupanje, prosek } from '../statistika.ts';
 import { type Grupa, grupisi, NAJMANJE_SUTEVA } from '../trening.ts';
@@ -184,7 +185,7 @@ function Grafikoni({ dani, k, p, g }: { dani: Dan[]; k: KretanjeMere[]; p: Pogoc
   const izbor = { izabran, izaberi };
   return (
     <>
-      <GrafikonPogodaka p={p} naziv={`${tr('Pogoci', 'Makes')} ${saUdaljenosti(g.udaljenost!)}, ${tr(VRSTE[g.vrsta]).toLowerCase()}`} {...izbor} />
+      <GrafikonPogodaka p={p} naziv={`${tr('Pogoci', 'Makes')} ${odakle(g.udaljenost!, g.vrsta)}, ${tr(VRSTE[g.vrsta]).toLowerCase()}`} {...izbor} />
       <section className="grafikoni">
         <h2>{tr('Pokret', 'Motion')}</h2>
         <p className="legenda">
@@ -199,23 +200,32 @@ function Grafikoni({ dani, k, p, g }: { dani: Dan[]; k: KretanjeMere[]; p: Pogoc
   );
 }
 
-export function Napredak({ skladiste: { podaci, aktivan } }: { skladiste: Skladiste }) {
-  const analize = podaci!.analize.filter((a) => a.igrac === aktivan.id && pravi(a).length > 0);
-  const bezUdaljenosti = analize.filter((a) => a.udaljenost === null).length;
-  const grupe = grupisi(analize.filter((a) => a.udaljenost !== null))
+export function Napredak({ vrsta: trazena, skladiste: { podaci, aktivan } }: { vrsta: Vrsta | null; skladiste: Skladiste }) {
+  const njegove = podaci!.analize.filter((a) => a.igrac === aktivan.id && pravi(a).length > 0);
+  const sveGrupe = grupisi(njegove.filter((a) => a.udaljenost !== null))
     .map((g) => ({ g, dani: poTreninzima(g) }))
     .sort((a, b) => b.dani.length - a.dani.length || b.dani.at(-1)!.dan - a.dani.at(-1)!.dan);
+  // Dok ništa nije izabrano, prikazuje se vrsta sa kojom ima najviše treninga.
+  const vrsta = trazena ?? sveGrupe[0]?.g.vrsta ?? 'mesto';
+  const analize = odVrste(njegove, vrsta);
+  const bezUdaljenosti = analize.filter((a) => a.udaljenost === null).length;
+  const grupe = sveGrupe.filter((x) => x.g.vrsta === vrsta);
   const [uslovi, setUslovi] = useState<string | null>(null);
   const [svi, setSvi] = useState(false);
-  const naziv = (g: Grupa) => nazivGrupe(g, grupe.map((x) => x.g));
+  const naziv = (g: Grupa) => nazivGrupe(g, grupe.map((x) => x.g), false);
 
   const izabrana = grupe.find((x) => x.g.uslovi === uslovi) ?? grupe[0];
-  const zaglavlje = <Zaglavlje naslov={tr('Napredak', 'Progress')} ispod={imeIgraca(aktivan)} />;
+  const zaglavlje = (
+    <>
+      <Zaglavlje naslov={tr('Napredak', 'Progress')} ispod={imeIgraca(aktivan)} />
+      {njegove.length > 0 && <Kategorije na="#/napredak" izabrana={vrsta} analize={njegove} />}
+    </>
+  );
   const upozorenje = bezUdaljenosti > 0 && (
     <p className="tiho">
       {tr('Bez upisane udaljenosti', 'No distance entered')}: {uzBroj(bezUdaljenosti, SNIMAK)}.{' '}
       {tr('To se ovde ne računa dok je ne upišeš u ', 'This is not counted here until you enter it in the ')}
-      <a href="#/istorija">{tr('istoriji', 'history')}</a>.
+      <a href={`#/istorija/${vrsta}`}>{tr('istoriji', 'history')}</a>.
     </p>
   );
   if (!izabrana) {
@@ -223,7 +233,10 @@ export function Napredak({ skladiste: { podaci, aktivan } }: { skladiste: Skladi
       <>
         {zaglavlje}
         <p>
-          {tr(
+          {njegove.length ? tr(
+            'Za ovu vrstu šuta još nema snimka sa upisanom udaljenošću, a bez nje treninzi ne mogu da se porede.',
+            'There is no clip of this shot type with a distance yet, and without it sessions cannot be compared.',
+          ) : tr(
             'Ovde se vidi kako se šut menja kroz treninge. Prvo snimi trening i upiši sa koje udaljenosti.',
             'This shows how the shot changes from session to session. First film a session and enter the distance.',
           )}

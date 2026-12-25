@@ -23,8 +23,10 @@ function telo(pogled: Pogled, izmene: Partial<Record<`${Deo}:${Strana}` | 'nos' 
   return slika;
 }
 
+const snimak = (tacke: Float32Array) => ({ tacke, sirina: 1080, visina: 1920 });
+
 function meri(pogled: Pogled, id: string, tacke: Float32Array, ruka: Strana = 'desna', o = osobine(telo(pogled), 1)!) {
-  return izmeri(MERE[pogled].find((m) => m.id === id)!, { tacke }, 0, ruka, o);
+  return izmeri(MERE[pogled].find((m) => m.id === id)!, snimak(tacke), 0, ruka, o);
 }
 
 describe('osnovni uglovi', () => {
@@ -43,23 +45,24 @@ describe('osnovni uglovi', () => {
 
 describe('nagib telefona', () => {
   it('ne menja nijednu meru kad je poznat', () => {
-    /** Cela slika okrenuta za toliko stepeni, vrhom udesno. */
+    /** Cela slika okrenuta oko svoje sredine za toliko stepeni, vrhom udesno. */
     const okreni = (slika: Float32Array, stepeni: number) => {
       const s = Math.sin((stepeni * Math.PI) / 180);
       const c = Math.cos((stepeni * Math.PI) / 180);
-      return slika.map((v, k) => (k % POLJA === 0 ? v * c - slika[k + 1]! * s : k % POLJA === 1 ? v * c + slika[k - 1]! * s : v));
+      return slika.map((v, k) => (
+        k % POLJA === 0 ? 540 + (v - 540) * c - (slika[k + 1]! - 960) * s : k % POLJA === 1 ? 960 + (v - 960) * c + (slika[k - 1]! - 540) * s : v));
     };
     for (const pogled of ['strana', 'spreda'] as const) {
       const uspravno = telo(pogled, { 'saka:desna': [530, 420], 'saka:leva': [610, 430], 'prsti:leva': [600, 390], 'mali:leva': [620, 390], 'rame:desna': [440, 402] });
       const o = osobine(uspravno, 1)!;
       for (const m of MERE[pogled]) {
-        const pravo = izmeri(m, { tacke: uspravno }, 0, 'desna', o)!;
-        const nagnuto = { tacke: okreni(uspravno, -4) };
+        const pravo = izmeri(m, snimak(uspravno), 0, 'desna', o)!;
+        const nagnuto = snimak(okreni(uspravno, -4));
         expect(izmeri(m, nagnuto, 0, 'desna', { ...o, nagib: -4 })).toBeCloseTo(pravo, 3);
       }
       const trup = MERE[pogled].find((m) => m.id.startsWith('trup'))!;
-      const bezIspravke = izmeri(trup, { tacke: okreni(uspravno, -4) }, 0, 'desna', o)!;
-      expect(Math.abs(bezIspravke - izmeri(trup, { tacke: uspravno }, 0, 'desna', o)!)).toBeCloseTo(4, 3);
+      const bezIspravke = izmeri(trup, snimak(okreni(uspravno, -4)), 0, 'desna', o)!;
+      expect(Math.abs(bezIspravke - izmeri(trup, snimak(uspravno), 0, 'desna', o)!)).toBeCloseTo(4, 3);
     }
   });
 });
@@ -135,6 +138,41 @@ describe('mere spreda', () => {
   it('kolena: 1 je iznad članaka, manje od 1 je ka unutra', () => {
     expect(meri('spreda', 'kolena', telo('spreda'))).toBeCloseTo(1);
     expect(meri('spreda', 'kolena', telo('spreda', { 'koleno:desna': [460, 950], 'koleno:leva': [540, 950] }))).toBeCloseTo(0.5);
+  });
+
+  it.each([[1080, 1920], [1920, 1080]])('savijena kolena su bliža telefonu, a zbog toga ne ispadnu razmaknutija, %i×%i', (sirina, visina) => {
+    /** Noge kako ih vidi telefon na daljini `d` i visini `h`. Potkolenica je 0,42 m i nagnuta napred. */
+    const noge = (d: number, h: number, odnos: number, napred: number) => {
+      const vidi = (x: number, y: number, bliza: number): XY =>
+        [sirina / 2 + (0.78 * 1920 * x) / (d - bliza), visina / 2 + (0.78 * 1920 * (h - y)) / (d - bliza)];
+      const u = (napred * Math.PI) / 180;
+      const [gore, bliza] = [0.07 + 0.42 * Math.cos(u), 0.42 * Math.sin(u)];
+      return telo('spreda', {
+        'clanak:desna': vidi(-0.15, 0.07, 0), 'clanak:leva': vidi(0.15, 0.07, 0),
+        'koleno:desna': vidi(-0.15 * odnos, gore, bliza), 'koleno:leva': vidi(0.15 * odnos, gore, bliza),
+      });
+    };
+    const kolena = MERE.spreda.find((m) => m.id === 'kolena')!;
+    for (const [d, h] of [[2, 0.7], [3, 1], [3, 1.4], [5, 0.9]] as const) {
+      for (const odnos of [0.8, 1, 1.3]) {
+        const stoji = noge(d, h, odnos, 0);
+        const o = osobine(stoji, 1)!;
+        for (const napred of [0, 25, 38]) {
+          expect(izmeri(kolena, { tacke: noge(d, h, odnos, napred), sirina, visina }, 0, 'desna', o)).toBeCloseTo(odnos, 2);
+        }
+      }
+    }
+  });
+
+  it('dužina potkolenice se uzima dok igrač stoji pravo i na uobičajenoj daljini', () => {
+    const cucanj = telo('spreda', { 'koleno:desna': [420, 1000], 'koleno:leva': [580, 1000] });
+    // Prišao je telefonu, pa je dva puta veći.
+    const blizu = telo('spreda').map((v, k) => (k % POLJA === 2 ? v : 2 * v));
+    const puta = (n: number, slika: Float32Array) => Array<Float32Array>(n).fill(slika);
+    const slike = [...puta(4, telo('spreda')), ...puta(3, cucanj), ...puta(5, blizu)];
+    const tacke = new Float32Array(PO_SLICI * slike.length);
+    slike.forEach((s, i) => tacke.set(s, i * PO_SLICI));
+    expect(osobine(tacke, slike.length)!.potkolenica).toBe(250);
   });
 
   it('kad su stopala spojena, razmak kolena se ne meri', () => {

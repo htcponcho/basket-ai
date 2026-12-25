@@ -10,7 +10,10 @@ import { type Osobine, osobineSuta, type Pogled } from './obrada/uglovi.ts';
 import { type Analiza, type Igrac, type Ishod, type IzvorNagiba, oznakaSnimka, vrstaSuta } from './podaci.ts';
 
 /** Povećati kad se promeni način merenja, jer se stari i novi brojevi tada ne smeju porediti. */
-const METODA = 1;
+const METODA: Record<Pogled, number> = { strana: 1, spreda: 2 };
+
+/** Snimak spreda je ranije pokazivao savijena kolena razmaknutija nego što jesu. */
+export const merenRanije = (a: Pick<Analiza, 'pogled' | 'metoda'>): boolean => a.metoda < METODA[a.pogled];
 
 /** Ono što korisnik kaže o jednom šutu. */
 export interface OSutu {
@@ -33,8 +36,17 @@ export interface Izbori {
   sutevi: OSutu[];
 }
 
+/** Ono što korisnik upiše pre obrade. */
+export interface Uneto {
+  /** Null kad nije izabrana. Tada važi ranije sačuvana, pa ona koja se vidi na snimku. */
+  vrsta: Vrsta | null;
+  udaljenost: number | null;
+}
+
 export interface Izracunato {
   izbori: Izbori;
+  /** Vrsta šuta koja se vidi na snimku. Služi samo da se primeti pogrešan izbor. Null kad nema nijednog izbačaja. */
+  vidjena: Vrsta | null;
   /** Za ceo snimak, i za svaki šut posebno. */
   o: Osobine;
   uSutu: Osobine[];
@@ -48,7 +60,7 @@ export interface Izracunato {
 
 /** Kad je isti snimak već obrađen, zadržava se sve što je ranije upisano. */
 export function pocetniIzbori(
-  { pokret, osobine, sutevi }: Nalaz, igrac: Igrac, udaljenost: number | null, stara?: Analiza,
+  { pokret, osobine, sutevi }: Nalaz, igrac: Igrac, { vrsta, udaljenost }: Uneto, stara?: Analiza,
 ): Izbori {
   const stari = (k: number) => {
     if (!stara) return undefined;
@@ -65,8 +77,9 @@ export function pocetniIzbori(
   return {
     igrac: stara?.igrac ?? igrac.id,
     pogled,
-    vrsta: stara?.vrsta
-      ?? prepoznajVrstu(pokret, sutevi.map((s) => nadjiTrenutke(pokret, s, ruka, pogled, osobineSuta(pokret, s, osobine))), osobine),
+    vrsta: vrsta ?? stara?.vrsta
+      ?? prepoznajVrstu(pokret, sutevi.map((s) => nadjiTrenutke(pokret, s, ruka, pogled, osobineSuta(pokret, s, osobine))), osobine)
+      ?? 'mesto',
     ruka,
     nagib: stara?.izvorNagiba === 'rucno' ? stara.nagib : null,
     udaljenost,
@@ -104,6 +117,7 @@ export function izracunaj({ pokret, osobine, sutevi }: Nalaz, libela: Ocitavanje
   });
   return {
     izbori,
+    vidjena: prepoznajVrstu(pokret, trenuci.filter((_, k) => !izbori.sutevi[k]!.nijeSut), osobine),
     o,
     izvorNagiba: izbori.nagib !== null ? 'rucno' : libela ? 'libela' : izmeren === null ? null : 'pozadina',
     nadjeni,
@@ -127,7 +141,7 @@ export function zaIstoriju({ pokret, sutevi }: Nalaz, opis: OpisSnimka, r: Izrac
     udaljenost: izbori.udaljenost,
     nagib: o.nagib,
     izvorNagiba: r.izvorNagiba,
-    metoda: METODA,
+    metoda: METODA[izbori.pogled],
     fps: Math.round(opis.frejmovi.fps * opis.usporenje),
     napomena: izbori.napomena,
     sutevi: sutevi.map((s, k) => {

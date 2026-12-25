@@ -1,10 +1,12 @@
 import { type ReactNode, useState } from 'react';
-import { broj } from './izvestaj.ts';
+import { broj, SUT, uzBroj } from './izvestaj.ts';
 import { Ikona } from './Ikona.tsx';
 import { type Dvojezicno, promeniJezik, tr } from './jezik.ts';
 import type { Vrsta } from './obrada/skok.ts';
-import { dan, type Igrac, imeIgraca, type Ishod, ISHODI, type SacuvanSut, UDALJENOSTI, VRSTE } from './podaci.ts';
-import { nazad } from './strana.ts';
+import {
+  type Analiza, dan, type Igrac, imeIgraca, type Ishod, ISHODI, odVrste, pravi, type SacuvanSut, SLOBODNA_BACANJA, UDALJENOSTI, VRSTE,
+} from './podaci.ts';
+import { nazad, zameniAdresu } from './strana.ts';
 import { useJezik } from './useJezik.ts';
 
 /** Klizač za jezik, gore desno na svakom ekranu. */
@@ -26,6 +28,9 @@ export function PrekidacJezika() {
   );
 }
 
+/** Natpis na samom telefonu, koji na iPhone-u nije na srpskom. */
+export const Natpis = ({ tekst }: { tekst: string }) => <b lang="en">{tekst}</b>;
+
 export function Zaglavlje({ naslov, ispod }: { naslov: string; ispod?: ReactNode }) {
   return (
     <header className="zaglavlje">
@@ -37,14 +42,17 @@ export function Zaglavlje({ naslov, ispod }: { naslov: string; ispod?: ReactNode
   );
 }
 
-export function Izbor<V extends string | number>({ naziv, vrednost, ponuda, promeni }: {
+export function Izbor<V extends string | number>({ naziv, vrednost, ponuda, promeni, poSadrzaju }: {
   naziv: string;
-  vrednost: V;
+  /** Null dok ništa nije izabrano. */
+  vrednost: V | null;
   ponuda: [V, ReactNode][];
   promeni: (v: V) => void;
+  /** Širina prema natpisu, a ne svi jednako. */
+  poSadrzaju?: boolean;
 }) {
   return (
-    <fieldset className="izbor">
+    <fieldset className={`izbor ${poSadrzaju ? 'po-sadrzaju' : ''}`}>
       <legend>{naziv}</legend>
       {ponuda.map(([v, tekst]) => (
         <label key={v}>
@@ -59,6 +67,53 @@ export function Izbor<V extends string | number>({ naziv, vrednost, ponuda, prom
 /** Tabela naziva kao ponuda za izbor. */
 export const ponuda = <K extends string>(nazivi: Record<K, Dvojezicno>): [K, string][] =>
   (Object.keys(nazivi) as K[]).map((k) => [k, tr(nazivi[k])]);
+
+/** Po čemu se vrste razlikuju, kratko. */
+const OPISI_VRSTA: Record<Vrsta, Dvojezicno> = {
+  mesto: { sr: 'bez skoka, i slobodna bacanja', en: 'without a jump, free throws too' },
+  skok: { sr: 'u skoku, sa mesta', en: 'jumping, from a standstill' },
+  kretanje: { sr: 'posle driblinga ili trčanja', en: 'after a dribble or a run' },
+};
+
+export function IzborVrste({ vrednost, promeni }: { vrednost: Vrsta | null; promeni: (v: Vrsta) => void }) {
+  return (
+    <Izbor
+      naziv={tr('Vrsta šuta', 'Shot type')}
+      vrednost={vrednost}
+      ponuda={ponuda(VRSTE).map(([v, naziv]) => [v, <>{naziv}<small>{tr(OPISI_VRSTA[v])}</small></>])}
+      promeni={promeni}
+    />
+  );
+}
+
+/**
+ * Gledanje podataka po vrsti šuta, i uz svaku koliko šuteva ima. Izbor je u adresi, pa ostaje i kad se sa sledećeg
+ * ekrana vrati nazad.
+ */
+export function Kategorije({ na, izabrana, analize, vrste, sve }: {
+  /** Adresa ekrana bez vrste. */
+  na: string;
+  izabrana: Vrsta | null;
+  analize: Analiza[];
+  /** Kad se ne nude sve tri. */
+  vrste?: Vrsta[];
+  /** Da li mogu da se gledaju i sve zajedno. */
+  sve?: boolean;
+}) {
+  const suteva = (v: Vrsta | null) => <small>{uzBroj(odVrste(analize, v).flatMap(pravi).length, SUT)}</small>;
+  return (
+    <Izbor<Vrsta | 'sve'>
+      naziv={tr('Vrsta šuta', 'Shot type')}
+      vrednost={izabrana ?? 'sve'}
+      ponuda={[
+        ...(sve ? [['sve', <>{tr('Sve', 'All')}{suteva(null)}</>] satisfies ['sve', ReactNode]] : []),
+        ...ponuda(VRSTE).filter(([v]) => !vrste || vrste.includes(v)).map(([v, naziv]): [Vrsta, ReactNode] => [v, <>{naziv}{suteva(v)}</>]),
+      ]}
+      promeni={(v) => zameniAdresu(v === 'sve' ? na : `${na}/${v}`)}
+      poSadrzaju
+    />
+  );
+}
 
 /** Svi šutevi sa snimka, i uz svaki kako se završio. */
 export function IzborSuta({ sutevi, izabran, promeni }: {
@@ -114,7 +169,7 @@ export function Polje({ naziv, children }: { naziv: string; children: ReactNode 
 }
 
 const LINIJE: Record<number, Dvojezicno> = {
-  4.2: { sr: ' (slobodna bacanja)', en: ' (free throws)' },
+  [SLOBODNA_BACANJA]: { sr: ' (slobodna bacanja)', en: ' (free throws)' },
   6.75: { sr: ' (trojka)', en: ' (three-pointer)' },
 };
 
@@ -133,13 +188,19 @@ export function IzborUdaljenosti({ vrednost, promeni }: { vrednost: number | nul
 }
 
 const metara = (u: number) => `${broj(u, u % 1 ? (u * 10) % 1 ? 2 : 1 : 0)} m`;
-export const saUdaljenosti = (u: number) => tr(`sa ${metara(u)}`, `from ${metara(u)}`);
+const saUdaljenosti = (u: number) => tr(`sa ${metara(u)}`, `from ${metara(u)}`);
+
+/** Na primer: sa 3 m. Šut iz mesta sa linije za slobodna bacanja je slobodno bacanje, pa to i piše. */
+export const odakle = (u: number, vrsta: Vrsta): string =>
+  saUdaljenosti(u) + (vrsta === 'mesto' && u === SLOBODNA_BACANJA ? tr(LINIJE[u]!) : '');
 
 /** Podaci o snimku koje samo korisnik zna. */
-export function OSnimku({ igraci, igrac, vrsta, udaljenost, napomena, promeni }: {
+export function OSnimku({ igraci, igrac, vrsta, vidjena, udaljenost, napomena, promeni }: {
   igraci: Igrac[];
   igrac: string;
   vrsta: Vrsta;
+  /** Vrsta šuta koja se vidi na snimku, dok je snimak tu. */
+  vidjena?: Vrsta | null;
   udaljenost: number | null;
   napomena: string;
   promeni: (p: { igrac?: string; vrsta?: Vrsta; udaljenost?: number | null; napomena?: string }) => void;
@@ -153,13 +214,18 @@ export function OSnimku({ igraci, igrac, vrsta, udaljenost, napomena, promeni }:
           </select>
         </Polje>
       )}
-      <Izbor naziv={tr('Vrsta šuta', 'Shot type')} vrednost={vrsta} ponuda={ponuda(VRSTE)} promeni={(v) => promeni({ vrsta: v })} />
-      <p className="tiho">
-        {tr(
-          'Prepoznato je iz snimka. Skok šut je kad lopta napusti šaku dok su stopala u vazduhu, a iz kretanja kad igrač do mesta sa koga šutira dođe driblingom, trčanjem ili korakom.',
-          'Recognized from the clip. It is a jump shot when the ball leaves the hand while the feet are in the air, and a shot on the move when the player reaches the shooting spot with a dribble, a run or a step.',
-        )}
-      </p>
+      <IzborVrste vrednost={vrsta} promeni={(v) => promeni({ vrsta: v })} />
+      {vidjena && vidjena !== vrsta && (
+        <p role="status">
+          <strong>
+            {tr(
+              `Izabrano je „${VRSTE[vrsta].sr}“, a snimak više liči na „${VRSTE[vidjena].sr}“.`,
+              `You chose “${VRSTE[vrsta].en}”, but the clip looks more like “${VRSTE[vidjena].en}”.`,
+            )}
+          </strong>{' '}
+          {tr('Proveri da li je vrsta dobra.', 'Check that the type is right.')}
+        </p>
+      )}
       <IzborUdaljenosti vrednost={udaljenost} promeni={(u) => promeni({ udaljenost: u })} />
       <Polje naziv={tr('Napomena', 'Note')}>
         <textarea rows={2} maxLength={500} value={napomena} onChange={(e) => promeni({ napomena: e.target.value })} />

@@ -1,10 +1,10 @@
 /** Libela: nagib telefona iz njegovog senzora, da se stalak poravna pre snimanja. */
 
 const STEPEN = 180 / Math.PI;
-/** Do ovoliko stepeni telefon stoji dovoljno pravo. Greška merenja uglova tela je više puta veća. */
+/** Do ovoliko stepeni ulevo ili udesno telefon stoji dovoljno pravo. Greška merenja uglova tela je više puta veća. */
 export const PRAVO = 0.3;
-/** Nagib napred ili nazad do ovoga uglove menja manje od pola stepena (docs/struka.md, odeljak 5). */
-export const NAJVISE_GLEDANJE = 10;
+/** Isto za napred i nazad. Jedan takav stepen promeni uglove najviše za oko 0,2° (docs/struka.md, odeljak 5). */
+export const PRAVO_NAPRED = 1;
 
 export interface Polozaj {
   /** Isto značenje kao u obrada/nagib.ts: pozitivno je kad je telefon nagnut ulevo. */
@@ -29,6 +29,23 @@ export function polozaj(beta: number, gama: number): Polozaj | null {
   // Kad se snima vodoravno, telefon je okrenut za 90°, pa se gleda odstupanje od najbližeg pravog ugla.
   const okret = 90 * Math.round(ugao / 90);
   return { nagib: ugao - okret, gledanje, okret: okret === -180 ? 180 : okret };
+}
+
+/** Da li pregledač sme da javi nagib. „Treba“ je kad korisnik još nije pitan. */
+export type Dozvola = 'ima' | 'treba' | 'odbijena';
+
+/**
+ * Safari nagib javlja tek kad ga korisnik dozvoli, i to može da se pita samo na dodir. Chrome uvodi isto, ali za sada
+ * dozvolu daje sam. Kad je već odgovoreno, vraća taj odgovor i ne pita ponovo.
+ */
+export async function zatraziDozvolu(): Promise<Dozvola> {
+  const senzor = globalThis.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<'granted' | 'denied'> } | undefined;
+  if (!senzor?.requestPermission) return 'ima';
+  try {
+    return (await senzor.requestPermission()) === 'granted' ? 'ima' : 'odbijena';
+  } catch {
+    return 'treba';
+  }
 }
 
 export interface Uzorak extends Polozaj {

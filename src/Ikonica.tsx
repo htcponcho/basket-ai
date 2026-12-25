@@ -1,9 +1,7 @@
 import { useIkonica } from './bezMreze.ts';
+import { Natpis } from './delovi.tsx';
 import { tr } from './jezik.ts';
 import { prepoznaj } from './uredjaj.ts';
-
-/** Natpis na samom telefonu, koji na iPhone-u nije na srpskom. */
-const Natpis = ({ tekst }: { tekst: string }) => <b lang="en">{tekst}</b>;
 
 /**
  * Dodavanje ikonice, onako kako može na ovom uređaju: dugme ako ga pregledač dozvoljava, a na iPhone-u i iPad-u uputstvo.

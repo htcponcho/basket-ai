@@ -5,7 +5,7 @@ import { broj, datum, SUT, uzBroj } from '../izvestaj.ts';
 import { Ikona } from '../Ikona.tsx';
 import { Ikonica } from '../Ikonica.tsx';
 import { tr } from '../jezik.ts';
-import { dan, imeIgraca, poDanima, pravi, ucinak, uzrast } from '../podaci.ts';
+import { dan, imeIgraca, odVrste, poDanima, pravi, type SacuvanSut, ucinak, uzrast, VRSTE, vrsteNa } from '../podaci.ts';
 import { savetZa } from '../saveti.ts';
 import { grupisi } from '../trening.ts';
 import type { Obrada } from '../useObrada.ts';
@@ -27,6 +27,14 @@ function Polje({ na, ikona, naslov, opis, glavno }: {
   );
 }
 
+/** Na primer: 10 šuteva, pogođeno 4 od 8 (50%). */
+function opis(sutevi: SacuvanSut[]): string {
+  const { pogodaka, upisano } = ucinak(sutevi);
+  const procenat = broj((100 * pogodaka) / upisano);
+  return uzBroj(sutevi.length, SUT)
+    + (upisano > 0 ? tr(`, pogođeno ${pogodaka} od ${upisano} (${procenat}%)`, `, ${pogodaka} of ${upisano} made (${procenat}%)`) : '');
+}
+
 export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezultat }, bezMreze: { zameni } }: {
   skladiste: Skladiste;
   obrada: Obrada;
@@ -34,10 +42,7 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
 }) {
   const analize = podaci!.analize.filter((a) => a.igrac === aktivan.id);
   const poslednji = poDanima(analize)[0];
-  const sutevi = poslednji?.analize.flatMap(pravi) ?? [];
-  const { pogodaka, upisano } = ucinak(sutevi);
   const savet = poslednji && savetZa(grupisi(poslednji.analize), uzrast(aktivan, poslednji.dan)).savet;
-  const procenat = broj((100 * pogodaka) / upisano);
   return (
     <>
       <header className="naslovna">
@@ -93,10 +98,9 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
           <span>
             <small>{poslednji.dan === dan(Date.now()) ? tr('Današnji trening', 'Today’s session') : tr('Poslednji trening', 'Last session')}</small>
             <strong>{datum(poslednji.dan)}</strong>
-            <span className="tiho">
-              {uzBroj(sutevi.length, SUT)}
-              {upisano > 0 && tr(`, pogođeno ${pogodaka} od ${upisano} (${procenat}%)`, `, ${pogodaka} of ${upisano} made (${procenat}%)`)}
-            </span>
+            {vrsteNa(poslednji.analize).map((v) => (
+              <span key={v} className="tiho">{tr(VRSTE[v])}: {opis(odVrste(poslednji.analize, v).flatMap(pravi))}</span>
+            ))}
             {savet && <span className="ukratko">{tr('Savet', 'Tip')}: {tr(savet.naslov)}</span>}
           </span>
           <Ikona ime="dalje" />

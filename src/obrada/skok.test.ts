@@ -97,5 +97,8 @@ describe('šut iz kretanja', () => {
     expect(sutevi).toHaveLength(5);
     expect(vrsta).toBe('mesto');
     for (const s of sutevi) expect(Math.abs(s.mera('stav')! - 0.8)).toBeLessThan(0.1);
+    // Isti igrač ima isti razmak kolena, ma koliki bio na slici.
+    const kolena = sutevi.map((s) => s.mera('kolena-cucanj')!);
+    expect(Math.max(...kolena) - Math.min(...kolena)).toBeLessThan(0.05);
   });
 });

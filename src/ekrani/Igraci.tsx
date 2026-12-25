@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Polje, Potvrda, Zaglavlje } from '../delovi.tsx';
-import { type Reci, SNIMAK, uzBroj } from '../izvestaj.ts';
+import { mesec as nazivMeseca, type Reci, SNIMAK, uzBroj } from '../izvestaj.ts';
 import { tr } from '../jezik.ts';
 import type { Strana } from '../obrada/tacke.ts';
 import { type Igrac, imeIgraca, uzrast } from '../podaci.ts';
@@ -8,29 +8,45 @@ import type { Skladiste } from '../usePodaci.ts';
 
 const GODINA: Reci = { sr: ['godina', 'godine', 'godina'], en: ['year old', 'years old'] };
 
-function Izmena({ igrac, sacuvaj, odustani }: { igrac: Igrac; sacuvaj: (i: Igrac) => void; odustani: () => void }) {
+const MESECI = Array.from({ length: 12 }, (_, i) => i + 1);
+
+export function Izmena({ igrac, sacuvaj, odustani }: { igrac: Igrac; sacuvaj: (i: Igrac) => void; odustani: () => void }) {
   const [ime, setIme] = useState(() => imeIgraca(igrac));
-  const [rodjen, setRodjen] = useState(igrac.rodjen === null ? '' : String(igrac.rodjen));
+  const [mesec, setMesec] = useState(igrac.rodjen?.slice(5) ?? '');
+  const [godina, setGodina] = useState(igrac.rodjen?.slice(0, 4) ?? '');
+  const [pokusano, setPokusano] = useState(false);
   const [ruka, setRuka] = useState<Strana | ''>(igrac.ruka ?? '');
-  const ovaGodina = new Date().getFullYear();
-  const godina = Number(rodjen);
-  const dobraGodina = rodjen === '' || (Number.isInteger(godina) && godina >= ovaGodina - 100 && godina <= ovaGodina - 3);
+  const najmladji = new Date().getFullYear() - 3;
+  const nepotpuno = !mesec !== !godina;
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!ime.trim() || !dobraGodina) return;
-        sacuvaj({ ...igrac, ime: ime.trim(), rodjen: rodjen === '' ? null : godina, ruka: ruka || null, izmenjeno: Date.now() });
+        setPokusano(true);
+        if (!ime.trim() || nepotpuno) return;
+        sacuvaj({ ...igrac, ime: ime.trim(), rodjen: godina ? `${godina}-${mesec}` : null, ruka: ruka || null, izmenjeno: Date.now() });
       }}
     >
       <Polje naziv={tr('Ime ili nadimak', 'Name or nickname')}>
         <input value={ime} maxLength={40} required autoComplete="off" onChange={(e) => setIme(e.target.value)} />
       </Polje>
-      <Polje naziv={tr('Godina rođenja', 'Year of birth')}>
-        <input value={rodjen} inputMode="numeric" maxLength={4} placeholder={tr('nije upisano', 'not entered')} onChange={(e) => setRodjen(e.target.value.trim())} />
-      </Polje>
-      {!dobraGodina && (
-        <p className="greska" role="alert">{tr('Upiši godinu sa četiri cifre, ili ostavi prazno.', 'Enter a four-digit year, or leave it empty.')}</p>
+      <fieldset className="polje par">
+        <legend>{tr('Mesec i godina rođenja', 'Month and year of birth')}</legend>
+        <select aria-label={tr('Mesec rođenja', 'Month of birth')} value={mesec} onChange={(e) => setMesec(e.target.value)}>
+          <option value="">{tr('Mesec', 'Month')}</option>
+          {MESECI.map((m) => (
+            <option key={m} value={String(m).padStart(2, '0')}>{nazivMeseca(new Date(2000, m - 1, 15).getTime())}</option>
+          ))}
+        </select>
+        <select aria-label={tr('Godina rođenja', 'Year of birth')} value={godina} onChange={(e) => setGodina(e.target.value)}>
+          <option value="">{tr('Godina', 'Year')}</option>
+          {Array.from({ length: 98 }, (_, i) => <option key={i}>{najmladji - i}</option>)}
+        </select>
+      </fieldset>
+      {pokusano && nepotpuno && (
+        <p className="greska" role="alert">
+          {tr('Izaberi i mesec i godinu, ili nijedno.', 'Choose both the month and the year, or neither.')}
+        </p>
       )}
       <p className="tiho">
         {tr('Od uzrasta zavise saveti. Podaci ostaju samo na ovom uređaju.', 'The tips depend on age. The data stays only on this device.')}

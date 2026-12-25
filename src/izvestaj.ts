@@ -90,6 +90,9 @@ export const kratakDatum = datumPo({ dateStyle: 'short' }, { dateStyle: 'medium'
 /** Na primer: 24. 12. */
 export const danMesec = datumPo({ day: 'numeric', month: 'numeric' }, { day: 'numeric', month: 'short' });
 
+/** Na primer: maj. */
+export const mesec = datumPo({ month: 'long' });
+
 /** Reč u oblicima koji idu uz broj: 1 šut, 2 šuta, 5 šuteva. */
 export interface Reci extends Record<Jezik, readonly string[]> {
   sr: readonly [jedan: string, dva: string, pet: string];

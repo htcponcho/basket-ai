@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { IzborUdaljenosti, Zaglavlje } from '../delovi.tsx';
+import { IzborUdaljenosti, IzborVrste, Zaglavlje } from '../delovi.tsx';
 import {
   kratakDatum, preostalo, type Red, redoviObrade, redoviOpisa, sati, tekstIzvestaja, ukratko,
 } from '../izvestaj.ts';
@@ -70,14 +70,14 @@ function KakoSeSnima() {
         </li>
         <li>
           {tr(
-            'Izaberi usporeni snimak (slow motion) u 1080p sa 120 slika u sekundi. Radi i običan snimak sa 60.',
-            'Choose slow motion in 1080p at 120 frames per second. A normal clip at 60 also works.',
+            'Izaberi usporeni snimak (slow motion) u 1080p sa 120 slika u sekundi. Radi i običan snimak sa 60. Zum ostavi na 1x.',
+            'Choose slow motion in 1080p at 120 frames per second. A normal clip at 60 also works. Leave the zoom at 1x.',
           )}
         </li>
         <li>
           {tr(
-            'Snimi oko pet šuteva sa istog mesta, i to iste vrste: ili iz mesta, ili skok šut, ili iz kretanja. Posle svakog šuta ruka ostaje gore dok lopta ne stigne do koša.',
-            'Film about five shots from the same spot, all of one type: set shots, jump shots or shots on the move. After every shot the hand stays up until the ball reaches the basket.',
+            'Snimi oko pet šuteva sa istog mesta. Neka na jednom snimku budu samo šutevi iste vrste, jer se vrsta bira za ceo snimak. Posle svakog šuta ruka ostaje gore dok lopta ne stigne do koša.',
+            'Film about five shots from the same spot. Keep one clip to shots of the same type, because the type is chosen for the whole clip. After every shot the hand stays up until the ball reaches the basket.',
           )}
         </li>
         <li>
@@ -117,6 +117,7 @@ export function Nova({ obrada, skladiste }: { obrada: Obrada; skladiste: Skladis
 
   const id = opis && oznakaSnimka(opis.snimljeno, opis.frejmovi.broj);
   const stara = skladiste.podaci!.analize.find((a) => a.id === id);
+  const vrsta = obrada.vrsta ?? stara?.vrsta ?? null;
   const igraci = skladiste.podaci!.igraci;
   const { aktivan } = skladiste;
 
@@ -195,6 +196,7 @@ export function Nova({ obrada, skladiste }: { obrada: Obrada; skladiste: Skladis
           {!stara && igraci.length > 1 && (
             <p>{tr('Šutira', 'Shooter')}: <strong>{imeIgraca(aktivan)}</strong>. <a href="#/igraci">{tr('Promeni', 'Change')}</a></p>
           )}
+          <IzborVrste vrednost={vrsta} promeni={obrada.setVrsta} />
           <IzborUdaljenosti
             vrednost={obrada.udaljenost === undefined ? (stara?.udaljenost ?? null) : obrada.udaljenost}
             promeni={obrada.setUdaljenost}
@@ -218,9 +220,23 @@ export function Nova({ obrada, skladiste }: { obrada: Obrada; skladiste: Skladis
                 </p>
               )}
               {opis.mozeTacno ? (
-                <button type="button" onClick={() => obrada.obradi(stara?.ruka ?? aktivan.ruka, stara?.pogled ?? null)} disabled={!zastita}>
-                  {nemaSuteva ? tr('Obradi ceo snimak', 'Process the whole clip') : tr('Obradi snimak', 'Process clip')}
-                </button>
+                <>
+                  {!vrsta && (
+                    <p>
+                      {tr(
+                        'Prvo izaberi vrstu šuta. Od nje zavisi šta se meri i sa čim se poredi.',
+                        'First choose the shot type. It decides what is measured and what it is compared with.',
+                      )}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => obrada.obradi(stara?.ruka ?? aktivan.ruka, stara?.pogled ?? null)}
+                    disabled={!zastita || !vrsta}
+                  >
+                    {nemaSuteva ? tr('Obradi ceo snimak', 'Process the whole clip') : tr('Obradi snimak', 'Process clip')}
+                  </button>
+                </>
               ) : (
                 <p className="greska">
                   {tr(
@@ -263,7 +279,15 @@ export function Nova({ obrada, skladiste }: { obrada: Obrada; skladiste: Skladis
       )}
 
       {rezultat && snimak && opis && (
-        <Pregled key={id} ref={pregled} snimak={snimak} opis={opis} nalaz={rezultat.nalaz} skladiste={skladiste} />
+        <Pregled
+          key={id}
+          ref={pregled}
+          snimak={snimak}
+          opis={opis}
+          nalaz={rezultat.nalaz}
+          uneto={{ vrsta: obrada.vrsta, udaljenost: obrada.udaljenost ?? null }}
+          skladiste={skladiste}
+        />
       )}
 
       {podaci.length > 0 && !rad && (

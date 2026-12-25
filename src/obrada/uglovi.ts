@@ -22,6 +22,12 @@ const NAJVECA_PROMENA_TRUPA = 0.15;
 /** Kad se gleda pravo ispred sebe, oko je iznad uha: linija od uha do oka ide ovoliko stepeni naviše. */
 export const OKO_IZNAD_UHA = 15;
 
+/**
+ * Žižna daljina glavne kamere telefona bez zuma, u dužim stranicama slike. Kod raznih telefona je 0,67–0,95, pa ono
+ * što se iz nje računa može da pogreši za petinu. Kod razmaka kolena to je oko 1% (docs/struka.md, odeljak 5).
+ */
+const ZIZNA = 0.78;
+
 const STEPEN = 180 / Math.PI;
 
 /** Ugao u temenu `b`, 0–180°. */
@@ -50,6 +56,8 @@ export interface Osobine {
   trup: number;
   /** Uobičajen razmak ramena dok su ruke spuštene, jer se sa podignutim rukama smanji za oko petinu. */
   ramena: number;
+  /** Dužina potkolenice dok noga stoji pravo. */
+  potkolenica: number;
   /** Spreda se ramena vide široko, sa strane se preklapaju. */
   pogled: Pogled;
   /** 1 ako igrač gleda udesno na slici, −1 ako gleda ulevo. Važi za snimak sa strane. */
@@ -66,6 +74,7 @@ export function osobine(tacke: Float32Array, brojSlika: number, uzima = (_: numb
   const trup: number[] = [];
   const ramena: number[] = [];
   const spustene: number[] = [];
+  const potkolenica: number[] = [];
   const smer: number[] = [];
   for (let i = 0; i < brojSlika; i++) {
     if (!imaTelo(tacke, i) || !uzima(i)) continue;
@@ -73,12 +82,17 @@ export function osobine(tacke: Float32Array, brojSlika: number, uzima = (_: numb
     trup.push(duzinaTrupa(tacke, i));
     ramena.push(Math.abs(t('rame', 'leva').x - t('rame', 'desna').x));
     if (rukeDole(tacke, i)) spustene.push(ramena.at(-1)!);
+    potkolenica.push(sredina(t('clanak', 'leva'), t('clanak', 'desna')).y - sredina(t('koleno', 'leva'), t('koleno', 'desna')).y);
     smer.push(uzmi(tacke, i, NOS).x - (t('uho', 'leva').x + t('uho', 'desna').x) / 2);
   }
   if (!trup.length) return null;
   const o = { trup: medijana(trup), ramena: medijana(spustene.length ? spustene : ramena) };
+  // Kad igrač priđe kameri, na slici je veći, pa se te slike ne računaju.
+  const uspravne = potkolenica.filter((_, k) => Math.abs(trup[k]! / o.trup - 1) <= ISTA_VELICINA).sort((a, b) => a - b);
   return {
     ...o,
+    // U čučnju je kraća, a slučajna greška je na nekoj slici produži, pa se ne uzima ni srednja ni najveća.
+    potkolenica: uspravne[Math.floor(0.9 * (uspravne.length - 1))]!,
     // Na probnim snimcima je odnos sa strane oko 0,07, a spreda oko 0,55.
     pogled: o.ramena / o.trup > 0.3 ? 'spreda' : 'strana',
     smer: medijana(smer) < 0 ? -1 : 1,
@@ -119,6 +133,7 @@ export function osobineSuta(p: Pokret, { doo }: { doo: number }, o: Osobine): Os
   if (drugo(trup, o.trup)) {
     nov.trup = trup;
     nov.ramena *= trup / o.trup;
+    nov.potkolenica *= trup / o.trup;
   }
   if (o.pogled === 'spreda' && drugo(ramena, nov.ramena)) nov.ramena = ramena;
   return nov;
@@ -137,6 +152,9 @@ interface Slika {
   pomocna: (d: Deo) => T;
   /** Oko sa strane šuterske ruke. */
   oko: T;
+  /** Sredina slike, tačka u koju kamera gleda, i žižna daljina u pikselima. */
+  sredinaSlike: T;
+  zizna: number;
   o: Osobine;
   /** 1 ako je šuterska ruka na desnoj strani slike. Spreda je desna ruka na levoj strani slike. */
   stranaGlavne: 1 | -1;
@@ -155,6 +173,16 @@ function ispravi(t: T, nagib: number): T {
   const s = Math.sin(nagib / STEPEN);
   const c = Math.cos(nagib / STEPEN);
   return { x: t.x * c + t.y * s, y: t.y * c - t.x * s, v: t.v };
+}
+
+/**
+ * Za koliki deo udaljenosti od telefona su savijena kolena bliža od članaka. Toliko na slici izgledaju razmaknutija
+ * nego što jesu. Vidi se po tome što je potkolenica kraća nego kad noga stoji pravo. Računa se kao da telefon gleda
+ * vodoravno, a sve je u žižnim daljinama: `koleno` od sredine slike naniže, `duzina` od kolena do članka.
+ */
+export function kolenaBliza(koleno: number, duzina: number, potkolenica: number): number {
+  const k = 1 + koleno * koleno;
+  return Math.max(0, (Math.sqrt(Math.max(0, potkolenica * potkolenica * k - duzina * duzina)) - duzina * koleno) / k);
 }
 
 const stepeni = (v: number) => `${broj(Math.abs(v))}°`;
@@ -272,11 +300,13 @@ const SPREDA: Mera[] = [
       sr: 'Razmak kolena podeljen razmakom članaka. 1 znači koleno iznad članka, manje od 1 da idu ka unutra.',
       en: 'Distance between the knees divided by the distance between the ankles. 1 means each knee is above its ankle, less than 1 means the knees go inward.',
     },
-    racunaj: ({ glavna: g, pomocna: p, o }) => {
+    racunaj: ({ glavna: g, pomocna: p, sredinaSlike, zizna, o }) => {
       const k = [g('koleno'), p('koleno'), g('clanak'), p('clanak')] as const;
       const clanci = k[2].x - k[3].x;
+      const koleno = sredina(k[0], k[1]).y;
+      const bliza = kolenaBliza((koleno - sredinaSlike.y) / zizna, (sredina(k[2], k[3]).y - koleno) / zizna, o.potkolenica / zizna);
       // Kad su stopala skoro spojena, količnik ne govori ništa.
-      return { v: Math.abs(clanci) < o.trup * 0.15 ? NaN : (k[0].x - k[1].x) / clanci, koristi: [...k] };
+      return { v: Math.abs(clanci) < o.trup * 0.15 ? NaN : ((1 - bliza) * (k[0].x - k[1].x)) / clanci, koristi: [...k] };
     },
     ispis: (v) => broj(v, 2),
   },
@@ -323,12 +353,16 @@ const SPREDA: Mera[] = [
 export const MERE: Record<Pogled, Mera[]> = { strana: SA_STRANE, spreda: SPREDA };
 
 /** Vrednost mere na jednoj slici, sa uračunatim nagibom telefona, ili null kad ne može pouzdano da se izmeri. */
-export function izmeri(mera: Mera, p: Pick<Pokret, 'tacke'>, slika: number, ruka: Strana, o: Osobine): number | null {
+export function izmeri(
+  mera: Mera, p: Pick<Pokret, 'tacke' | 'sirina' | 'visina'>, slika: number, ruka: Strana, o: Osobine,
+): number | null {
   const uspravno = (redniBroj: number) => ispravi(uzmi(p.tacke, slika, redniBroj), o.nagib ?? 0);
   const { v, koristi } = mera.racunaj({
     glavna: (d) => uspravno(tacka(d, ruka)),
     pomocna: (d) => uspravno(tacka(d, druga(ruka))),
     oko: uspravno(OKO[ruka]),
+    sredinaSlike: ispravi({ x: p.sirina / 2, y: p.visina / 2, v: 1 }, o.nagib ?? 0),
+    zizna: ZIZNA * Math.max(p.sirina, p.visina),
     o,
     stranaGlavne: ruka === 'desna' ? -1 : 1,
   });

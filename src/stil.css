@@ -149,8 +149,10 @@ main > *, section > * { min-width: 0; }
 .osoba input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--glavna); }
 .osoba > span > * { display: block; overflow-wrap: anywhere; }
 form { display: grid; gap: 0.75rem; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 0.25rem; }
 .polje { display: grid; gap: 0.25rem; }
-.polje > span { color: var(--tisi); font-size: 0.9rem; }
+.polje > :is(span, legend) { color: var(--tisi); font-size: 0.9rem; }
 .polje input, select, textarea {
   width: 100%;
   min-height: 2.75rem;
@@ -279,14 +281,22 @@ progress { width: 100%; accent-color: var(--glavna); }
 .osa .tacka { position: absolute; top: 50%; transform: translate(-50%, -50%); }
 
 .lice { display: grid; gap: 0.75rem; align-content: center; }
-.libela-broj { font-size: 2.5rem; font-weight: 600; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
-.libela-poruka { text-align: center; font-weight: 600; }
+.libela-smer { display: flex; align-items: baseline; justify-content: space-between; color: var(--tisi); }
+.libela-smer b { font-size: 2.25rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.libela-smer b:not(.dobro) { color: var(--tekst); }
+.libela-poruka { font-weight: 600; }
 .dobro { color: var(--dobro); }
 
 .podesavanja { display: grid; gap: 0.75rem; }
-.izbor { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; border: 0; }
-.izbor legend { padding: 0; margin-bottom: 0.25rem; color: var(--tisi); font-size: 0.85rem; }
-.izbor label { flex: 1; min-width: 3rem; position: relative; }
+.izbor { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.izbor legend { color: var(--tisi); font-size: 0.85rem; }
+.izbor label { flex: 1; min-width: 3rem; position: relative; display: grid; }
+/* Sve i tri vrste staju u jedan red na ekranu od 360 piksela. Na užem idu dve po dve. */
+.po-sadrzaju { font-size: 0.95rem; }
+.po-sadrzaju label { flex: 1 1 auto; }
+@media (max-width: 359px) {
+  .po-sadrzaju:has(label:nth-of-type(4)) label { flex-basis: 40%; }
+}
 .izbor input { position: absolute; opacity: 0; }
 .izbor span { display: block; padding: 0.55rem 0.25rem; border: 1px solid var(--linija); border-radius: 0.6rem; background: var(--kartica); text-align: center; cursor: pointer; }
 .izbor small { display: block; color: var(--tisi); font-size: 0.7rem; font-weight: 400; line-height: 1.2; }
