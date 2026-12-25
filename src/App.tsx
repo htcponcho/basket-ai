@@ -7,6 +7,8 @@ import { Nova } from './ekrani/Nova.tsx';
 import { Pocetna } from './ekrani/Pocetna.tsx';
 import { Podesavanja } from './ekrani/Podesavanja.tsx';
 import { SacuvanaAnaliza } from './ekrani/SacuvanaAnaliza.tsx';
+import { Trening } from './ekrani/Trening.tsx';
+import { Uporedi } from './ekrani/Uporedi.tsx';
 import { oznakaSnimka } from './podaci.ts';
 import { useStrana } from './strana.ts';
 import { useObrada } from './useObrada.ts';
@@ -15,7 +17,7 @@ import { usePodaci } from './usePodaci.ts';
 export function App() {
   const skladiste = usePodaci();
   const { podaci, aktivan, greska } = skladiste;
-  const [ekran, id] = useStrana();
+  const [ekran, id, redni] = useStrana();
 
   const obrada = useObrada((nalaz, opis) => {
     if (!nalaz.sutevi.length) return;
@@ -39,6 +41,8 @@ export function App() {
         analiza ? <SacuvanaAnaliza key={analiza.id} analiza={analiza} skladiste={skladiste} />
         : ekran === 'nova' ? <Nova obrada={obrada} skladiste={skladiste} />
         : ekran === 'istorija' || ekran === 'analiza' ? <Istorija skladiste={skladiste} />
+        : ekran === 'trening' ? <Trening pocetak={Number(id)} skladiste={skladiste} />
+        : ekran === 'uporedi' ? <Uporedi key={id} id={id!} redni={redni} skladiste={skladiste} />
         : ekran === 'kopija' ? <Kopija skladiste={skladiste} />
         : ekran === 'igraci' ? <Igraci skladiste={skladiste} />
         : ekran === 'podesavanja' ? <Podesavanja zastita={obrada.zastita} />

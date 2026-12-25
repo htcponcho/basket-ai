@@ -1,0 +1,92 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { IZVORI } from './izvori.ts';
+import { MERE_SUTA } from './obrada/sazetak.ts';
+import type { Ishod } from './podaci.ts';
+import { analiza, sut } from './proba-zapisi.ts';
+import { PRAVILA, savetZa } from './saveti.ts';
+import { grupisi } from './trening.ts';
+
+const DOBRO_STRANA = { 'glava-dizanje': 10, 'koleno-cucanj': 110, 'lakat-posle': 170, 'trup-izbacaj': 0, ritam: 0.3, 'ruka-gore': 1.2 };
+const DOBRO_SPREDA = {
+  'podlaktica-pre': 10, 'podlaktica-izbacaj': 10, 'pomocna-na-lopti': 0, 'pomocna-pusta': 0.05, 'pomocna-dlan-posle': 0,
+  'pomocna-saka-posle': 0, 'kolena-cucanj': 1.2, stav: 1, 'trup-bocno-izbacaj': 0, 'glava-bocno-izbacaj': 0, 'ruka-gore': 1.2,
+};
+const strana = (mere = {}, n = 5, ishodi: (Ishod | null)[] = []) =>
+  analiza(Array.from({ length: n }, (_, i) => sut({ ...DOBRO_STRANA, ...mere }, ishodi[i] ?? null)));
+const spreda = (mere = {}, n = 5) => analiza(Array.from({ length: n }, () => sut({ ...DOBRO_SPREDA, ...mere })), { pogled: 'spreda' });
+const savet = (a: Parameters<typeof grupisi>[0], uzrast: number | null = 30) => savetZa(grupisi(a), uzrast);
+
+describe('savet', () => {
+  it('nema ga kad je šuteva malo, i kaže koliko treba', () => {
+    const r = savet([strana({ 'trup-izbacaj': -20 }, 4)]);
+    expect(r.savet).toBeNull();
+    expect(r.nema).toContain('bar 5 šuteva');
+    expect(savet([]).nema).toContain('najviše 0');
+  });
+
+  it('nema ga kad ništa ne odstupa', () => {
+    const r = savet([strana(), spreda()]);
+    expect(r).toMatchObject({ savet: null, kasnije: [] });
+    expect(r.nema).toContain('ništa ne odstupa');
+  });
+
+  it('jedan je, a prvo ide stav, pa ostalo redom', () => {
+    const r = savet([strana({ 'trup-izbacaj': -12, 'ruka-gore': 0.3, 'lakat-posle': 140, 'glava-dizanje': -20 }), spreda({ stav: 0.6 })]);
+    expect(r.savet!.id).toBe('stav-uzak');
+    expect(r.savet!.vidjeno).toContain('na 5 od 5 šuteva');
+    expect(r.kasnije.map((k) => k.naslov)).toEqual([
+      'Diži se pravo naviše', 'Ruka ostaje gore dok lopta ne stigne do koša', 'Ispruži ruku do kraja', 'Pogled na obruč pre nego što lopta krene gore',
+    ]);
+  });
+
+  it('ono što je u granicama greške merenja nije razlog za savet', () => {
+    expect(savet([strana({ 'trup-izbacaj': -7.5, 'lakat-posle': 158, 'glava-dizanje': -7 })]).savet).toBeNull();
+  });
+
+  it('pomoćna ruka se ne ispravlja mlađima ni kad se uzrast ne zna', () => {
+    const a = [spreda({ 'pomocna-dlan-posle': 55 })];
+    expect(savet(a, 30).savet!.id).toBe('pomocna');
+    expect(savet([spreda({ 'pomocna-na-lopti': -45 })], 14).savet!.id).toBe('pomocna-mesto');
+    for (const [uzrast, zasto] of [[12, 'Mlađima'], [null, 'nije upisana']] as const) {
+      const r = savet(a, uzrast);
+      expect(r.savet).toBeNull();
+      expect(r.kasnije[0]!.odlozeno).toContain(zasto);
+    }
+  });
+
+  it('po promašajima samo kad ih je dovoljno i kad je jedna vrsta jasno češća', () => {
+    const id = (ishodi: Ishod[]) => savet([strana({}, ishodi.length, ishodi)]).savet?.id;
+    expect(id(['kratak', 'kratak', 'kratak', 'kratak'])).toBeUndefined();
+    expect(id(['kratak', 'kratak', 'kratak', 'kratak', 'dugacak'])).toBe('kratki');
+    expect(id(['levo', 'desno', 'desno', 'desno', 'desno'])).toBe('u-stranu');
+    expect(id(['kratak', 'dugacak', 'levo', 'desno', 'pogodak', 'kratak'])).toBeUndefined();
+    expect(id(['pogodak', 'pogodak', 'pogodak', 'pogodak', 'pogodak', 'pogodak'])).toBeUndefined();
+  });
+
+  it('kad ništa drugo ne odstupa, savet je ono što se najviše razlikuje od šuta do šuta', () => {
+    const a = strana();
+    a.sutevi.forEach((s, i) => { s.mere['koleno-cucanj'] = [101, 112, 124, 105, 118][i]!; });
+    const { savet: s } = savet([a]);
+    expect(s!.id).toBe('isto');
+    expect(s!.vidjeno).toContain('„Koleno u najdubljem čučnju“');
+  });
+});
+
+describe('izvori', () => {
+  const struka = readFileSync(new URL('../docs/struka.md', import.meta.url), 'utf8');
+
+  it('svaki savet i svaki orijentir ima izvor, i to isti kao u docs/struka.md', () => {
+    const svi = [
+      ...PRAVILA.map((p) => p.izvori),
+      ...Object.values(MERE_SUTA).flat().flatMap((m) => (m.orijentir ? [m.orijentir.izvori] : [])),
+    ];
+    for (const izvori of svi) {
+      expect(izvori.length).toBeGreaterThan(0);
+      for (const b of izvori) expect(IZVORI[b], String(b)).toBeDefined();
+    }
+    for (const [b, { adresa }] of Object.entries(IZVORI)) {
+      expect(struka.split('\n').some((r) => r.startsWith(`${b}. `) && r.endsWith(adresa)), b).toBe(true);
+    }
+  });
+});

@@ -9,7 +9,7 @@ import { nacrtajSkelet, nacrtajUspravno } from './obrada/skelet.ts';
 import { sekunda } from './obrada/sutevi.ts';
 import { druga, najblizaSlika, type Strana, tacka, uzmi } from './obrada/tacke.ts';
 import { izmeri, MERE } from './obrada/uglovi.ts';
-import { oznakaSnimka } from './podaci.ts';
+import { dan, oznakaSnimka } from './podaci.ts';
 import { Sazetak } from './Sazetak.tsx';
 import type { Skladiste } from './usePodaci.ts';
 
@@ -305,7 +305,11 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
             promeni={promeni}
           />
           {sacuvana ? (
-            <p className="dobro">Sačuvano u istoriji.</p>
+            <>
+              <p className="dobro">Sačuvano u istoriji.</p>
+              <a className="dugme" href={`#/trening/${dan(opis.snimljeno)}`}>Savet za ovaj trening</a>
+              <a className="dugme sporedno" href={`#/uporedi/${id}/${izabran + 1}`}>Uporedi šut {izabran + 1} sa drugim</a>
+            </>
           ) : (
             <button type="button" onClick={() => sacuvaj()}>Sačuvaj u istoriju</button>
           )}
@@ -368,7 +372,7 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
           ) : trenutak.izbacaj === null ? (
             <p>Izbačaj na ovom šutu nije nađen, pa nema brojeva. Možeš da ga postaviš iznad.</p>
           ) : (
-            <Sazetak mere={MERE_SUTA[pogled]} vrednosti={vrednosti} izabran={izabran} />
+            <Sazetak mere={MERE_SUTA[pogled]} udaljenost={izbori.udaljenost} vrednosti={vrednosti} izabran={izabran} />
           )}
         </>
       )}

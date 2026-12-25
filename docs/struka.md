@@ -49,8 +49,8 @@ Orijentir važi samo u navedenom trenutku šuta, jer isti ugao u drugom trenutku
 | Lakat | najviše u prvih 0,25 s posle izbačaja | 160° ili više | Pri samom izbačaju je bio oko 160° i kod boljih i kod slabijih [4], a posle toga se ruka još malo ispruži. Sam trenutak izbačaja ne koristimo, jer ga i nalazimo po ispružanju ruke |
 | Trup | izbačaj | skoro uspravno, do 5° napred ili nazad | [4]. Naša greška je oko 3°, pa se manja razlika ne tumači. Nagib telefona se oduzima kad može da se vidi iz pozadine |
 | Razmak kolena spreda | najdublji čučanj | 1 ili više, kolena nisu unutra od članaka | Opis položaja, bez izvora za šut |
-| Širina stava | najdublji čučanj | oko 1, širina ramena | Trenerska preporuka [8]. U radu [4] su stopala bila razmaknuta 30–32 (jedinica u tabeli je pogrešna, verovatno cm), bez razlike između boljih i slabijih |
-| Koliko dugo ruka ostaje gore | posle izbačaja | dok lopta ne stigne do koša | Trenerska preporuka [10]. Sa slobodnih bacanja je to oko 0,9 s (naš račun leta lopte pod 52°) |
+| Širina stava | najdublji čučanj | oko 1, širina ramena | Trenerska preporuka [8], [10]. Jedan izvor kaže malo uže od ramena [18], pa je dozvoljeno 0,8–1,2 (raspon smo odredili mi). U radu [4] su stopala bila razmaknuta 30–32 (jedinica u tabeli je pogrešna, verovatno cm), bez razlike između boljih i slabijih |
+| Koliko dugo ruka ostaje gore | posle izbačaja | dok lopta ne stigne do koša | Trenerska preporuka [10]. Koliko je to zavisi od udaljenosti: sa 2 m oko 0,6 s, sa 3 m oko 0,8 s, sa slobodnih bacanja oko 0,9 s, a sa linije za trojku oko 1,3 s (naš račun leta lopte pod 52°, izbačene sa 2,1 m visine) |
 
 **Bez orijentira**, prati se samo da li je isto iz šuta u šut:
 
@@ -66,7 +66,7 @@ Pravilo „lakat mora biti 90°“ **ne koristimo**: često se ponavlja među tr
 - Dečaci od 12,1 ± 1,4 godine kad šutiraju izdaleka (6,4 m naspram 2,8 m) izbacuju loptu niže (1,79 m naspram 1,93 m), pod manjim uglom (57,8° naspram 68,7°) i brže [1]. Udaljenost, dakle, menja tehniku.
 - Deca u odnosu na odrasle izbacuju loptu niže i brže, a razlike se objašnjavaju telesnom građom i iskustvom [7].
 - Ako je pokret čist izbliza, a kvari se izdaleka, uzrok je verovatno snaga, a ne tehnika [8]. Tada se smanjuje udaljenost, a ne ispravlja lakat.
-- **Posledica:** porede se samo šutevi sa iste udaljenosti. Udaljenost se upisuje uz svaki trening.
+- **Posledica:** porede se samo šutevi sa iste udaljenosti. Udaljenost se upisuje uz svaki trening, i to od tačke ispod sredine obruča. Linija za slobodna bacanja je tako na 4,2 m, jer je 4,6 m njena udaljenost od table.
 
 ## 4. Od zapažanja do vežbe
 
@@ -89,6 +89,25 @@ Redosled ispravljanja kod mladih: prvo stav i ravnoteža, zatim završni pokret,
 **Uzrast menja savet.** Za 11–13 godina se preporučuje rad na stavu, završnom pokretu i laktu izbliza. Pomoćna ruka se tada ne ispravlja direktno, jer dete njome gura dok ne ojača. Sa 14–17 može i ona [8]. Aplikacija zato pomoćnu ruku mlađih igrača prikazuje kao zapažanje, a ne kao grešku.
 
 **Kolena ka unutra** se prikazuju samo kao zapažanje, bez uzroka i bez saveta, jer za njih nemamo izvor koji se odnosi na šut.
+
+### Jedan savet po treningu
+
+Aplikacija ide redom kroz ovu listu i prvo što pouzdano vidi je savet, a ostalo se prikaže kao „još primećeno“. Vežbe su prepričane iz navedenih izvora. Redosled je naš, po uzoru na [8]: stav i ravnoteža, završni pokret, pa ostalo.
+
+| Redom | Kad se javlja | Vežba | Odakle |
+|---|---|---|---|
+| Širina stava | Prosek ispod 0,8 ili iznad 1,2 | Šutevi sa oko 1 m, stopala u širini ramena, zastati posle svakog šuta. Posle tri pogotka na sledeće mesto oko koša | [8], [10] |
+| Trup nije uspravan | Prosek preko 5° napred ili nazad | Poravnati stopala ka košu, izbliza se dizati pravo naviše, pomoćnu ruku ne spuštati ranije | [4], [9], [25] |
+| Ruka se spusti rano | Na većini šuteva pre nego što lopta stigne do koša | 30–50 šuteva izbliza, ruka gore dok se izbroji do dva, prsti ka košu | [8], [10], [17] |
+| Lakat se ne ispruži | Prosek ispod 160° posle izbačaja | Prvo naviše pa ka košu, ispružiti do kraja, po potrebi prići bliže | [4], [8], [9], [17] |
+| Promašaji su kratki | Bar 5 promašaja, bar 60% kratkih, i to više nego što bi bilo slučajno | Prići bliže, malo dublji čučanj, ispružiti ruku, gađati zadnji deo obruča | [8], [9] |
+| Promašaji idu u stranu | Isto, za levo i desno zajedno | Stopala ka košu, lakat ispod lopte iznad palca noge, šut jednom rukom sa oko 1 m | [8], [9] |
+| Glava nadole kad lopta krene gore | Prosek ispod pravo | Izabrati jedno mesto na obruču i gledati ga dok lopta ne prođe | [9], [10], [16] |
+| Dlan pomoćne ruke ka košu | Prosek preko 30°, samo od 14. godine | Novčić između palca i kažiprsta, 20 šuteva sa tri mesta blizu koša, pet jednom pa pet sa obe ruke | [9], [22], [25] |
+| Pomoćna šaka ispred lopte | Prosek preko 30° ispred, samo od 14. godine | Šaka sa strane, prsti naviše, zatim iste serije kao u prethodnom redu | [18], [25], [26] |
+| Šutevi se razlikuju | Neka mera varira više nego što merenje samo šeta | Serije po 10 izbliza, korak dalje tek kad uđe 8 od 10 | [2], [9], [17], [18] |
+
+Za mere sa orijentirom prosek mora da bude van orijentira više nego što merenje greši (odeljak 5), a tako mora da bude i na bar 60% šuteva. Sa manje od 5 šuteva nema saveta. Kad ništa ne odstupa, aplikacija to i napiše.
 
 ### Šta kamera ne može da izmeri
 
@@ -118,6 +137,20 @@ Redosled ispravljanja kod mladih: prvo stav i ravnoteža, zatim završni pokret,
   | Okrenutost dlana dok je šaka na lopti | spreda | 8° | 17° | 10 šuteva | Poređeno sa širinom šake na slici, vidi ispod |
   | Okrenutost dlana posle izbačaja | spreda | 10° | 23° | 10 šuteva | Isto |
 
+- **Koliko merenje samo šeta od šuta do šuta** (25.12.2026). Čak i kad bi dva šuta bila potpuno ista, brojevi ne bi. Za to se uzima najmanje rasipanje viđeno između šuteva na istom snimku, a u njemu je i prava razlika, pa je ovo pre veće nego manje od samog merenja. Šutevi se zovu nejednakim tek kad je njihovo rasipanje veće od onog koje bi samo merenje dalo u 99 od 100 slučajeva (hi-kvadrat raspodela). Isto važi i kad se porede dva šuta.
+
+  | Mera | Standardno odstupanje samog merenja |
+  |---|---|
+  | Glava kad lopta krene gore, trup sa strane | 1,5° |
+  | Koleno, lakat posle izbačaja, podlaktica dok se lopta diže | 2° |
+  | Podlaktica pri izbačaju | 1,5° |
+  | Bočni nagib trupa i glave | 1° |
+  | Smer prstiju pomoćne ruke | 3° |
+  | Dlan pomoćne ruke | 5° na lopti, 7° posle |
+  | Od čučnja do izbačaja | 0,02 s |
+  | Kad pomoćna ruka pušta loptu | 0,01 s |
+  | Razmak kolena, širina stava | 0,05 i 0,03 |
+
 - **Lakat na početku šuta** zbog toga ne sme da se poredi sa vrednostima iz radova (oko 72° [3]) dok se ova greška ne ispravi ili ne potvrdi na boljem snimku. Poređenje igrača sa samim sobom je u redu.
 - **Nagib glave** se računa po liniji od uha do spoljnog ugla oka. Kad se gleda pravo ispred sebe ta linija ide oko 15° naviše, pa se toliko oduzima. Nula je određena po dršci naočara na našim snimcima. Ona ide skoro kao linija od vrha uha do korena nosa, a ta linija je kod 40 odraslih, dok gledaju pravo, u proseku na 1° od vodoravne [21]. Drška je nekoliko stepeni strmija, a i među ljudima postoji razlika od oko 5° [21], pa kod drugog igrača nula može da bude pomerena za toliko. Dok igrač na našim snimcima između šuteva gleda u loptu u rukama, mera (sa uračunatim nagibom telefona) pokazuje od 13° nadole do pravo, a kad lopta krene naviše 11–17° nagore.
 - **Nagib telefona** (25.12.2026) ne piše u snimku, pa se traži na slici. Sabere se do 12 slika, izbaci sve što se pomera, a od ostalog se uzmu prave, skoro uspravne ivice: stubovi, prozori, vrata, zgrade. Važi nagib oko koga se slažu bar tri takve stvari, ili dve dugačke. Kad ih nema ili tvrde različito, piše da nagib nije poznat i ništa se ne oduzima. Od naše ručne procene se na pet snimaka razlikuje 0–0,3°. Od 60 slika koje smo namerno zakrenuli za 2–7° na 56 je pogodio uz grešku do 0,5°, a za četiri je rekao da ne zna. To ipak ne znači da je nagib toliko tačan: na snimcima sa strane stubovi pokazuju 1,7–1,9°, a ivičnjak oko 0,5°, pa nešto od toga nije pravo i iz snimka ne može da se vidi šta. Svi snimci su sa istog igrališta, pa ovo treba proveriti i na drugom. Može i ručno da se podesi. Nagib napred ili nazad se ne ispravlja, jer uglove skoro ne menja: do 10° nagiba manje od pola stepena (naš račun). Tada se uspravne stvari u slici razilaze, pa se zato gleda nagib na mestu igrača. Na našim snimcima sa strane trup je pri izbačaju 4–9° nazad ako se veruje stubovima, a oko 1° više ako se veruje ivičnjaku.
@@ -132,9 +165,11 @@ Redosled ispravljanja kod mladih: prvo stav i ravnoteža, zatim završni pokret,
 - **Trenutak kad pomoćna ruka pušta loptu** se računa iz toga kada je glavna ruka pretekne. Na 10 ručno obeleženih šuteva odstupa najviše oko 0,015 s, a obe ruke su se tada razdvajale 0,04–0,08 s pre izbačaja. Nije provereno na igraču koji pomoćnom rukom gura loptu.
 - **Broj šuteva:** za razliku od 3,5°, kolika je nađena u radu [3], treba oko **85 pogodaka i 85 promašaja**. Sa po 12 pouzdano se vidi tek razlika od oko 9°. (Naš račun: snaga testa 80%, prag 5%, rasipanje 8,2°.)
 
+- **Pogodak i promašaj** se porede tek od 12 i 12. Šutevi se 4000 puta nasumice podele u dve grupe iste veličine, i razlika se prijavi samo ako je veća od najveće slučajne u 95 od 100 takvih podela, gledano za sve mere zajedno. Tako se ne prijavljuje razlika koja se pojavi samo zato što se gleda mnogo mera.
+
 Zato aplikacija:
 
-- ne donosi zaključak na osnovu jednog šuta;
+- ne donosi zaključak na osnovu jednog šuta, a o treningu tek od 5 šuteva;
 - uz svaku vrednost prikazuje rasipanje i broj šuteva;
 - piše „nema dovoljno podataka“ kad je razlika manja od one koja može pouzdano da se vidi;
 - poredi samo snimke sa istog mesta kamere, iste udaljenosti i istog broja slika u sekundi.

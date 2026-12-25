@@ -53,7 +53,7 @@ export interface Analiza {
   ruka: Strana;
   /** Na koju stranu igrač gleda na snimku sa strane: 1 udesno, −1 ulevo. */
   smer: 1 | -1;
-  /** Od koša, u metrima. */
+  /** Od tačke ispod obruča, u metrima. */
   udaljenost: number | null;
   nagib: number | null;
   izvorNagiba: IzvorNagiba | null;
@@ -72,8 +72,11 @@ export interface Podaci {
 
 export const oznakaSnimka = (snimljeno: number, brojSlika: number): string => `${snimljeno}-${brojSlika}`;
 
-/** Udaljenosti koje se nude. Linija za slobodna bacanja je na 4,6 m, a za trojku na 6,75 m. */
-export const UDALJENOSTI = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.6, 5, 5.5, 6, 6.75, 7.5];
+/**
+ * Udaljenosti koje se nude, od tačke ispod sredine obruča. Tako je linija za slobodna bacanja na 4,2 m (na 4,6 m
+ * je od table), a za trojku na 6,75 m.
+ */
+export const UDALJENOSTI = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.2, 4.5, 5, 5.5, 6, 6.75, 7.5];
 
 export const pravi = (a: Analiza): SacuvanSut[] => a.sutevi.filter((s) => !s.nijeSut);
 

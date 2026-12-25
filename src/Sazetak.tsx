@@ -1,9 +1,14 @@
-import { type MeraSuta, raspon } from './obrada/sazetak.ts';
+import { Izvori } from './Izvori.tsx';
+import { type MeraSuta, orijentirZa, raspon, velicina } from './obrada/sazetak.ts';
 
 /** Gde je ovaj šut na skali, gde su ostali i gde je orijentir. Isto piše i rečima ispod. */
-function Traka({ mera, vrednosti, izabran }: { mera: MeraSuta; vrednosti: (number | null)[]; izabran: number }) {
+export function Traka({ mera, zona, vrednosti, izabran }: {
+  mera: MeraSuta;
+  zona: [number, number] | undefined;
+  vrednosti: (number | null)[];
+  izabran: number;
+}) {
   const [min, max] = mera.osa;
-  const zona = mera.orijentir?.zona;
   const mesto = (v: number) => (100 * (Math.min(max, Math.max(min, v)) - min)) / (max - min);
   // Izabrani ide poslednji, da ga ostali ne prekriju.
   const tacke = vrednosti.map((v, k) => ({ v, k })).sort((a, b) => Number(a.k === izabran) - Number(b.k === izabran));
@@ -20,8 +25,9 @@ function Traka({ mera, vrednosti, izabran }: { mera: MeraSuta; vrednosti: (numbe
 }
 
 /** Mere jednog šuta, uz orijentir i ostale šuteve sa istog snimka. */
-export function Sazetak({ mere, vrednosti, izabran }: {
+export function Sazetak({ mere, udaljenost, vrednosti, izabran }: {
   mere: MeraSuta[];
+  udaljenost: number | null;
   /** Po meri, pa po šutu. */
   vrednosti: (number | null)[][];
   izabran: number;
@@ -37,18 +43,21 @@ export function Sazetak({ mere, vrednosti, izabran }: {
       {mere.map((m, i) => {
         const svi = vrednosti[i]!.filter((v) => v !== null);
         const v = vrednosti[i]![izabran] ?? null;
+        const orijentir = orijentirZa(m, udaljenost);
         return (
           <details key={m.id}>
             <summary>
               <span className="naziv">{m.naziv}</span>
               {v === null ? <em>ne može pouzdano da se izmeri</em> : <strong>{m.ispis(v)}</strong>}
-              <Traka mera={m} vrednosti={vrednosti[i]!} izabran={izabran} />
+              <Traka mera={m} zona={orijentir?.zona} vrednosti={vrednosti[i]!} izabran={izabran} />
               <span className="tiho">
-                {m.orijentir ? `Orijentir: ${m.orijentir.tekst}.` : 'Nema orijentira.'}
+                {orijentir ? `Orijentir: ${orijentir.tekst}.` : 'Nema orijentira.'}
                 {svi.length > 1 && ` Svi šutevi: ${raspon(m, svi)}.`}
               </span>
             </summary>
             <p>{m.objasnjenje}</p>
+            <p className="tiho">Merenje obično pogreši oko {velicina(m, m.greska)}.</p>
+            {orijentir && <Izvori brojevi={orijentir.izvori} dokaz={orijentir.dokaz} />}
           </details>
         );
       })}

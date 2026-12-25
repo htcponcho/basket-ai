@@ -81,9 +81,9 @@ export function Polje({ naziv, children }: { naziv: string; children: ReactNode 
 }
 
 export function IzborUdaljenosti({ vrednost, promeni }: { vrednost: number | null; promeni: (v: number | null) => void }) {
-  const opis: Record<number, string> = { 4.6: ' (slobodna bacanja)', 6.75: ' (trojka)' };
+  const opis: Record<number, string> = { 4.2: ' (slobodna bacanja)', 6.75: ' (trojka)' };
   return (
-    <Polje naziv="Udaljenost od koša">
+    <Polje naziv="Udaljenost, od tačke ispod obruča">
       <select value={vrednost ?? ''} onChange={(e) => promeni(e.target.value ? Number(e.target.value) : null)}>
         <option value="">Nije upisano</option>
         {/* Iz kopije može da dođe i broj koji se ovde ne nudi. */}

@@ -1,7 +1,9 @@
 import { type ComponentProps } from 'react';
 import { broj, datum, SUT, uzBroj } from '../izvestaj.ts';
 import { Ikona } from '../Ikona.tsx';
-import { dan, poDanima, pravi, ucinak } from '../podaci.ts';
+import { dan, poDanima, pravi, ucinak, uzrast } from '../podaci.ts';
+import { savetZa } from '../saveti.ts';
+import { grupisi } from '../trening.ts';
 import type { Obrada } from '../useObrada.ts';
 import type { Skladiste } from '../usePodaci.ts';
 
@@ -26,6 +28,7 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
   const poslednji = poDanima(analize)[0];
   const sutevi = poslednji?.analize.flatMap(pravi) ?? [];
   const { pogodaka, upisano } = ucinak(sutevi);
+  const savet = poslednji && savetZa(grupisi(poslednji.analize), uzrast(aktivan, poslednji.dan)).savet;
   return (
     <>
       <header className="naslovna">
@@ -71,7 +74,7 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
       </nav>
 
       {poslednji && (
-        <a className="kartica red" href="#/istorija">
+        <a className="kartica red" href={`#/trening/${poslednji.dan}`}>
           <span>
             <small>{poslednji.dan === dan(Date.now()) ? 'Današnji trening' : 'Poslednji trening'}</small>
             <strong>{datum(poslednji.dan)}</strong>
@@ -79,6 +82,7 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
               {uzBroj(sutevi.length, SUT)}
               {upisano > 0 && `, pogođeno ${pogodaka} od ${upisano} (${broj((100 * pogodaka) / upisano)}%)`}
             </span>
+            {savet && <span className="ukratko">Savet: {savet.naslov}</span>}
           </span>
           <Ikona ime="dalje" />
         </a>

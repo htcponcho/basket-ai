@@ -12,7 +12,7 @@ export function opisSuteva(sutevi: SacuvanSut[]): string {
   return uzBroj(sutevi.length, SUT) + (upisano ? `, pogođeno ${pogodaka} od ${upisano}` : '');
 }
 
-function Snimak({ a }: { a: Analiza }) {
+export function Snimak({ a }: { a: Analiza }) {
   return (
     <a className="red" href={`#/analiza/${a.id}`}>
       <span>
@@ -42,6 +42,7 @@ export function Istorija({ skladiste: { podaci, aktivan } }: { skladiste: Skladi
         <section key={dan} className="dan">
           <h2>{datum(dan)}</h2>
           <p className="tiho">{uzBroj(analize.length, SNIMAK)}, {opisSuteva(analize.flatMap(pravi))}</p>
+          <a className="dugme sporedno" href={`#/trening/${dan}`}>Savet i pregled treninga</a>
           {analize.map((a) => <Snimak key={a.id} a={a} />)}
         </section>
       ))}

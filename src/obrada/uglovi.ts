@@ -17,7 +17,7 @@ export const NAJMANJA_VIDLJIVOST = 0.5;
 const NAJVECA_PROMENA_TRUPA = 0.15;
 
 /** Kad se gleda pravo ispred sebe, oko je iznad uha: linija od uha do oka ide ovoliko stepeni naviše. */
-const OKO_IZNAD_UHA = 15;
+export const OKO_IZNAD_UHA = 15;
 
 const STEPEN = 180 / Math.PI;
 

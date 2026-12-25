@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { vrednostiIz } from '../analiza.ts';
 import { IzborIshoda, IzborSuta, OSnimku, Potvrda, Zaglavlje } from '../delovi.tsx';
 import { broj, datum, opisNagiba, sati } from '../izvestaj.ts';
+import { Kretnje } from '../Kretnje.tsx';
 import { MERE_SUTA } from '../obrada/sazetak.ts';
-import type { Analiza, SacuvanSut } from '../podaci.ts';
+import { type Analiza, dan, type SacuvanSut } from '../podaci.ts';
 import { Sazetak } from '../Sazetak.tsx';
 import { nazad } from '../strana.ts';
 import type { Skladiste } from '../usePodaci.ts';
@@ -11,7 +12,7 @@ import { POGLEDI } from './Istorija.tsx';
 
 const IZVORI = { libela: 'po libeli', pozadina: 'iz pozadine snimka', rucno: 'ručno podešen' };
 
-/** Analiza iz istorije. Snimak se ne čuva, pa se vide samo brojevi. */
+/** Analiza iz istorije. Snimak se ne čuva, pa se vide samo brojevi i pokret nacrtan linijama. */
 export function SacuvanaAnaliza({ analiza: a, skladiste }: { analiza: Analiza; skladiste: Skladiste }) {
   const [izabran, setIzabran] = useState(0);
   const sut = a.sutevi[izabran]!;
@@ -30,11 +31,14 @@ export function SacuvanaAnaliza({ analiza: a, skladiste }: { analiza: Analiza; s
       ) : (
         <>
           <IzborIshoda redni={izabran + 1} ishod={sut.ishod} promeni={(ishod) => promeniSut({ ishod })} />
+          {sut.kretnja && <Kretnje key={izabran} sutevi={[{ kretnja: sut.kretnja, ruka: a.ruka, pogled: a.pogled }]} />}
           {sut.vreme === null
             ? <p>Izbačaj na ovom šutu nije nađen, pa nema brojeva.</p>
-            : <Sazetak mere={MERE_SUTA[a.pogled]} vrednosti={vrednostiIz(a)} izabran={izabran} />}
+            : <Sazetak mere={MERE_SUTA[a.pogled]} udaljenost={a.udaljenost} vrednosti={vrednostiIz(a)} izabran={izabran} />}
         </>
       )}
+      <a className="dugme" href={`#/trening/${dan(a.snimljeno)}`}>Savet za ovaj trening</a>
+      <a className="dugme sporedno" href={`#/uporedi/${a.id}/${izabran + 1}`}>Uporedi šut {izabran + 1} sa drugim</a>
       <button type="button" className="sporedno" onClick={() => promeniSut({ nijeSut: !sut.nijeSut })}>
         {sut.nijeSut ? 'Ipak jeste šut' : 'Ovo nije šut'}
       </button>

@@ -3,6 +3,7 @@
  * Odakle je svaki orijentir i zašto ga neke mere nemaju: docs/struka.md, odeljak 2.
  */
 import { broj } from '../izvestaj.ts';
+import type { Dokaz } from '../izvori.ts';
 import { sekunda, type Sut, type Trenuci, visinaSake } from './sutevi.ts';
 import { druga, medijana, type Pokret, type Strana, tacka, uzmi } from './tacke.ts';
 import { izmeri, MERE, type Osobine, type Pogled, saSmerom } from './uglovi.ts';
@@ -11,6 +12,8 @@ export interface Orijentir {
   tekst: string;
   /** Od i do na skali, a bez granice je beskonačno. Nema je kad izvori ne daju broj. */
   zona?: [number, number];
+  izvori: number[];
+  dokaz: Dokaz;
 }
 
 export interface MeraSuta {
@@ -21,6 +24,9 @@ export interface MeraSuta {
   /** Najmanja i najveća vrednost na prikazu, i šta znače njegovi krajevi. */
   osa: [number, number];
   krajevi: [string, string];
+  /** Za koliko prosek može da bude pogrešan, i koliko merenje samo šeta od šuta do šuta: docs/struka.md, odeljak 5. */
+  greska: number;
+  sum: number;
   ispis: (v: number) => string;
   racunaj: (s: Slucaj) => number | null;
 }
@@ -113,9 +119,11 @@ const RUKA_GORE: MeraSuta = {
   naziv: 'Ruka ostaje gore',
   objasnjenje:
     'Koliko dugo posle izbačaja šaka ostane visoko. Treneri savetuju da ostane gore dok lopta ne stigne do koša, a to je sa slobodnih bacanja oko 0,9 s. Ako se snimak završi pre nego što se ruka spusti, ovo ne može da se izmeri.',
-  orijentir: { tekst: 'dok lopta ne stigne do koša, oko 0,9 s', zona: [0.9, Infinity] },
+  orijentir: { tekst: 'dok lopta ne stigne do koša, oko 0,9 s', zona: [0.9, Infinity], izvori: [10, 17], dokaz: 'treneri' },
   osa: [0, 2],
   krajevi: ['kraće', 'duže'],
+  greska: 0.1,
+  sum: 0.1,
   // Posle šuta se gleda samo svaka desetinka sekunde, pa više decimala ne bi bilo istina.
   ispis: (v) => `${broj(v, 1)} s`,
   racunaj: rukaGore,
@@ -127,9 +135,11 @@ const SA_STRANE: MeraSuta[] = [
     naziv: 'Glava kad lopta krene gore',
     objasnjenje:
       'Glava treba da je okrenuta ka košu, a ne ka lopti. U istraživanju su vrhunski igrači više pogađali kad su ranije i duže gledali u obruč. Obruč je iznad očiju: oko 20° sa slobodnih bacanja, a do 30° sa 3 m. Kamera vidi glavu, ali ne i kuda gledaju oči. Broj može da bude i do 10° manji od pravog.',
-    orijentir: { tekst: 'ka košu, pravo ili do 30° nagore', zona: [0, 30] },
+    orijentir: { tekst: 'ka košu, pravo ili do 30° nagore', zona: [0, 30], izvori: [16, 9], dokaz: 'slabo' },
     osa: [-60, 60],
     krajevi: ['nadole', 'nagore'],
+    greska: 8,
+    sum: 1.5,
     ispis: ispis('strana', 'glava'),
     racunaj: (s) => oko('glava', s, s.dizanje),
   },
@@ -138,9 +148,11 @@ const SA_STRANE: MeraSuta[] = [
     naziv: 'Koleno u najdubljem čučnju',
     objasnjenje:
       '180° je ispružena noga, a manji broj je dublji čučanj. U dva rada o slobodnim bacanjima oko dve trećine odraslih je bilo u ovom rasponu.',
-    orijentir: { tekst: '100–125°', zona: [100, 125] },
+    orijentir: { tekst: '100–125°', zona: [100, 125], izvori: [3, 4], dokaz: 'slabo' },
     osa: [60, 180],
     krajevi: ['dublje', 'pliće'],
+    greska: 3,
+    sum: 2,
     ispis: ispis('strana', 'koleno'),
     racunaj: (s) => (s.cucanj === null ? null : naSlici('koleno', s, s.cucanj)),
   },
@@ -149,9 +161,11 @@ const SA_STRANE: MeraSuta[] = [
     naziv: 'Lakat posle izbačaja',
     objasnjenje:
       'Najviše što se ruka ispruži, 180° je potpuno prava. Odrasli u radu su pri samom izbačaju imali oko 160°, a posle toga se ruka još malo ispruži.',
-    orijentir: { tekst: '160° ili više', zona: [160, 180] },
+    orijentir: { tekst: '160° ili više', zona: [160, 180], izvori: [4], dokaz: 'slabo' },
     osa: [100, 180],
     krajevi: ['savijen', 'ispružen'],
+    greska: 3,
+    sum: 2,
     ispis: ispis('strana', 'lakat'),
     racunaj: (s) => iliNista(Math.max(...izmedju('lakat', s, 0, 0.25))),
   },
@@ -160,9 +174,11 @@ const SA_STRANE: MeraSuta[] = [
     naziv: 'Trup pri izbačaju',
     objasnjenje:
       'Otklon od uspravnog položaja. Odrasli u radu su pri izbačaju bili skoro uspravni. Nagib telefona menja ovaj broj, pa ga aplikacija oduzme kad može da ga vidi: pogledaj „Nagib telefona“.',
-    orijentir: { tekst: 'skoro uspravno, do 5°', zona: [-5, 5] },
+    orijentir: { tekst: 'skoro uspravno, do 5°', zona: [-5, 5], izvori: [4], dokaz: 'srednje' },
     osa: [-30, 30],
     krajevi: ['nazad', 'napred'],
+    greska: 3,
+    sum: 1.5,
     ispis: ispis('strana', 'trup'),
     racunaj: (s) => naSlici('trup', s, s.izbacaj),
   },
@@ -172,6 +188,8 @@ const SA_STRANE: MeraSuta[] = [
     objasnjenje: 'Vreme od najdubljeg čučnja do izbačaja. Važno je da je svaki put slično.',
     osa: [0, 0.6],
     krajevi: ['brže', 'sporije'],
+    greska: 0.03,
+    sum: 0.02,
     ispis: sekundi,
     racunaj: ({ p, izbacaj, cucanj }) => (cucanj === null ? null : sekunda(p, izbacaj) - sekunda(p, cucanj)),
   },
@@ -186,6 +204,8 @@ const SPREDA: MeraSuta[] = [
       'Koliko podlaktica ide u stranu, od lakta do šake, oko četvrt sekunde pre izbačaja. Radovi daju proseke od 8° do 35°, pa nema orijentira.',
     osa: [-60, 60],
     krajevi: ['ka glavi', 'od glave'],
+    greska: 4,
+    sum: 2,
     ispis: ispis('spreda', 'podlaktica-bocno'),
     racunaj: (s) => iliNista(medijana(izmedju('podlaktica-bocno', s, -0.35, -0.12).filter((v) => Math.abs(v) < 90))),
   },
@@ -195,6 +215,8 @@ const SPREDA: MeraSuta[] = [
     objasnjenje: 'Koliko podlaktica ide u stranu, od lakta do šake, kad lopta napušta šaku.',
     osa: [-60, 60],
     krajevi: ['ka glavi', 'od glave'],
+    greska: 4,
+    sum: 1.5,
     ispis: ispis('spreda', 'podlaktica-bocno'),
     racunaj: (s) => iliNista(medijana(izmedju('podlaktica-bocno', s, -0.02, 0.02))),
   },
@@ -203,9 +225,11 @@ const SPREDA: MeraSuta[] = [
     naziv: 'Pomoćna šaka na lopti',
     objasnjenje:
       'Kako je okrenut dlan neposredno pre nego što pomoćna ruka pusti loptu. „Pravo“ je tačno sa strane lopte, kako treneri savetuju. „Ispred lopte“ znači da je šaka prešla na stranu ka košu. Lopta zaklanja deo šake, pa broj može da pogreši i do 20°. Telefon mora da stoji tačno ispred igrača: ako stoji ukoso, broj se pomeri za toliko stepeni.',
-    orijentir: { tekst: 'sa strane lopte, do 30°', zona: [-30, 30] },
+    orijentir: { tekst: 'sa strane lopte, do 30°', zona: [-30, 30], izvori: [18, 26], dokaz: 'treneri' },
     osa: [-90, 90],
     krajevi: ['ispred', 'iza'],
+    greska: 8,
+    sum: 5,
     ispis: saSmerom('iza lopte', 'ispred lopte'),
     racunaj: (s) => dlan(s, -0.25, -0.1),
   },
@@ -214,9 +238,11 @@ const SPREDA: MeraSuta[] = [
     naziv: 'Pomoćna ruka pušta loptu',
     objasnjenje:
       'Pomoćna ruka samo pridržava loptu sa strane i ostaje na njoj do samog izbačaja, a ne gura je. Treneri za to ne daju broj. Kad obe ruke idu gore do kraja, piše „tek pri izbačaju“, i tada pogledaj da li pomoćna gura. Računa se iz pokreta ruku, lopta se još ne prati.',
-    orijentir: { tekst: 'tik pre izbačaja' },
+    orijentir: { tekst: 'tik pre izbačaja', izvori: [18, 20], dokaz: 'treneri' },
     osa: [0, 0.2],
     krajevi: ['kasnije', 'ranije'],
+    greska: 0.015,
+    sum: 0.01,
     ispis: (v) => (v < 0.005 ? 'tek pri izbačaju' : `${sekundi(v)} pre izbačaja`),
     racunaj: pomocnaPusta,
   },
@@ -225,9 +251,11 @@ const SPREDA: MeraSuta[] = [
     naziv: 'Dlan pomoćne ruke posle izbačaja',
     objasnjenje:
       'Kuda je okrenut dlan u prve dve desetinke sekunde posle izbačaja. Treba da ostane okrenut u stranu, ka mestu gde je bila lopta. Kad se okrene ka košu, treneri kažu da je palac verovatno gurnuo loptu. Broj obično pogreši oko 10°, a ponekad i 20°.',
-    orijentir: { tekst: 'u stranu, do 30°', zona: [-30, 30] },
+    orijentir: { tekst: 'u stranu, do 30°', zona: [-30, 30], izvori: [22, 23], dokaz: 'treneri' },
     osa: [-90, 90],
     krajevi: ['od koša', 'ka košu'],
+    greska: 10,
+    sum: 7,
     ispis: saSmerom('ka košu', 'od koša'),
     racunaj: (s) => dlan(s, 0, 0.2),
   },
@@ -236,9 +264,11 @@ const SPREDA: MeraSuta[] = [
     naziv: 'Prsti pomoćne ruke posle izbačaja',
     objasnjenje:
       'Kuda su okrenuti prsti u prvoj desetinki sekunde posle izbačaja. Treneri kažu da šaka ostaje ravna, sa prstima naviše. Prsti ne moraju da budu skupljeni. Da li su ispruženi i da li palac gura loptu ne merimo dovoljno pouzdano, pa za to nema broja. Pogledaj dugmetom „Uvećaj pomoćnu šaku“.',
-    orijentir: { tekst: 'prsti naviše, do 30° u stranu', zona: [-30, 30] },
+    orijentir: { tekst: 'prsti naviše, do 30° u stranu', zona: [-30, 30], izvori: [18, 19, 25], dokaz: 'treneri' },
     osa: [-90, 90],
     krajevi: ['ka lopti', 'od lopte'],
+    greska: 11,
+    sum: 3,
     ispis: ispis('spreda', 'pomocna-saka'),
     racunaj: (s) => iliNista(medijana(izmedju('pomocna-saka', s, 0, 0.12))),
   },
@@ -246,9 +276,11 @@ const SPREDA: MeraSuta[] = [
     id: 'kolena-cucanj',
     naziv: 'Kolena u čučnju',
     objasnjenje: 'Razmak kolena podeljen razmakom članaka. 1 znači koleno iznad članka, a manje od 1 da idu ka unutra.',
-    orijentir: { tekst: '1 ili više, kolena ne idu ka unutra', zona: [1, Infinity] },
+    orijentir: { tekst: '1 ili više, kolena ne idu ka unutra', zona: [1, Infinity], izvori: [12], dokaz: 'nema' },
     osa: [0.5, 2],
     krajevi: ['unutra', 'spolja'],
+    greska: 0.05,
+    sum: 0.05,
     ispis: ispis('spreda', 'kolena'),
     racunaj: (s) => oko('kolena', s, s.cucanj),
   },
@@ -256,9 +288,11 @@ const SPREDA: MeraSuta[] = [
     id: 'stav',
     naziv: 'Širina stava',
     objasnjenje: 'Razmak članaka podeljen razmakom ramena. Treneri savetuju stopala u širini ramena, a to je 1.',
-    orijentir: { tekst: 'oko 1, širina ramena', zona: [0.8, 1.2] },
+    orijentir: { tekst: 'oko 1, širina ramena', zona: [0.8, 1.2], izvori: [8, 10, 18], dokaz: 'treneri' },
     osa: [0, 2],
     krajevi: ['uže', 'šire'],
+    greska: 0.05,
+    sum: 0.03,
     ispis: ispis('spreda', 'stav'),
     racunaj: (s) => oko('stav', s, s.cucanj),
   },
@@ -268,6 +302,8 @@ const SPREDA: MeraSuta[] = [
     objasnjenje: 'Nagib u stranu kad lopta napušta šaku.',
     osa: [-30, 30],
     krajevi: ['pomoćna', 'glavna'],
+    greska: 3,
+    sum: 1,
     ispis: ispis('spreda', 'trup-bocno'),
     racunaj: (s) => iliNista(medijana(izmedju('trup-bocno', s, -0.02, 0.02))),
   },
@@ -277,6 +313,8 @@ const SPREDA: MeraSuta[] = [
     objasnjenje: 'Nagib u stranu kad lopta napušta šaku.',
     osa: [-30, 30],
     krajevi: ['pomoćna', 'glavna'],
+    greska: 3,
+    sum: 1,
     ispis: ispis('spreda', 'glava-bocno'),
     racunaj: (s) => iliNista(medijana(izmedju('glava-bocno', s, -0.02, 0.02))),
   },
@@ -285,12 +323,33 @@ const SPREDA: MeraSuta[] = [
 
 export const MERE_SUTA: Record<Pogled, MeraSuta[]> = { strana: SA_STRANE, spreda: SPREDA };
 
+/**
+ * Koliko lopta leti do koša, u sekundama. Naš račun za izbačaj pod 52° sa 2,1 m visine i obruč na 3,05 m.
+ * Za manje od 2 m se računa kao za 2 m, jer se tako blizu šutira pod većim uglom.
+ */
+export function letLopte(udaljenost: number): number {
+  const d = Math.max(2, udaljenost);
+  const ugao = (52 * Math.PI) / 180;
+  const vodoravno = Math.sqrt((9.81 * d * d) / (2 * (d * Math.tan(ugao) - 0.95)));
+  return d / vodoravno;
+}
+
+/** Koliko ruka treba da ostane gore zavisi od udaljenosti, a ostali orijentiri su isti za sve šuteve. */
+export function orijentirZa(m: MeraSuta, udaljenost: number | null): Orijentir | undefined {
+  if (m.id !== 'ruka-gore' || udaljenost === null || !m.orijentir) return m.orijentir;
+  const t = Math.round(10 * letLopte(udaljenost)) / 10;
+  return { ...m.orijentir, tekst: `dok lopta ne stigne do koša, odavde oko ${broj(t, 1)} s`, zona: [t, Infinity] };
+}
+
 /** Vrednost mere za jedan šut, ili null kad ne može pouzdano da se izmeri. */
 export function izmeriSut(
   mera: MeraSuta, p: Pokret, sut: Sut, t: Trenuci, ruka: Strana, pogled: Pogled, o: Osobine,
 ): number | null {
   return t.izbacaj === null ? null : mera.racunaj({ ...t, izbacaj: t.izbacaj, p, sut, ruka, pogled, o });
 }
+
+/** Samo broj i jedinica, bez smera: „3°“ ili „0,1 s“. */
+export const velicina = (m: MeraSuta, v: number): string => m.ispis(v).match(/^[\d,]+(°| s)?/)?.[0] ?? '';
 
 /** Raspon svih šuteva, bez ponavljanja jedinice i smera: „24° do 36° ka glavi“. */
 export function raspon(mera: MeraSuta, vrednosti: number[]): string {
