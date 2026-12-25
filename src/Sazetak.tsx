@@ -48,7 +48,7 @@ export function Sazetak({ mere, udaljenost, vrednosti, izabran }: {
           <details key={m.id}>
             <summary>
               <span className="naziv">{m.naziv}</span>
-              {v === null ? <em>ne može pouzdano da se izmeri</em> : <strong>{m.ispis(v)}</strong>}
+              {v === null ? <em>{m.nema ?? 'ne može pouzdano da se izmeri'}</em> : <strong>{m.ispis(v)}</strong>}
               <Traka mera={m} zona={orijentir?.zona} vrednosti={vrednosti[i]!} izabran={izabran} />
               <span className="tiho">
                 {orijentir ? `Orijentir: ${orijentir.tekst}.` : 'Nema orijentira.'}

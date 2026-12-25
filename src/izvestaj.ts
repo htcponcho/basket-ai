@@ -82,7 +82,7 @@ export const SNIMAK = ['snimak', 'snimka', 'snimaka'] as const;
 export const TRENING = ['trening', 'treninga', 'treninga'] as const;
 
 export function redoviObrade(m: MerenjeObrade): Red[] {
-  const { saka } = m;
+  const { saka, lopta } = m;
   return [
     ['Obrađuje', m.procesor === 'GPU' ? 'grafički čip (GPU)' : 'procesor (CPU), sporije'],
     ['Priprema', trajanje(m.pripremaMs / 1000)],
@@ -95,6 +95,11 @@ export function redoviObrade(m: MerenjeObrade): Red[] {
       ? [['Pomoćna šaka', 'greska' in saka
         ? `nije merena: ${saka.greska}`
         : `nađena na ${saka.nadjeno} od ${saka.slika} slika, za ${trajanje(saka.ukupnoMs / 1000)}`] satisfies Red]
+      : []),
+    ...(lopta
+      ? [['Lopta', 'greska' in lopta
+        ? `nije praćena: ${lopta.greska}`
+        : `praćena na ${lopta.nadjeno} od ${uzBroj(lopta.sutevi, ['šuta', 'šuta', 'šuteva'])}, ${lopta.slika} slika za ${trajanje(lopta.ukupnoMs / 1000)}`] satisfies Red]
       : []),
   ];
 }

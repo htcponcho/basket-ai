@@ -7,7 +7,7 @@ import { analiza, sut } from './proba-zapisi.ts';
 import { PRAVILA, savetZa } from './saveti.ts';
 import { grupisi } from './trening.ts';
 
-const DOBRO_STRANA = { 'glava-dizanje': 10, 'koleno-cucanj': 110, 'lakat-posle': 170, 'trup-izbacaj': 0, ritam: 0.3, 'ruka-gore': 1.2 };
+const DOBRO_STRANA = { 'ugao-lopte': 60, 'glava-dizanje': 10, 'koleno-cucanj': 110, 'lakat-posle': 170, 'trup-izbacaj': 0, ritam: 0.3, 'ruka-gore': 1.2 };
 const DOBRO_SPREDA = {
   'podlaktica-pre': 10, 'podlaktica-izbacaj': 10, 'pomocna-na-lopti': 0, 'pomocna-pusta': 0.05, 'pomocna-dlan-posle': 0,
   'pomocna-saka-posle': 0, 'kolena-cucanj': 1.2, stav: 1, 'trup-bocno-izbacaj': 0, 'glava-bocno-izbacaj': 0, 'ruka-gore': 1.2,
@@ -42,6 +42,17 @@ describe('savet', () => {
 
   it('ono što je u granicama greške merenja nije razlog za savet', () => {
     expect(savet([strana({ 'trup-izbacaj': -7.5, 'lakat-posle': 158, 'glava-dizanje': -7 })]).savet).toBeNull();
+  });
+
+  it('ravan šut se javlja prema udaljenosti, a strm nikad', () => {
+    const ravan = (ugao: number, udaljenost: number | null) => {
+      const a = strana({ 'ugao-lopte': ugao });
+      return savet([{ ...a, udaljenost }]).savet?.id;
+    };
+    // Sa 3 m je donja granica 50°, a sa slobodnih bacanja 45°. Greška merenja je 3°.
+    expect([ravan(46, 3), ravan(48, 3), ravan(46, 4.2), ravan(41, 4.2), ravan(41, null)]).toEqual(['ravan', undefined, undefined, 'ravan', 'ravan']);
+    expect(ravan(85, 3)).toBeUndefined();
+    expect(savet([strana({ 'ugao-lopte': 40 })]).savet!.vidjeno).toBe('Lopta izlazi iz šake ravno, u proseku pod 40°. Ispod orijentira je na 5 od 5 šuteva.');
   });
 
   it('pomoćna ruka se ne ispravlja mlađima ni kad se uzrast ne zna', () => {

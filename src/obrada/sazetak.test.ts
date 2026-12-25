@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { suter } from './proba-suter.ts';
 import { izmeriSut, MERE_SUTA, odDo, raspon } from './sazetak.ts';
-import { nadjiSuteve, nadjiTrenutke } from './sutevi.ts';
-import { PO_SACI, type Pokret, type Strana } from './tacke.ts';
+import { nadjiSuteve, nadjiTrenutke, type Sut } from './sutevi.ts';
+import { sekunda } from './sutevi.ts';
+import { type Let, PO_SACI, type Pokret, type Strana } from './tacke.ts';
 import { osobine, type Pogled } from './uglovi.ts';
 
 const mera = (pogled: Pogled, id: string) => MERE_SUTA[pogled].find((m) => m.id === id)!;
@@ -64,6 +65,28 @@ describe('mere jednog šuta', () => {
     expect(meri(saSakom(12), 'spreda', 'pomocna-na-lopti')).toBeNull();
     expect(meri(p, 'spreda', 'pomocna-na-lopti')).toBeNull();
     expect(meri(saSakom(2), 'spreda', 'pomocna-dlan-posle', 'leva')).toBeNull();
+  });
+
+  it('ugao izbačaja lopte je ugao putanje u trenutku izbačaja, ispravljen za nagib telefona', () => {
+    const p = suter({ izbacaji: [1.5, 4], trajanje: 6 });
+    const o = osobine(p.tacke, p.vremena.length)!;
+    const [prvi, drugi] = nadjiSuteve(p, o) as [Sut, Sut];
+    const t = nadjiTrenutke(p, prvi, 'desna', 'strana', o);
+    // Pri izbačaju 500 px/s udesno i 700 naviše: atan(700 / 500) = 54,5°.
+    const lopta: Let[] = [{ t: sekunda(p, t.izbacaj!), x: 500, y: 700, vx: 500, vy: -700, r: 18, doo: 2, slika: 8, greska: 0.3 }];
+    const ugao = (sut: Sut, izbacaj: number | null, oo = o, pp: Pokret = { ...p, lopta }) =>
+      izmeriSut(mera('strana', 'ugao-lopte'), pp, sut, { ...t, izbacaj }, 'desna', 'strana', oo);
+
+    expect(ugao(prvi, t.izbacaj)).toBeCloseTo(54.46, 1);
+    // Vrh telefona udesno za 2°, pa lopta koja ide udesno na slici izgleda strmije nego što jeste, a ona ulevo ravnije.
+    expect(ugao(prvi, t.izbacaj, { ...o, nagib: 2 })).toBeCloseTo(56.46, 1);
+    expect(ugao(prvi, t.izbacaj, { ...o, nagib: 2, smer: -1 }, { ...p, lopta: [{ ...lopta[0]!, vx: -500 }] })).toBeCloseTo(52.46, 1);
+    // Kad se izbačaj ručno pomeri malo kasnije, ugao je nešto manji, a kad se pomeri daleko, ne zna se.
+    expect(ugao(prvi, t.izbacaj! + 3)).toBeLessThan(54);
+    expect(ugao(prvi, t.izbacaj! + 20)).toBeNull();
+    // Drugi šut nema svoj let, a bez praćenja nema ga nijedan.
+    expect(ugao(drugi, nadjiTrenutke(p, drugi, 'desna', 'strana', o).izbacaj)).toBeNull();
+    expect(ugao(prvi, t.izbacaj, o, p)).toBeNull();
   });
 
   it('stav se deli širinom ramena, bez obzira na to koliko su dugo ruke bile gore', () => {

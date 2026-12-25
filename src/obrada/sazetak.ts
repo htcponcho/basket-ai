@@ -4,8 +4,9 @@
  */
 import { broj } from '../izvestaj.ts';
 import type { Dokaz } from '../izvori.ts';
+import { ugaoLeta } from './lopta.ts';
 import { sekunda, type Sut, type Trenuci, visinaSake } from './sutevi.ts';
-import { druga, medijana, type Pokret, type Strana, tacka, uzmi } from './tacke.ts';
+import { druga, type Let, medijana, type Pokret, type Strana, tacka, uzmi } from './tacke.ts';
 import { izmeri, MERE, type Osobine, type Pogled, saSmerom } from './uglovi.ts';
 
 export interface Orijentir {
@@ -27,6 +28,8 @@ export interface MeraSuta {
   /** Za koliko prosek može da bude pogrešan, i koliko merenje samo šeta od šuta do šuta: docs/struka.md, odeljak 5. */
   greska: number;
   sum: number;
+  /** Šta piše kad nije izmereno. */
+  nema?: string;
   ispis: (v: number) => string;
   racunaj: (s: Slucaj) => number | null;
 }
@@ -111,6 +114,21 @@ function pomocnaPusta({ p, sut, izbacaj, ruka, o }: Slucaj): number | null {
   return null;
 }
 
+/** Let lopte nađen za ovaj šut. */
+export const letSuta = (p: Pokret, sut: Sut): Let | undefined =>
+  p.lopta?.find((l) => l.t >= sekunda(p, sut.od) - 1e-6 && l.t <= sekunda(p, sut.doo) + 1e-6);
+
+/**
+ * Pod kojim uglom lopta napušta šaku. Nagib telefona samo zakrene celu putanju, pa se na kraju doda.
+ * Kad je izbačaj ručno pomeren daleko od nađenog, putanja više ne kaže ništa o tom trenutku.
+ */
+function ugaoIzbacaja({ p, sut, izbacaj, o }: Slucaj): number | null {
+  const l = letSuta(p, sut);
+  const t = sekunda(p, izbacaj);
+  if (!l || Math.abs(t - l.t) > 0.1) return null;
+  return ugaoLeta(l, t, o.smer) + (o.nagib ?? 0) * o.smer;
+}
+
 const ispis = (pogled: Pogled, id: string) => MERE[pogled].find((m) => m.id === id)!.ispis;
 const sekundi = (v: number) => `${broj(v, 2)} s`;
 
@@ -129,7 +147,26 @@ const RUKA_GORE: MeraSuta = {
   racunaj: rukaGore,
 };
 
+const UGAO_LOPTE: MeraSuta = {
+  id: 'ugao-lopte',
+  naziv: 'Ugao izbačaja lopte',
+  objasnjenje:
+    'Pod kojim uglom lopta napušta šaku: 0° je vodoravno, 90° pravo naviše. Ravna lopta ima manji otvor obruča kroz koji može da prođe, a izbliza se šutira strmije. Izvori se ne slažu: treneri savetuju 45–60°, simulacija slobodnih bacanja daje 52°, a iskusni odrasli su u jednom istraživanju izbacivali pod 66–79°. Ako broja nema, lopta je najčešće prebrzo izašla iz kadra. Kad snimaš sa strane, ostavi bar 1 m praznog iznad ispružene ruke.',
+  orijentir: { tekst: '45–60°, a sa slobodnih bacanja oko 52°', zona: [45, 60], izvori: [20, 9, 28], dokaz: 'slabo' },
+  osa: [30, 90],
+  krajevi: ['ravno', 'strmo'],
+  greska: 3,
+  sum: 1.5,
+  nema: 'lopta se nije dovoljno videla',
+  ispis: (v) => `${broj(v)}°`,
+  racunaj: ugaoIzbacaja,
+};
+
+/** Od ove udaljenosti bliže se šutira primetno strmije. */
+const BLIZU = 4;
+
 const SA_STRANE: MeraSuta[] = [
+  UGAO_LOPTE,
   {
     id: 'glava-dizanje',
     naziv: 'Glava kad lopta krene gore',
@@ -237,7 +274,7 @@ const SPREDA: MeraSuta[] = [
     id: 'pomocna-pusta',
     naziv: 'Pomoćna ruka pušta loptu',
     objasnjenje:
-      'Pomoćna ruka samo pridržava loptu sa strane i ostaje na njoj do samog izbačaja, a ne gura je. Treneri za to ne daju broj. Kad obe ruke idu gore do kraja, piše „tek pri izbačaju“, i tada pogledaj da li pomoćna gura. Računa se iz pokreta ruku, lopta se još ne prati.',
+      'Pomoćna ruka samo pridržava loptu sa strane i ostaje na njoj do samog izbačaja, a ne gura je. Treneri za to ne daju broj. Kad obe ruke idu gore do kraja, piše „tek pri izbačaju“, i tada pogledaj da li pomoćna gura. Računa se iz pokreta ruku, jer se lopta prati samo na snimku sa strane.',
     orijentir: { tekst: 'tik pre izbačaja', izvori: [18, 20], dokaz: 'treneri' },
     osa: [0, 0.2],
     krajevi: ['kasnije', 'ranije'],
@@ -334,11 +371,19 @@ export function letLopte(udaljenost: number): number {
   return d / vodoravno;
 }
 
-/** Koliko ruka treba da ostane gore zavisi od udaljenosti, a ostali orijentiri su isti za sve šuteve. */
+/** Koliko ruka treba da ostane gore i pod kojim uglom se šutira zavisi od udaljenosti, a ostali orijentiri su isti za sve šuteve. */
 export function orijentirZa(m: MeraSuta, udaljenost: number | null): Orijentir | undefined {
-  if (m.id !== 'ruka-gore' || udaljenost === null || !m.orijentir) return m.orijentir;
-  const t = Math.round(10 * letLopte(udaljenost)) / 10;
-  return { ...m.orijentir, tekst: `dok lopta ne stigne do koša, odavde oko ${broj(t, 1)} s`, zona: [t, Infinity] };
+  if (udaljenost === null || !m.orijentir) return m.orijentir;
+  if (m.id === 'ruka-gore') {
+    const t = Math.round(10 * letLopte(udaljenost)) / 10;
+    return { ...m.orijentir, tekst: `dok lopta ne stigne do koša, odavde oko ${broj(t, 1)} s`, zona: [t, Infinity] };
+  }
+  // Donja granica je naš račun: sa 3 m pod 50° lopta u obruč ulazi isto tako ravno kao sa slobodnih bacanja pod 45°.
+  // Gornja je iz istraživanja, gde su sa 2,8 m dečaci u proseku izbacivali pod 69°, a iskusni odrasli pod 79°.
+  if (m.id === 'ugao-lopte' && udaljenost < BLIZU) {
+    return { tekst: 'izbliza strmije, oko 50–80°', zona: [50, 80], izvori: [1, 29], dokaz: 'slabo' };
+  }
+  return m.orijentir;
 }
 
 /** Vrednost mere za jedan šut, ili null kad ne može pouzdano da se izmeri. */

@@ -143,6 +143,22 @@ export const PRAVILA: Pravilo[] = [
     },
   },
   {
+    id: 'ravan',
+    naslov: 'Podigni luk lopte',
+    zasto: 'Ravna lopta ima manji otvor obruča kroz koji može da prođe. Treneri kažu da je šut ravan kad je zglob šake ukočen ili kad se lopta gura ka košu umesto naviše.',
+    vezba: [
+      'Zglob šake savij unazad dok se na njemu ne pojave bore, a lakat drži ispod lopte.',
+      'Misli: prvo gore, pa ka košu. Na kraju pokreta lakat je u visini obrva. Ako je ostao u visini grudi, šut je bio ravan.',
+      'Čistih pogodaka, bez obruča: 10 sa 1 m, 7 sa 1,5 m, 5 sa 2 m, pa 5 sa slobodnih bacanja.',
+    ],
+    izvori: [18, 9, 20],
+    dokaz: 'treneri',
+    nadji: (v) => {
+      const n = van(v, 'ugao-lopte', 'ispod');
+      return n && `Lopta izlazi iz šake ravno, u proseku pod ${n.prosek}. Ispod orijentira je ${n.koliko}.`;
+    },
+  },
+  {
     id: 'kratki',
     naslov: 'Promašaji su kratki: priđi bliže i uzmi snagu iz nogu',
     zasto: 'Kratki šutevi po trenerima dolaze od slabog rada nogu, nedovršenog pokreta ili neujednačenog ritma. Kod mlađih je to često samo manjak snage.',

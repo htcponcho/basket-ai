@@ -35,6 +35,23 @@ export interface Saka {
   dlan: Float32Array;
 }
 
+/** Putanja lopte posle jednog izbačaja, kao kosi hitac. U pikselima i stvarnim sekundama, a naniže je pozitivno. */
+export interface Let {
+  /** Vreme izbačaja, za koje važe mesto i brzina. */
+  t: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** Poluprečnik lopte. */
+  r: number;
+  /** Do kog vremena i na koliko slika se lopta videla. */
+  doo: number;
+  slika: number;
+  /** Koliko ugao šeta kad se izostavi deo slika, u stepenima. */
+  greska: number;
+}
+
 export interface Pokret {
   sirina: number;
   visina: number;
@@ -46,6 +63,8 @@ export interface Pokret {
   tacke: Float32Array;
   /** Pomoćna šaka oko izbačaja. Meri se samo na snimku spreda. */
   saka?: Saka;
+  /** Let lopte na šutevima na kojima se dovoljno vidi. Meri se samo na snimku sa strane. */
+  lopta?: Let[];
 }
 
 export interface T {

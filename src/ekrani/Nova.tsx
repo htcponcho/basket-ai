@@ -16,6 +16,7 @@ const OPIS_RADA: Record<Rad['korak'], string> = {
   skelet: 'Korak 2 od 2: merim',
   provera: 'Još jednom proveravam nejasne slike',
   saka: 'Još merim pomoćnu šaku',
+  lopta: 'Još pratim loptu',
 };
 
 /** Visina igrača i sočiva u centimetrima: sočivo je na sredini između poda i lopte iznad glave. */
@@ -26,7 +27,10 @@ function KakoSeSnima() {
     <details>
       <summary>Kako se snima</summary>
       <ol>
-        <li>Telefon stoji uspravno na stalku, oko 3 m od igrača. U kadar staje celo telo i lopta iznad glave.</li>
+        <li>
+          Telefon stoji uspravno na stalku, spreda oko 3 m od igrača, a sa strane oko 3,5 do 4 m. U kadar staje celo telo i
+          lopta iznad glave.
+        </li>
         <li>
           Sočivo je na sredini između poda i lopte iznad glave:
           <table>
@@ -35,8 +39,10 @@ function KakoSeSnima() {
           </table>
         </li>
         <li>
-          <strong>Sa strane</strong>: tačno sa strane ruke kojom igrač šutira. Vide se koleno, lakat, trup i glava.{' '}
-          <strong>Spreda</strong>: tačno ispred igrača, ne ukoso. Vide se podlaktica, pomoćna ruka i kolena.
+          <strong>Sa strane</strong>: tačno sa strane ruke kojom igrač šutira. Vide se koleno, lakat, trup, glava i ugao pod
+          kojim lopta izlazi iz šake. Za ugao lopte iznad ispružene ruke treba da ostane bar 1 m praznog, a reflektor ili
+          sunce ne smeju da budu iza lopte. <strong>Spreda</strong>: tačno ispred igrača, ne ukoso. Vide se podlaktica,
+          pomoćna ruka i kolena.
         </li>
         <li>Izaberi usporeni snimak (slow motion) u 1080p sa 120 slika u sekundi. Radi i običan snimak sa 60.</li>
         <li>Snimi oko pet šuteva sa istog mesta. Posle svakog šuta ruka ostaje gore dok lopta ne stigne do koša.</li>
@@ -151,7 +157,7 @@ export function Nova({ obrada, skladiste }: { obrada: Obrada; skladiste: Skladis
                 <p className="greska">Ovaj pregledač ne ume da pusti snimak, pa se posle obrade ne bi video. Probaj u Chrome-u.</p>
               )}
               {opis.mozeTacno ? (
-                <button type="button" onClick={() => obrada.obradi(stara?.ruka ?? aktivan.ruka)} disabled={!zastita}>
+                <button type="button" onClick={() => obrada.obradi(stara?.ruka ?? aktivan.ruka, stara?.pogled ?? null)} disabled={!zastita}>
                   {nemaSuteva ? 'Obradi ceo snimak' : 'Obradi snimak'}
                 </button>
               ) : (

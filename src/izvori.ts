@@ -6,6 +6,7 @@ export interface Izvor {
 }
 
 export const IZVORI: Record<number, Izvor> = {
+  1: { ime: 'França i sar. 2021, pregled radova o skok-šutu mladih', vrsta: 'istraživanje', adresa: 'https://www.mdpi.com/1660-4601/18/6/3283' },
   2: { ime: 'Doslednost izbačaja i procenat šuta, 2021, 12 igrača', vrsta: 'istraživanje', adresa: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8256521/' },
   3: { ime: 'Cabarkapa i sar. 2021, 17 odraslih', vrsta: 'istraživanje', adresa: 'https://pdfs.semanticscholar.org/f8cc/3a170fddfea0dae543e01dc3db62f3113240.pdf' },
   4: { ime: 'Cabarkapa i sar. 2023, 34 odrasla', vrsta: 'istraživanje', adresa: 'https://www.frontiersin.org/articles/10.3389/fspor.2023.1208915' },
@@ -23,6 +24,8 @@ export const IZVORI: Record<number, Izvor> = {
   23: { ime: 'GRIND, tehnika šuta (blog prodavca opreme)', vrsta: 'treneri', adresa: 'https://www.grindbasketball.com/blogs/blog/basketball-shooting-form-breakdown' },
   25: { ime: 'Basketball Xpert, šut sa pomoćnom rukom', vrsta: 'treneri', adresa: 'https://basketballxpert.com/drills/details/two-hand-form-shooting-with-the-guide-hand' },
   26: { ime: 'Human Kinetics, odlomak o šutu', vrsta: 'treneri', adresa: 'https://us.humankinetics.com/blogs/excerpt/shooting' },
+  28: { ime: 'Univerzitet Severna Karolina 2009, simulacija slobodnih bacanja', vrsta: 'istraživanje', adresa: 'https://news.ncsu.edu/?p=579' },
+  29: { ime: 'Okazaki i Rodacki 2012, šut sa tri udaljenosti, 10 iskusnih odraslih', vrsta: 'istraživanje', adresa: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3737873' },
 };
 
 /** Koliko je nešto dokazano. Ovo je naša procena iz pročitanih radova: docs/struka.md, odeljak 2. */

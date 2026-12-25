@@ -31,7 +31,7 @@ Sakupljeno 23.12.2026, dopunjeno 25.12.2026. Ocena „koliko je dokazano“ je n
 | Pomoćna ruka: kada se odvaja od lopte i kako tada stoji šaka | spreda | Treneri se slažu: šaka je ravna, sa strane lopte, samo je pridržava, ostaje na njoj do izbačaja i ne gura je, a posle su prsti naviše [18], [19], [20], [25], [26]. Guranje palcem vrti loptu i skreće je levo ili desno [9], [18] | Slabo, nismo našli nijedan rad, ni broj |
 | Kuda je okrenut dlan pomoćne ruke | spreda | Posle izbačaja šaka miruje [25], a dlan ostaje okrenut u stranu [23]. Ako se okrene ka košu, palac je dodao silu [22], [23], [24]. Da je šaka ispred lopte greška ne kaže nijedan izvor, ali treneri traže da bude sa strane [18], [25], [26] | Slabo, samo treneri, a [23] i [24] su blogovi prodavaca opreme |
 | Prsti pomoćne ruke | spreda, gleda se na slici | Dok drže loptu, prsti su opušteno rašireni, jer se skupljenim gubi kontrola [18]. Izvor to kaže za obe ruke zajedno, ne posebno za pomoćnu. Da treba da budu skupljeni ne kaže nijedan. Palac uz kažiprst je vežba protiv guranja palcem [9], [22], [25], a ne pravilo za svaki šut | Slabo, samo treneri |
-| Ugao izbačaja lopte | sa strane, uz praćenje lopte | Preporuke: 52° za slobodna bacanja [15], 45–60° [9]. Najbolji ugao zavisi od igrača i njegovih grešaka [15] | Srednje, ali nema jednog ugla za sve |
+| Ugao izbačaja lopte | sa strane, uz praćenje lopte | Preporuke trenera: 45–60° [9], [20]. Simulacija slobodnih bacanja za izbačaj sa 2,13 m visine: oko 52° [28]. Najbolji ugao zavisi od igrača i njegovih grešaka [15]. Izmereno u proseku: 10 iskusnih odraslih 78,9° sa 2,8 m, 65,6° sa 4,6 m i 69,3° sa 6,4 m [29], a dečaci od 12 godina 68,7° sa 2,8 m i 57,8° sa 6,4 m [1] | Slabo: preporuke, račun i merenja se ne slažu |
 | Ponovljivost svega navedenog | obe | Vidi zaključak 2. Kod promašaja je veća i neusklađenost lakta i šake neposredno pre izbačaja [6] | Najbolje dokazano |
 
 ### Orijentiri koje aplikacija sme da prikaže
@@ -49,6 +49,7 @@ Orijentir važi samo u navedenom trenutku šuta, jer isti ugao u drugom trenutku
 | Lakat | najviše u prvih 0,25 s posle izbačaja | 160° ili više | Pri samom izbačaju je bio oko 160° i kod boljih i kod slabijih [4], a posle toga se ruka još malo ispruži. Sam trenutak izbačaja ne koristimo, jer ga i nalazimo po ispružanju ruke |
 | Trup | izbačaj | skoro uspravno, do 5° napred ili nazad | [4]. Naša greška je oko 3°, pa se manja razlika ne tumači. Nagib telefona se oduzima kad može da se vidi iz pozadine |
 | Razmak kolena spreda | najdublji čučanj | 1 ili više, kolena nisu unutra od članaka | Opis položaja, bez izvora za šut |
+| Ugao izbačaja lopte | izbačaj | sa 4 m i dalje 45–60°, bliže oko 50–80° | Raspon trenera [9], [20], a 52° za slobodna bacanja je iz simulacije [28]. Bliže od 4 m donja granica je naš račun: sa 3 m pod 50° lopta ulazi u obruč isto tako ravno kao sa slobodnih bacanja pod 45° (oko 29°, za izbačaj sa 2,1 m visine). Gornja je iz merenja sa 2,8 m [1], [29]. Dete izbacuje niže, pa mu za isti ulazak u obruč treba veći ugao nego odraslom, a to orijentir ne uračunava |
 | Širina stava | najdublji čučanj | oko 1, širina ramena | Trenerska preporuka [8], [10]. Jedan izvor kaže malo uže od ramena [18], pa je dozvoljeno 0,8–1,2 (raspon smo odredili mi). U radu [4] su stopala bila razmaknuta 30–32 (jedinica u tabeli je pogrešna, verovatno cm), bez razlike između boljih i slabijih |
 | Koliko dugo ruka ostaje gore | posle izbačaja | dok lopta ne stigne do koša | Trenerska preporuka [10]. Koliko je to zavisi od udaljenosti: sa 2 m oko 0,6 s, sa 3 m oko 0,8 s, sa slobodnih bacanja oko 0,9 s, a sa linije za trojku oko 1,3 s (naš račun leta lopte pod 52°, izbačene sa 2,1 m visine) |
 
@@ -100,6 +101,7 @@ Aplikacija ide redom kroz ovu listu i prvo što pouzdano vidi je savet, a ostalo
 | Trup nije uspravan | Prosek preko 5° napred ili nazad | Poravnati stopala ka košu, izbliza se dizati pravo naviše, pomoćnu ruku ne spuštati ranije | [4], [9], [25] |
 | Ruka se spusti rano | Na većini šuteva pre nego što lopta stigne do koša | 30–50 šuteva izbliza, ruka gore dok se izbroji do dva, prsti ka košu | [8], [10], [17] |
 | Lakat se ne ispruži | Prosek ispod 160° posle izbačaja | Prvo naviše pa ka košu, ispružiti do kraja, po potrebi prići bliže | [4], [8], [9], [17] |
+| Šut je ravan | Prosek ispod donje granice orijentira za tu udaljenost | Zglob šake savijen unazad, lakat ispod lopte i na kraju u visini obrva, „prvo gore, pa ka košu“. Čisti pogoci bez obruča: 10 sa 1 m, 7 sa 1,5 m, 5 sa 2 m, 5 sa slobodnih bacanja | [9], [18], [20] |
 | Promašaji su kratki | Bar 5 promašaja, bar 60% kratkih, i to više nego što bi bilo slučajno | Prići bliže, malo dublji čučanj, ispružiti ruku, gađati zadnji deo obruča | [8], [9] |
 | Promašaji idu u stranu | Isto, za levo i desno zajedno | Stopala ka košu, lakat ispod lopte iznad palca noge, šut jednom rukom sa oko 1 m | [8], [9] |
 | Glava nadole kad lopta krene gore | Prosek ispod pravo | Izabrati jedno mesto na obruču i gledati ga dok lopta ne prođe | [9], [10], [16] |
@@ -111,7 +113,7 @@ Za mere sa orijentirom prosek mora da bude van orijentira više nego što merenj
 
 ### Šta kamera ne može da izmeri
 
-- **Koliko jako pomoćna ruka dodiruje loptu.** Vidi se položaj i pokret ruke, a uticaj se procenjuje tek iz skretanja lopte kad je budemo pratili.
+- **Koliko jako pomoćna ruka dodiruje loptu, i da li menja njen pravac.** Vidi se položaj i pokret ruke. Skretanje lopte se vidi samo spreda, a tamo je nepouzdano: kad telefon stoji 15 cm van linije šuta, pravo izbačena lopta izgleda kao da skreće 1,7° (naš račun). Da se ovo proveri, treba snimak na kome pomoćna ruka namerno gura, pa se do tada ništa o tome ne prikazuje.
 - **Da li su prsti pomoćne ruke ispruženi.** Poseban model šake (MediaPipe Hand Landmarker) daje 21 tačku i one leže na prstima, ali savijenost ne meri pouzdano. Od deset slika na kojima je tvrdio da su prsti najviše savijeni, na četiri su bili ravni. I Google navodi da najviše greši na vrhovima prstiju [27]. Zato aplikacija prste samo crta i može da ih uveća.
 - **Da li palac gura loptu.** Vidi se da li palac poslednji napušta loptu i kuda se posle okrene dlan, ali ne i sila. Na tri šuta koja smo pregledali sliku po sliku palac pomoćne ruke je bio uz loptu do oko 0,05 s pre izbačaja, kad su ostali prsti već bili otvoreni.
 - **Kuda gledaju oči.** Vidi se samo položaj glave.
@@ -147,6 +149,7 @@ Za mere sa orijentirom prosek mora da bude van orijentira više nego što merenj
   | Bočni nagib trupa i glave | 1° |
   | Smer prstiju pomoćne ruke | 3° |
   | Dlan pomoćne ruke | 5° na lopti, 7° posle |
+  | Ugao izbačaja lopte | 1,5° |
   | Od čučnja do izbačaja | 0,02 s |
   | Kad pomoćna ruka pušta loptu | 0,01 s |
   | Razmak kolena, širina stava | 0,05 i 0,03 |
@@ -156,6 +159,21 @@ Za mere sa orijentirom prosek mora da bude van orijentira više nego što merenj
 - **Nagib telefona** (25.12.2026) ne piše u snimku, pa se traži na slici. Sabere se do 12 slika, izbaci sve što se pomera, a od ostalog se uzmu prave, skoro uspravne ivice: stubovi, prozori, vrata, zgrade. Važi nagib oko koga se slažu bar tri takve stvari, ili dve dugačke. Kad ih nema ili tvrde različito, piše da nagib nije poznat i ništa se ne oduzima. Od naše ručne procene se na pet snimaka razlikuje 0–0,3°. Od 60 slika koje smo namerno zakrenuli za 2–7° na 56 je pogodio uz grešku do 0,5°, a za četiri je rekao da ne zna. To ipak ne znači da je nagib toliko tačan: na snimcima sa strane stubovi pokazuju 1,7–1,9°, a ivičnjak oko 0,5°, pa nešto od toga nije pravo i iz snimka ne može da se vidi šta. Svi snimci su sa istog igrališta, pa ovo treba proveriti i na drugom. Može i ručno da se podesi. Nagib napred ili nazad se ne ispravlja, jer uglove skoro ne menja: do 10° nagiba manje od pola stepena (naš račun). Tada se uspravne stvari u slici razilaze, pa se zato gleda nagib na mestu igrača. Na našim snimcima sa strane trup je pri izbačaju 4–9° nazad ako se veruje stubovima, a oko 1° više ako se veruje ivičnjaku.
 - **Libela** (25.12.2026) je pouzdanija od pozadine, jer nagib daje senzor telefona. Pamti se samo dok telefon bar sekundu i po miruje, a snimku pripada poslednje očitavanje pre njega, najviše sat vremena staro. Kad se od pozadine razlikuje 1,5° ili više, aplikacija to napiše, jer je stalak možda pomeren. Sam senzor može da greši za deo stepena, pa u aplikaciji piše kako se to proveri na stolu. Nije još provereno na pravom telefonu.
 - **Dlan pomoćne ruke** (25.12.2026) se računa iz zgloba i korena kažiprsta i malog prsta, gde model šake najmanje greši [27]. Nemamo snimak sa poznatim uglom, pa smo ga uporedili sa širinom šake na slici: kad se dlan okrene ka kameri, šaka je šira. Smer se slaže na svih 10 šuteva. Drugo poređenje, iz širine šake na snimcima spreda i sa strane, daje posle izbačaja prosečno 39°, isto koliko i model. Dok je šaka na lopti ovo je grublje, jer model nije predviđen za šaku koja drži predmet [27]. Slike na kojima model levu šaku proglasi za desnu se odbacuju, a za broj trebaju bar tri slike. Radi samo spreda. Telefon mora da stoji tačno ispred igrača, jer se broj pomeri za onoliko stepeni koliko telefon stoji u stranu.
+- **Ugao izbačaja lopte** (25.12.2026) se računa iz leta lopte u prvoj četvrtini sekunde posle izbačaja. Lopta je ono što se na slici razlikuje od mirne pozadine, pa telefon mora da stoji na stalku. Ne traži se na svakoj slici posebno, nego se traži kosi hitac koji najbolje objašnjava sve slike zajedno, jer je lopta na pojedinim slikama mutna, slabo osvetljena ili presečena ivicom kadra. Broj se daje samo kad je putanja moguća: lopta kreće iznad šake, brzinom 4,6–13 m/s, vidi se na bar pet slika i na putu bar jednog svog prečnika, i mnogo je jasnija od istog kruga pored putanje. Inače piše da se lopta nije dovoljno videla.
+  - Provera sa poznatim uglom: na prave slike sa naših snimaka smo dodali loptu istog izgleda kao prava, koja leti pod uglom od 42° do 62°. Po 50 pokušaja za svaki uslov, i nijedan nije pogrešio više od 2°.
+
+    | Uslov | Izmereno | Najveća greška |
+    |---|---|---|
+    | Kako je snimljeno, noću, lopta brzo izađe iz kadra | 19 od 50 | 0,7° |
+    | 45 cm više praznog iznad šake | 42 od 50 | 0,4° |
+    | 45 cm više praznog i tri puta jači kontrast | 50 od 50 | 0,3° |
+    | Kraća ekspozicija | 50 od 50 | 0,3° |
+    | 60 slika u sekundi | 40 od 50 | 0,6° |
+    | 30 slika u sekundi | 22 od 50 | 0,8° |
+
+  - Provera bez lopte: 410 pokušaja na mestima gde lopte nema, i nijednom nije prijavljen ugao.
+  - Na 15 šuteva sa strane na našim snimcima ugao je izmeren na četiri, 52–59° na slici, a sa uračunatim nagibom telefona 50–57°. Na ostalim lopta prebrzo izađe iz kadra.
+  - Stvarna greška je veća od greške računa: kad telefon stoji 10° van pravog ugla na pravac šuta, ugao se pomeri za do 2° (naš račun), a i nagib telefona napred ili nazad doda stepen ili dva. Zato u aplikaciji piše 3°.
 - **Lopta ispred lica:** kad se snima spreda, model na nekim slikama zameni loptu za glavu i pomeri ceo gornji deo tela, a pri tome tvrdi da sve dobro vidi. Prepoznaje se po dužini trupa, koja se tada promeni za više od 15%. Na takvim slikama telo tražimo iznova, a ako ni to ne uspe, gornji deo tela se ne prikazuje i ne meri. Na najtežem snimku je tako ostalo oko 3% slika.
 - **Broj slika u sekundi:** pri izbačaju se lakat dečaka opruža oko 600°/s [1], a na našim snimcima odrasle osobe 630–840°/s. Razlika između dva susedna frejma je oko 20–28° na 30 fps, 10–14° na 60, 5–7° na 120 i oko 3° na 240. Zato snimamo na **120 fps**.
 - **Ublažavanje:** podrhtavanje tačaka se uklanja gledanjem 50 ms pre i posle svake slike, bez kašnjenja. Ublažavanje ugrađeno u MediaPipe kasni 10–24 ms i pri izbačaju pomera ugao lakta i do 21°, pa ga ne koristimo.
@@ -205,3 +223,5 @@ Zato aplikacija:
 25. Basketball Xpert, šut sa pomoćnom rukom (trenerska vežba): https://basketballxpert.com/drills/details/two-hand-form-shooting-with-the-guide-hand
 26. Human Kinetics, odlomak o šutu, Miniscalco i Kot: https://us.humankinetics.com/blogs/excerpt/shooting
 27. Google, opis modela šake, 2021: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Hand%20Tracking%20(Lite_Full)%20with%20Fairness%20Oct%202021.pdf
+28. Univerzitet Severna Karolina 2009, simulacija slobodnih bacanja (Tran i Silverberg). Isto opisuje Silverberg 2018: https://www.scientificamerican.com/article/the-math-behind-the-perfect-free-throw/ . Vest univerziteta: https://news.ncsu.edu/?p=579
+29. Okazaki i Rodacki 2012, skok-šut sa 2,8, 4,6 i 6,4 m, 10 iskusnih odraslih: https://pmc.ncbi.nlm.nih.gov/articles/PMC3737873

@@ -3,7 +3,7 @@ import { type Izbori, izracunaj, libelaZa, type OSutu, pocetniIzbori, vrednostiI
 import { Izbor, IzborIshoda, IzborSuta, OSnimku } from './delovi.tsx';
 import { broj, opisNagiba, type Red, sati } from './izvestaj.ts';
 import type { Nalaz, OpisSnimka } from './obrada/poruke.ts';
-import { MERE_SUTA } from './obrada/sazetak.ts';
+import { letSuta, MERE_SUTA } from './obrada/sazetak.ts';
 import { NAJVECI_NAGIB } from './obrada/nagib.ts';
 import { nacrtajSkelet, nacrtajUspravno } from './obrada/skelet.ts';
 import { sekunda } from './obrada/sutevi.ts';
@@ -53,6 +53,8 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
   );
   const { izbori, o, nadjeni, trenuci } = r;
   const { pogled, ruka } = izbori;
+  // „Lopta se nije dovoljno videla“ sme da piše samo kad je lopta tražena.
+  const zaPrikaz = pokret.lopta ? MERE_SUTA[pogled] : MERE_SUTA[pogled].map((m) => ({ ...m, nema: undefined }));
   const zapis = useMemo(() => zaIstoriju(nalaz, opis, r, 0), [nalaz, opis, r]);
   const vrednosti = useMemo(() => vrednostiIz(zapis), [zapis]);
 
@@ -108,11 +110,15 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
         const kretanje = izbacaj === null || dizanje === null
           ? []
           : [`lopta kreće gore ${odIzbacaja(sekunda(pokret, dizanje) - sekunda(pokret, izbacaj))}`];
+        const l = letSuta(pokret, sutevi[k]!);
+        const lopta = l
+          ? [`lopta praćena na ${l.slika} slika, ${broj(1000 * (l.doo - l.t))} ms, šetanje ugla ${broj(l.greska, 1)}°`]
+          : [];
         const mere = MERE_SUTA[pogled].map((m, i) => {
           const v = vrednosti[i]![k]!;
           return `${m.naziv}: ${v === null ? 'nije izmereno' : m.ispis(v)}`;
         });
-        return [naziv, [...pomeren, ...kretanje, ...mere].join('; ')];
+        return [naziv, [...pomeren, ...kretanje, ...lopta, ...mere].join('; ')];
       }),
     ],
   }));
@@ -372,7 +378,7 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
           ) : trenutak.izbacaj === null ? (
             <p>Izbačaj na ovom šutu nije nađen, pa nema brojeva. Možeš da ga postaviš iznad.</p>
           ) : (
-            <Sazetak mere={MERE_SUTA[pogled]} udaljenost={izbori.udaljenost} vrednosti={vrednosti} izabran={izabran} />
+            <Sazetak mere={zaPrikaz} udaljenost={izbori.udaljenost} vrednosti={vrednosti} izabran={izabran} />
           )}
         </>
       )}
@@ -383,6 +389,12 @@ export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
           <p className="tiho">Pomoćna šaka je merena za drugu ruku. Da se izmeri ova, izaberi snimak ponovo.</p>
         )}
         <Izbor naziv="Snimano" vrednost={pogled} ponuda={[['strana', 'Sa strane'], ['spreda', 'Spreda']]} promeni={(p) => promeni({ pogled: p })} />
+        {pogled === 'strana' && nalaz.osobine.pogled === 'spreda' && !pokret.lopta && sutevi.length > 0 && (
+          <p className="tiho">Let lopte nije meren, jer je snimak prvo prepoznat kao snimak spreda. Da se izmeri, izaberi snimak ponovo.</p>
+        )}
+        {pogled === 'spreda' && nalaz.osobine.pogled === 'strana' && !pokret.saka && sutevi.length > 0 && (
+          <p className="tiho">Pomoćna šaka nije merena, jer je snimak prvo prepoznat kao snimak sa strane. Da se izmeri, izaberi snimak ponovo.</p>
+        )}
       </section>
 
       <details open={!sutevi.length}>

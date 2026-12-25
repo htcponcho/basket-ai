@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Korak, MerenjeObrade, Nalaz, Odgovor, OpisSnimka } from './obrada/poruke.ts';
 import type { Strana } from './obrada/tacke.ts';
+import type { Pogled } from './obrada/uglovi.ts';
 import { useBudanEkran } from './useBudanEkran.ts';
 import { useRadnik } from './useRadnik.ts';
 
@@ -86,12 +87,13 @@ export function useObrada(naNalaz: (nalaz: Nalaz, opis: OpisSnimka) => void) {
       posalji({ vrsta: 'opis', snimak: f });
       obicnoPustanje(f).then((r) => izabran.current === f && setObicanRadi(r));
     },
-    obradi(ruka: Strana | null) {
+    /** Ruka i pogled su ono što je već upisano uz ovaj snimak ili igrača, a null kad treba da se prepoznaju iz snimka. */
+    obradi(ruka: Strana | null, pogled: Pogled | null) {
       if (!snimak || !opis) return;
       setGreska(null);
       setNemaSuteva(false);
       setRad({ korak: 'priprema' });
-      posalji({ vrsta: 'obrada', snimak, opis, ceo: nemaSuteva, ruka });
+      posalji({ vrsta: 'obrada', snimak, opis, ceo: nemaSuteva, ruka, pogled });
     },
     prekini() {
       prekini();

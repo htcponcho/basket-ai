@@ -8,15 +8,16 @@ import {
 } from 'mediabunny';
 import { blokadaRadi, pratiBlokirano } from '../zastita/provera.ts';
 import { brzinaKamere, opsezi, statistikaFrejmova, umanji, usporenje } from './frejmovi.ts';
+import { kadarSuta, nadjiLet, type SlikeSuta, uSnimku } from './lopta.ts';
 import { nagibIzLinija, sabiracPozadine, uspravneLinije } from './nagib.ts';
 import type { MerenjeObrade, Odgovor, OpisSnimka, Procesor, Zahtev } from './poruke.ts';
 import { isecakSake, SAKA_POSLE_S, SAKA_PRE_S, upisiSaku } from './saka.ts';
-import { nadjiSuteve, nadjiTrenutke, pogodiRuku, type Sut } from './sutevi.ts';
+import { nadjiSuteve, nadjiTrenutke, pogodiRuku, sekunda, type Sut } from './sutevi.ts';
 import {
-  BROJ_TACAKA, druga, GORNJI_DEO, imaTelo, medijana, najblizaSlika, PO_SACI, PO_SLICI, POLJA, type Pokret, type Saka,
+  BROJ_TACAKA, druga, GORNJI_DEO, imaTelo, type Let, medijana, najblizaSlika, PO_SACI, PO_SLICI, POLJA, type Pokret, type Saka,
   type Strana, tacka, uzmi,
 } from './tacke.ts';
-import { type Osobine, osobine, skeletMoguc } from './uglovi.ts';
+import { type Osobine, osobine, type Pogled, skeletMoguc } from './uglovi.ts';
 import { popuniIzmedju, ublaziDeo } from './ublazavanje.ts';
 import { vremeSnimanja } from './vreme.ts';
 
@@ -164,7 +165,43 @@ async function izmeriSaku(
   }
 }
 
-async function obradi(snimak: File, opis: OpisSnimka, ceo: boolean, upisanaRuka: Strana | null): Promise<void> {
+/** Traži let lopte posle svakog izbačaja i upisuje ga u `p.lopta`. */
+async function pratiLoptu(
+  slike: VideoSampleSink, opis: OpisSnimka, p: Pokret, sutevi: Sut[], ruka: Strana, o: Osobine,
+): Promise<MerenjeObrade['lopta']> {
+  const pocetak = performance.now();
+  const korak = korakZa(opis, MERENJE_FPS);
+  const kadrovi = sutevi.flatMap((s) => {
+    const { izbacaj } = nadjiTrenutke(p, s, ruka, 'strana', o);
+    const kadar = izbacaj === null ? null : kadarSuta(p, izbacaj, ruka, o, korak);
+    return kadar ? [{ ...kadar, t: sekunda(p, izbacaj!) }] : [];
+  });
+  const ukupno = kadrovi.reduce((z, k) => z + k.slike.length, 0);
+  const lopta: Let[] = [];
+  let slika = 0;
+  for (const { slike: trazene, visina, razmera, ruka: saka, t } of kadrovi) {
+    // Slika se umanjuje tačno za `razmera`, a poslednji red i kolona platna mogu da budu samo delom pokriveni.
+    const [w, h] = [p.sirina * razmera, visina * razmera];
+    const ulaz: SlikeSuta = { sirina: Math.ceil(w), visina: Math.ceil(h), vremena: [], rgba: [] };
+    const crtez = new OffscreenCanvas(ulaz.sirina, ulaz.visina).getContext('2d', { willReadFrequently: true })!;
+    for await (const uzorak of slike.samplesAtTimestamps(trazene.map((i) => p.vremena[i]! + 1e-4))) {
+      if (!uzorak) continue;
+      uzorak.draw(crtez, 0, 0, p.sirina, visina, 0, 0, w, h);
+      ulaz.vremena.push(sekunda(p, najblizaSlika(p.vremena, uzorak.timestamp)) - t);
+      ulaz.rgba.push(crtez.getImageData(0, 0, ulaz.sirina, ulaz.visina).data);
+      uzorak.close();
+      if (++slika % 5 === 0) posalji({ vrsta: 'napredak', korak: 'lopta', uradjeno: slika, ukupno });
+    }
+    const l = nadjiLet(ulaz, saka);
+    if (l) lopta.push(uSnimku(l, razmera, t));
+  }
+  p.lopta = lopta;
+  return { sutevi: sutevi.length, nadjeno: lopta.length, slika, ukupnoMs: performance.now() - pocetak };
+}
+
+async function obradi(
+  snimak: File, opis: OpisSnimka, ceo: boolean, upisanaRuka: Strana | null, upisanPogled: Pogled | null,
+): Promise<void> {
   const pocetakPripreme = performance.now();
   const { model, procesor } = await napraviModel('pose_landmarker_heavy.task', (wasm, baseOptions) =>
     PoseLandmarker.createFromOptions(wasm, { baseOptions, runningMode: 'VIDEO', numPoses: 1 }));
@@ -286,12 +323,15 @@ async function obradi(snimak: File, opis: OpisSnimka, ceo: boolean, upisanaRuka:
 
     for (const [od, doo] of delovi) ublaziDeo(p, od, doo, korak);
 
-    // 4. Spreda i pomoćna šaka. Sa strane je zaklanja ruka kojom se šutira.
+    // 4. Spreda pomoćna šaka, a sa strane let lopte. Sa strane pomoćnu šaku zaklanja ruka kojom se šutira,
+    // a spreda lopta ide pravo ka kameri ili od nje, pa se njen ugao ne vidi. Ako ovo ne uspe, ostalo i dalje važi.
     let saka: MerenjeObrade['saka'];
-    if (o.pogled === 'spreda' && sutevi.length) {
-      saka = await izmeriSaku(slike, opis, p, sutevi, upisanaRuka ?? pogodiRuku(p, sutevi, o), o).catch((greska) => ({
-        greska: greska instanceof Error ? greska.message : String(greska),
-      }));
+    let lopta: MerenjeObrade['lopta'];
+    if (sutevi.length) {
+      const ruka = upisanaRuka ?? pogodiRuku(p, sutevi, o);
+      const uhvati = (greska: unknown) => ({ greska: greska instanceof Error ? greska.message : String(greska) });
+      if ((upisanPogled ?? o.pogled) === 'spreda') saka = await izmeriSaku(slike, opis, p, sutevi, ruka, o).catch(uhvati);
+      else lopta = await pratiLoptu(slike, opis, p, sutevi, ruka, o).catch(uhvati);
     }
     const merenje: MerenjeObrade = {
       procesor,
@@ -304,6 +344,7 @@ async function obradi(snimak: File, opis: OpisSnimka, ceo: boolean, upisanaRuka:
       pripremaMs,
       poSliciMs,
       saka,
+      lopta,
       ukupnoMs: performance.now() - pocetakPripreme,
     };
     const prenos = [p.vremena.buffer, p.tacke.buffer, ...(p.saka ? [p.saka.tacke.buffer, p.saka.dlan.buffer] : [])];
@@ -325,7 +366,7 @@ self.onmessage = async (e: MessageEvent<Zahtev>) => {
   try {
     if (!(await zasticen)) throw new Error('Blokada spoljnih adresa ne radi, pa se snimak ne otvara.');
     if (z.vrsta === 'opis') posalji({ vrsta: 'opis', opis: await opisi(z.snimak) });
-    else await obradi(z.snimak, z.opis, z.ceo, z.ruka);
+    else await obradi(z.snimak, z.opis, z.ceo, z.ruka, z.pogled);
   } catch (greska) {
     posalji({ vrsta: 'greska', poruka: greska instanceof Error ? greska.message : String(greska) });
   }

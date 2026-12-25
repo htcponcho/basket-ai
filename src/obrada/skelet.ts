@@ -1,4 +1,5 @@
-import { type Deo, druga, OKO, PO_SACI, type Pokret, type Strana, type T, tacka, uzmi } from './tacke.ts';
+import { mestoLopte } from './lopta.ts';
+import { type Deo, druga, type Let, OKO, PO_SACI, type Pokret, type Strana, type T, tacka, uzmi } from './tacke.ts';
 import { NAJMANJA_VIDLJIVOST } from './uglovi.ts';
 
 const RUKA: [Deo, Deo][] = [['rame', 'lakat'], ['lakat', 'saka'], ['saka', 'prsti']];
@@ -9,6 +10,9 @@ const PRSTI = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 1
 
 const GLAVNA_RUKA = '#ffb02e';
 const TELO = '#3df0b4';
+const LOPTA = '#fff';
+/** Putanja se vidi i kad se video zaustavi malo posle nego što je lopta izašla iz kadra. */
+const PUTANJA_POSLE_S = 0.5;
 
 /** Crta skelet preko platna. Glavna ruka je istaknuta. Delovi koje model slabo vidi se ne crtaju. */
 export function nacrtajSkelet(c: CanvasRenderingContext2D, p: Pokret, slika: number, glavna: Strana, debljina = 1): void {
@@ -46,6 +50,35 @@ export function nacrtajSkelet(c: CanvasRenderingContext2D, p: Pokret, slika: num
       return { x: x!, y: y!, v: Number.isNaN(x) ? 0 : 1 };
     };
     for (const niz of PRSTI) niz.slice(1).forEach((k, i) => linija(prst(niz[i]!), prst(k), TELO, osnovna * 0.5));
+  }
+  c.restore();
+  const vreme = p.vremena[slika]! / p.usporenje;
+  const l = p.lopta?.find((x) => vreme >= x.t - 1e-6 && vreme <= x.doo + PUTANJA_POSLE_S);
+  if (l) nacrtajLoptu(c, l, vreme, kx, ky, osnovna);
+}
+
+/** Isprekidana putanja kojom je lopta prošla dok se videla, i krug na mestu gde je na ovoj slici. */
+function nacrtajLoptu(c: CanvasRenderingContext2D, l: Let, vreme: number, kx: number, ky: number, osnovna: number): void {
+  c.save();
+  c.lineCap = 'round';
+  const crtaj = (boja: string, siroko: number, crtice: number[]) => {
+    c.strokeStyle = boja;
+    c.lineWidth = siroko;
+    c.setLineDash(crtice);
+    c.stroke();
+  };
+  const putanja = Array.from({ length: 21 }, (_, k) => mestoLopte(l, l.t + (k / 20) * (l.doo - l.t)));
+  c.beginPath();
+  putanja.forEach(({ x, y }, k) => (k ? c.lineTo(x * kx, y * ky) : c.moveTo(x * kx, y * ky)));
+  const crtice = [osnovna * 2.5, osnovna * 2.5];
+  crtaj('#000a', osnovna * 1.9, crtice);
+  crtaj(LOPTA, osnovna, crtice);
+  if (vreme <= l.doo + 1e-6) {
+    const { x, y } = mestoLopte(l, vreme);
+    c.beginPath();
+    c.ellipse(x * kx, y * ky, l.r * kx, l.r * ky, 0, 0, 2 * Math.PI);
+    crtaj('#000a', osnovna * 1.9, []);
+    crtaj(LOPTA, osnovna, []);
   }
   c.restore();
 }

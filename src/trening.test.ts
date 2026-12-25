@@ -52,6 +52,8 @@ describe('ocena jedne mere', () => {
     expect(od(2).orijentir!.zona![0]).toBe(0.6);
     expect(od(6.75).orijentir!.zona![0]).toBe(1.3);
     expect(od(null).orijentir!.zona![0]).toBe(0.9);
+    const ugao = (udaljenost: number | null) => oceni(mera('ugao-lopte'), grupa('ugao-lopte', Array(5).fill(47), udaljenost)).nalaz!.polozaj;
+    expect([ugao(2), ugao(4), ugao(6.75), ugao(null)]).toEqual(['granica', 'u', 'u', 'u']);
     expect(od(6.75).nalaz!.polozaj).toBe('ispod');
   });
 });
