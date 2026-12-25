@@ -5,6 +5,7 @@ import { broj, datum, SUT, uzBroj } from '../izvestaj.ts';
 import { Ikona } from '../Ikona.tsx';
 import { Ikonica } from '../Ikonica.tsx';
 import { tr } from '../jezik.ts';
+import { stanjeKopije } from '../kopija.ts';
 import { dan, imeIgraca, odVrste, poDanima, pravi, type SacuvanSut, ucinak, uzrast, VRSTE, vrsteNa } from '../podaci.ts';
 import { savetZa } from '../saveti.ts';
 import { grupisi } from '../trening.ts';
@@ -90,7 +91,7 @@ export function Pocetna({ skladiste: { podaci, aktivan }, obrada: { rad, rezulta
         <Polje na="#/nova" ikona="snimak" naslov={tr('Nova analiza', 'New analysis')} opis={tr('Učitaj video šutiranja', 'Load a video of your shots')} glavno />
         <Polje na="#/istorija" ikona="istorija" naslov={tr('Istorija', 'History')} opis={tr('Prethodni treninzi', 'Past sessions')} />
         <Polje na="#/napredak" ikona="napredak" naslov={tr('Napredak', 'Progress')} opis={tr('Poređenje treninga', 'Compare sessions')} />
-        <Polje na="#/kopija" ikona="kopija" naslov={tr('Rezervna kopija', 'Backup')} opis={tr('Izvoz i uvoz podataka', 'Export and import data')} />
+        <Polje na="#/kopija" ikona="kopija" naslov={tr('Rezervna kopija', 'Backup')} opis={stanjeKopije(podaci!.analize)} />
       </nav>
 
       {poslednji && (

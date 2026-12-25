@@ -15,9 +15,19 @@ Web aplikacija za telefon koja iz snimka košarkaškog šuta meri pokret tela.
 - Radi i bez interneta, pošto se jednom preuzme (oko 54 MB), i može da se doda kao ikonica na telefon ili računar.
 - Prikazuje skelet preko snimka, sliku po sliku, a na snimku spreda i prste pomoćne ruke oko izbačaja.
 - Pamti igrače i istoriju: brojeve svakog šuta, udaljenost i da li je šut bio pogodak ili promašaj. Snimci i slike se ne čuvaju.
-- Podaci su samo na uređaju. Mogu da se izvezu u jedan fajl, obrišu i vrate.
+- Podaci su samo na uređaju. Mogu da se izvezu u jedan fajl, obrišu i vrate, a početna podseća kad nešto još nije u kopiji.
 - Na srpskom je i na engleskom. Jezik se menja klizačem SRB–ENG gore desno, a stručni izrazi su provereni u izvorima na oba jezika.
 - Šta se meri, odakle su podaci i koliko merenje greši: [docs/struka.md](docs/struka.md).
+
+## Bezbednost i oporavak
+
+- Nema servera, baze ni naloga, pa sa interneta nema čemu da se pristupi. Javni su samo kod i prazna aplikacija, a podaci su u pregledaču na uređaju.
+- Kad se jednom preuzme, aplikacija radi i ako sajt nestane. Sam sajt čuva GitHub nalog: ko može da pošalje izmenu na granu `main`, može i da promeni aplikaciju.
+- Rezervna kopija i snimak se čitaju kao nepoznati fajlovi. Nemoguće vrednosti se ne primaju, a od cele kopije se preskače samo snimak koji je pokvaren.
+- Kad neki ekran ne može da se prikaže, umesto bele strane stoji poruka, i podaci i tada mogu da se izvezu.
+- Alati za objavljivanje su zaključani na tačnu izmenu, a skripte biblioteka se pri instalaciji ne pokreću.
+- Svi sajtovi istog naloga na `github.io` dele podatke u pregledaču, pa na ovaj nalog ne treba postavljati drugi sajt sa tuđim kodom.
+- Obrisan repozitorijum vlasnik može da vrati u roku od 90 dana, ili da kod sa svog računara pošalje u nov. Na istoj adresi podaci na uređaju ostaju, a na drugoj se vraćaju iz rezervne kopije.
 
 ## Pokretanje
 

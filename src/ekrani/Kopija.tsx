@@ -1,51 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Potvrda, Zaglavlje } from '../delovi.tsx';
-import { kratakDatum, megabajta, type Reci, sati, SNIMAK, uzBroj } from '../izvestaj.ts';
+import { kratakDatum, type Reci, sati, SNIMAK, uzBroj } from '../izvestaj.ts';
 import { porukaGreske, tr } from '../jezik.ts';
-import { imeIgraca, napraviKopiju, type Podaci, procitajKopiju, spoji } from '../podaci.ts';
+import { izvezi, poslednjaKopija, vanKopije } from '../kopija.ts';
+import { imeIgraca, type Kopija as Procitana, otvoriKopiju, type Podaci, spoji } from '../podaci.ts';
 import type { Skladiste } from '../usePodaci.ts';
 
-const KLJUC = 'poslednja-kopija';
 const IGRACA: Reci = { sr: ['igrač', 'igrača', 'igrača'], en: ['player', 'players'] };
 
 /** Na primer: 24. 12. 2026. u 9:05. */
 const kada = (vreme: number) => tr(`${kratakDatum(vreme)} u ${sati(vreme)}`, `${kratakDatum(vreme)} at ${sati(vreme)}`);
 
-function preuzmi(sadrzaj: string, ime: string) {
-  const adresa = URL.createObjectURL(new Blob([sadrzaj], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = adresa;
-  a.download = ime;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(adresa), 60_000);
-}
-
 export function Kopija({ skladiste }: { skladiste: Skladiste }) {
   const podaci = skladiste.podaci!;
-  const [poslednja, setPoslednja] = useState(() => Number(localStorage.getItem(KLJUC)) || null);
-  const [procitana, setProcitana] = useState<(Podaci & { napravljena: number }) | null>(null);
+  const [poslednja, setPoslednja] = useState(poslednjaKopija);
+  const [procitana, setProcitana] = useState<Procitana | null>(null);
   /** Tekst se pravi pri crtanju, da poruka koja je na ekranu promeni jezik zajedno sa ostalim. */
   const [poruka, setPoruka] = useState<{ tekst: () => string; lose?: boolean } | null>(null);
-  const posle = podaci.analize.filter((a) => a.izmenjeno > (poslednja ?? 0)).length;
+  /** Da li je pregledač obećao da podatke neće sam obrisati. Null dok se ne zna. */
+  const [trajno, setTrajno] = useState<boolean | null>(null);
+  const posle = vanKopije(podaci.analize, poslednja);
+  const imaSnimaka = podaci.analize.length > 0;
 
-  function izvezi() {
-    const sada = Date.now();
-    const sadrzaj = napraviKopiju(podaci, sada);
-    const ime = `${tr('rezervna-kopija-basket-ai', 'basket-ai-backup')}-${new Date(sada).toLocaleDateString('sv')}.json`;
-    preuzmi(sadrzaj, ime);
-    localStorage.setItem(KLJUC, String(sada));
-    setPoslednja(sada);
-    setPoruka({
-      tekst: () => `${tr('Kopija je među preuzetim fajlovima', 'The backup is in your downloads')}: ${ime} (${megabajta(sadrzaj.length)}).`,
-    });
-  }
+  useEffect(() => {
+    if (imaSnimaka) navigator.storage?.persist?.().then(setTrajno, () => undefined);
+  }, [imaSnimaka]);
 
   async function otvori(f: File | undefined) {
     setPoruka(null);
     setProcitana(null);
     if (!f) return;
     try {
-      setProcitana(procitajKopiju(await f.text()));
+      setProcitana(await otvoriKopiju(f));
     } catch (e) {
       setPoruka({ tekst: () => tr(porukaGreske(e)), lose: true });
     }
@@ -65,6 +51,7 @@ export function Kopija({ skladiste }: { skladiste: Skladiste }) {
   }
 
   const izmenjeno = uzBroj(posle, SNIMAK);
+  const zamenjuje = procitana ? spoji(podaci, procitana).zamenjenih : 0;
   const sve = [uzBroj(podaci.igraci.length, IGRACA), uzBroj(podaci.analize.length, SNIMAK)] as const;
   return (
     <>
@@ -87,7 +74,27 @@ export function Kopija({ skladiste }: { skladiste: Skladiste }) {
             </>
           )}
         </p>
-        <button type="button" onClick={izvezi}>{tr('Napravi kopiju', 'Make a backup')}</button>
+        {trajno === false && (
+          <p>
+            {tr(
+              'Kad uređaju ponestane mesta, pregledač sme sam da obriše ove podatke. Obično ih čuva ako aplikaciju dodaš kao ikonicu i otvaraš je sa nje.',
+              'When the device runs low on space, the browser may delete this data on its own. It usually keeps it if you add the app as an icon and open it from there.',
+            )}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            try {
+              setPoruka({ tekst: izvezi(podaci) });
+              setPoslednja(poslednjaKopija());
+            } catch (e) {
+              setPoruka({ tekst: () => tr(porukaGreske(e)), lose: true });
+            }
+          }}
+        >
+          {tr('Napravi kopiju', 'Make a backup')}
+        </button>
       </section>
 
       <section>
@@ -116,6 +123,17 @@ export function Kopija({ skladiste }: { skladiste: Skladiste }) {
               {uzBroj(procitana.igraci.length, IGRACA)} ({procitana.igraci.map(imeIgraca).join(', ')}) {tr('i', 'and')}{' '}
               {uzBroj(procitana.analize.length, SNIMAK)}.
             </p>
+            {procitana.ostecenih > 0 && (
+              <p>{tr('Oštećeno je i ne može da se vrati', 'Damaged and cannot be restored')}: {uzBroj(procitana.ostecenih, SNIMAK)}.</p>
+            )}
+            {zamenjuje > 0 && (
+              <p>
+                {tr(
+                  `Zameniće ono što je ovde, jer je u kopiji novije: ${uzBroj(zamenjuje, SNIMAK)}.`,
+                  `It will replace what is here, because the backup has newer versions: ${uzBroj(zamenjuje, SNIMAK)}.`,
+                )}
+              </p>
+            )}
             <button type="button" onClick={() => vrati(procitana)}>{tr('Vrati podatke', 'Restore data')}</button>
           </>
         )}

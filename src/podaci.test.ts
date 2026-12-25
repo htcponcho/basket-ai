@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BROJEVA_KRETNJE } from './obrada/kretnja.ts';
 import {
-  aktivanIgrac, type Analiza, bezSameGodine, dan, type Igrac, jesteVrsta, napraviKopiju, odVrste, poDanima, type Podaci, pravi, procitajKopiju,
+  aktivanIgrac, type Analiza, bezSameGodine, dan, type Igrac, jesteVrsta, napraviKopiju, odVrste, otvoriKopiju, poDanima, type Podaci, pravi, procitajKopiju,
   PRVI, type SacuvanSut, spoji, ucinak, uzrast, vrstaSuta, vrsteNa,
 } from './podaci.ts';
 
@@ -27,29 +27,71 @@ describe('rezervna kopija', () => {
   };
 
   it('vraća tačno ono što je sačuvano', () => {
-    const { napravljena, ...isto } = procitajKopiju(napraviKopiju(podaci, 123));
-    expect(napravljena).toBe(123);
-    expect(isto).toEqual(podaci);
+    expect(procitajKopiju(napraviKopiju(podaci, 123))).toEqual({ ...podaci, napravljena: 123, ostecenih: 0 });
   });
+
+  type Sirovo = { napravljena: unknown; igraci: Record<string, unknown>[]; analize: (Record<string, unknown> & { sutevi: Record<string, unknown>[] })[] };
+  const izmenjena = (f: (z: Sirovo) => void, p = podaci) => {
+    const z = JSON.parse(napraviKopiju(p, 1)) as Sirovo;
+    f(z);
+    return procitajKopiju(JSON.stringify(z));
+  };
 
   it('odbija tuđ, oštećen i noviji fajl', () => {
     for (const los of ['', 'zdravo', '[]', 'null', '{"vrsta":"nesto"}']) expect(() => procitajKopiju(los)).toThrow('nije rezervna kopija');
     const dobra = napraviKopiju(podaci, 1);
     expect(() => procitajKopiju(dobra.replace('"verzija":2', '"verzija":3'))).toThrow('novije verzije');
-    const pokvari = (f: (z: { igraci: unknown[]; analize: Record<string, unknown>[] }) => void) => {
-      const z = JSON.parse(dobra);
-      f(z);
-      return () => procitajKopiju(JSON.stringify(z));
+    for (const deo of ['igraci', 'analize'] as const) expect(() => izmenjena((z) => { z[deo] = {} as never; }), deo).toThrow('oštećena');
+    for (const v of [1e300, -1, 'juče']) expect(() => izmenjena((z) => { z.napravljena = v; })).toThrow('oštećena');
+    // Kad ne može da se pročita nijedan snimak, bolje je to reći nego prijaviti da je sve vraćeno.
+    expect(() => izmenjena((z) => { for (const a of z.analize) a.pogled = 'odozgo'; })).toThrow('oštećena');
+  });
+
+  it('preskače samo pokvaren snimak, a broji i nemoguće vrednosti, jer bi neke od njih oborile svaki ekran', () => {
+    const vreme = [1e300, -1, Date.UTC(2100, 0) + 1, 'juče'];
+    const slucajevi: Record<string, unknown[]> = {
+      pogled: ['odozgo'], vrsta: ['zakucavanje'], snimljeno: vreme, izmenjeno: vreme, id: ['', 'a/b', 'a#b', 'a'.repeat(101)], igrac: ['nema ga'],
+      fps: [-5, 1e300], udaljenost: [-1, 1e300], nagib: [1e300], metoda: [0, 1e300], sutevi: [undefined, [], Array(2001).fill(sut())],
     };
-    expect(pokvari((z) => { z.analize[0]!.pogled = 'odozgo'; })).toThrow('oštećena');
-    expect(pokvari((z) => { z.analize[0]!.snimljeno = 'juče'; })).toThrow('oštećena');
-    expect(pokvari((z) => { delete z.analize[1]!.sutevi; })).toThrow('oštećena');
-    expect(pokvari((z) => { (z.analize[0]!.sutevi as SacuvanSut[])[0]!.kretnja = 'AAAA' as never; })).toThrow('oštećena');
-    for (const rodjen of ['2014', '2014-13', '2014-5', 'maj 2014.', true]) {
-      expect(pokvari((z) => { (z.igraci[0] as Record<string, unknown>).rodjen = rodjen; })).toThrow('oštećena');
+    const uSutu: Record<string, unknown[]> = {
+      vreme: [1e300], dizanje: [-1e300], mere: [null, { stav: 1e308 }, { stav: null }], kretnja: ['AAAA'], ishod: ['mozda'],
+    };
+    const ostalo = { igraci: podaci.igraci, analize: podaci.analize.slice(1), napravljena: 1, ostecenih: 1 };
+    const probaj = (polja: Record<string, unknown[]>, gde: (z: Sirovo) => Record<string, unknown>) => {
+      for (const [polje, vrednosti] of Object.entries(polja)) {
+        for (const v of vrednosti) expect(izmenjena((z) => { gde(z)[polje] = v; }), `${polje}: ${JSON.stringify(v)?.slice(0, 40)}`).toEqual(ostalo);
+      }
+    };
+    probaj(slucajevi, (z) => z.analize[0]!);
+    probaj(uSutu, (z) => z.analize[0]!.sutevi[0]!);
+  });
+
+  it('zbog nečitljivog podatka o igraču ne gubi njegove snimke', () => {
+    const { igraci, analize, ostecenih } = izmenjena((z) => Object.assign(z.igraci[0]!, { ime: 5, rodjen: '9999-12', ruka: 'obe', izmenjeno: 1e300 }));
+    expect(igraci[0]).toEqual({ id: 'a', ime: '?', rodjen: null, ruka: null, izmenjeno: 0 });
+    expect([analize, ostecenih]).toEqual([podaci.analize, 0]);
+    for (const rodjen of ['2014', '2014-13', '2014-5', 'maj 2014.', '0000-01', true, 2014]) {
+      expect(izmenjena((z) => { z.igraci[0]!.rodjen = rodjen; }).igraci[0], String(rodjen)).toEqual({ ...igrac('a'), rodjen: null });
     }
-    // Analiza bez svog igrača.
-    expect(pokvari((z) => { z.igraci.pop(); })).toThrow('oštećena');
+    // Bez igrača nema ni kome da pripadaju.
+    expect(izmenjena((z) => { z.igraci.pop(); })).toMatchObject({ igraci: [podaci.igraci[0]], ostecenih: 1 });
+  });
+
+  it('prima i najneobičnije što aplikacija može da sačuva', () => {
+    const krajnosti = analiza('4102444800000-86400', {
+      snimljeno: Date.UTC(2100, 0), fps: 960, udaljenost: 28, nagib: -90, metoda: 9, napomena: 'a'.repeat(500),
+      sutevi: [sut({ vreme: 3600, dizanje: -30, mere: { stav: 5000, 'mera iz neke buduće verzije': -720 } }), ...Array.from({ length: 1200 }, () => sut())],
+    });
+    const sve = { igraci: [igrac('a'), PRVI, igrac(crypto.randomUUID(), 0)], analize: [krajnosti, analiza('0-2', { snimljeno: 0, izmenjeno: 0, fps: 0 })] };
+    expect(izmenjena(() => undefined, sve)).toEqual({ ...sve, napravljena: 1, ostecenih: 0 });
+  });
+
+  it('tuđ fajl odbija po prvim znakovima, a da ga ceo ne učita', async () => {
+    const film = new Blob(['{"film": 1}']);
+    const ceo = vi.spyOn(film, 'text');
+    await expect(otvoriKopiju(film)).rejects.toThrow('nije rezervna kopija');
+    expect(ceo).not.toHaveBeenCalled();
+    expect((await otvoriKopiju(new Blob([napraviKopiju(podaci, 5)]))).napravljena).toBe(5);
   });
 
   it('čita i kopiju iz vremena kad se vrsta šuta nije razlikovala', () => {
@@ -57,8 +99,6 @@ describe('rezervna kopija', () => {
     delete z.analize[0].vrsta;
     const { analize } = procitajKopiju(JSON.stringify(z));
     expect(analize.map((a) => [a.vrsta, vrstaSuta(a)])).toEqual([[null, 'mesto'], ['skok', 'skok'], ['mesto', 'mesto'], ['kretanje', 'kretanje']]);
-    z.analize[0].vrsta = 'zakucavanje';
-    expect(() => procitajKopiju(JSON.stringify(z))).toThrow('oštećena');
   });
 
   it('čita i kopiju iz vremena kad se upisivala samo godina rođenja, ali bez te godine', () => {

@@ -60,8 +60,9 @@ export function useObrada(naNalaz: (nalaz: Nalaz, opis: OpisSnimka) => void) {
       }
       case 'nalaz':
         setRezultat({ nalaz: o.nalaz, merenje: o.merenje });
-        naNalaz(o.nalaz, opis!);
-        return setRad(null);
+        // Pre obračuna: ako on padne, na ekranu ostaje poruka, a ne traka napretka bez kraja.
+        setRad(null);
+        return naNalaz(o.nalaz, opis!);
       case 'nemaSuteva':
         setNemaSuteva(true);
         return setRad(null);

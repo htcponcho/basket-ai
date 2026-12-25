@@ -41,5 +41,8 @@ describe('jezik', () => {
     expect(porukaGreske(new Greska('nema', 'none'))).toEqual({ sr: 'nema', en: 'none' });
     expect(porukaGreske(new TypeError('x is undefined'))).toEqual({ sr: 'x is undefined', en: 'x is undefined' });
     expect(porukaGreske('prekid')).toEqual({ sr: 'prekid', en: 'prekid' });
+    const uvod = { sr: 'Nije uspelo', en: 'It failed' };
+    expect(porukaGreske(new Error('no moov box'), uvod)).toEqual({ sr: 'Nije uspelo: no moov box', en: 'It failed: no moov box' });
+    expect(porukaGreske(new Greska('nema', 'none'), uvod)).toEqual({ sr: 'nema', en: 'none' });
   });
 });

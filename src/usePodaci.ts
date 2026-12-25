@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as baza from './baza.ts';
 import { type Dvojezicno, porukaGreske } from './jezik.ts';
+import { zapamceno, zapamti } from './pamcenje.ts';
 import { type Analiza, aktivanIgrac, type Podaci, PRVI } from './podaci.ts';
 
 const KLJUC = 'igrac';
@@ -14,7 +15,7 @@ function dopuni<T extends { id: string }>(stari: T[], novi: T[] = []): T[] {
 export function usePodaci() {
   const [podaci, setPodaci] = useState<Podaci | null>(null);
   const [greska, setGreska] = useState<Dvojezicno | null>(null);
-  const [izabran, setIzabran] = useState(() => localStorage.getItem(KLJUC));
+  const [izabran, setIzabran] = useState(() => zapamceno(KLJUC));
 
   const javiGresku = (e: unknown) => {
     const { sr, en } = porukaGreske(e);
@@ -61,7 +62,7 @@ export function usePodaci() {
     greska,
     aktivan: aktivanIgrac(podaci?.igraci ?? [], izabran),
     izaberiIgraca(id: string) {
-      localStorage.setItem(KLJUC, id);
+      zapamti(KLJUC, id);
       setIzabran(id);
     },
     upisi,

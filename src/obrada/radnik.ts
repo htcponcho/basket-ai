@@ -6,7 +6,7 @@ import { FilesetResolver, HandLandmarker, PoseLandmarker, type PoseLandmarkerRes
 import {
   ALL_FORMATS, BlobSource, EncodedPacketSink, Input, type InputVideoTrack, type VideoSample, VideoSampleSink,
 } from 'mediabunny';
-import { Greska, porukaGreske } from '../jezik.ts';
+import { type Dvojezicno, Greska, porukaGreske } from '../jezik.ts';
 import { blokadaRadi, pratiBlokirano } from '../zastita/provera.ts';
 import { brzinaKamere, opsezi, statistikaFrejmova, umanji, usporenje } from './frejmovi.ts';
 import { kadarSuta, nadjiLet, type SlikeSuta, uSnimku } from './lopta.ts';
@@ -20,7 +20,7 @@ import {
 } from './tacke.ts';
 import { type Osobine, osobine, osobineOko, osobineSuta, type Pogled, skeletMoguc } from './uglovi.ts';
 import { popuniIzmedju, ublaziDeo } from './ublazavanje.ts';
-import { vremeSnimanja } from './vreme.ts';
+import { vremeFajla, vremeSnimanja } from './vreme.ts';
 
 /** Koliko slika u stvarnoj sekundi se gleda dok se traže šutevi. Na probnim snimcima ih nađe sve i sa pet. */
 const PREGLED_FPS = 10;
@@ -83,7 +83,7 @@ async function opisi(snimak: File): Promise<OpisSnimka> {
       fpsKamere,
       usporenje: usporenje(frejmovi.fps, fpsKamere),
       mozeTacno: await traka.canDecode(),
-      snimljeno: (await vremeSnimanja(snimak)) ?? snimak.lastModified,
+      snimljeno: (await vremeSnimanja(snimak)) ?? vremeFajla(snimak),
     };
   } finally {
     ulaz.dispose();
@@ -379,6 +379,11 @@ pratiBlokirano((adresa) => posalji({ vrsta: 'blokirano', adresa }));
 const zasticen = blokadaRadi();
 zasticen.then((blokada) => posalji({ vrsta: 'spreman', blokada }));
 
+const NIJE_USPELO: Record<Zahtev['vrsta'], Dvojezicno> = {
+  opis: { sr: 'Snimak ne može da se pročita, možda je oštećen ili nije ceo', en: 'The clip cannot be read, it may be damaged or incomplete' },
+  obrada: { sr: 'Obrada snimka nije uspela', en: 'Processing the clip failed' },
+};
+
 self.onmessage = async (e: MessageEvent<Zahtev>) => {
   const z = e.data;
   try {
@@ -391,6 +396,6 @@ self.onmessage = async (e: MessageEvent<Zahtev>) => {
     if (z.vrsta === 'opis') posalji({ vrsta: 'opis', opis: await opisi(z.snimak) });
     else await obradi(z.snimak, z.opis, z.ceo, z.ruka, z.pogled);
   } catch (greska) {
-    posalji({ vrsta: 'greska', poruka: porukaGreske(greska) });
+    posalji({ vrsta: 'greska', poruka: porukaGreske(greska, NIJE_USPELO[z.vrsta]) });
   }
 };

@@ -11,6 +11,7 @@ import { Podesavanja } from './ekrani/Podesavanja.tsx';
 import { SacuvanaAnaliza } from './ekrani/SacuvanaAnaliza.tsx';
 import { Trening } from './ekrani/Trening.tsx';
 import { Uporedi } from './ekrani/Uporedi.tsx';
+import { HvatacGresaka } from './HvatacGresaka.tsx';
 import { tr } from './jezik.ts';
 import { jesteVrsta, oznakaSnimka } from './podaci.ts';
 import { useStrana } from './strana.ts';
@@ -22,7 +23,8 @@ export function App() {
   const jezik = useJezik();
   const skladiste = usePodaci();
   const { podaci, aktivan, greska } = skladiste;
-  const [ekran, id, redni] = useStrana();
+  const strana = useStrana();
+  const [ekran, id, redni] = strana;
   const bezMreze = useBezMreze();
 
   const obrada = useObrada((nalaz, opis) => {
@@ -52,16 +54,18 @@ export function App() {
     <main>
       {greska && <p className="greska" role="alert">{tr(greska)}</p>}
       {podaci && (
-        analiza ? <SacuvanaAnaliza key={analiza.id} analiza={analiza} skladiste={skladiste} />
-        : ekran === 'nova' ? <Nova obrada={obrada} skladiste={skladiste} />
-        : ekran === 'istorija' || ekran === 'analiza' ? <Istorija vrsta={izabrana} skladiste={skladiste} />
-        : ekran === 'napredak' ? <Napredak vrsta={izabrana} skladiste={skladiste} />
-        : ekran === 'trening' ? <Trening pocetak={Number(id)} vrsta={izabrana} skladiste={skladiste} />
-        : ekran === 'uporedi' ? <Uporedi key={id} id={id!} redni={redni} skladiste={skladiste} />
-        : ekran === 'kopija' ? <Kopija skladiste={skladiste} />
-        : ekran === 'igraci' ? <Igraci skladiste={skladiste} />
-        : ekran === 'podesavanja' ? <Podesavanja zastita={obrada.zastita} bezMreze={bezMreze} />
-        : <Pocetna skladiste={skladiste} obrada={obrada} bezMreze={bezMreze} />
+        <HvatacGresaka adresa={strana.join('/')}>
+          {analiza ? <SacuvanaAnaliza key={analiza.id} analiza={analiza} skladiste={skladiste} />
+            : ekran === 'nova' ? <Nova obrada={obrada} skladiste={skladiste} />
+            : ekran === 'istorija' || ekran === 'analiza' ? <Istorija vrsta={izabrana} skladiste={skladiste} />
+            : ekran === 'napredak' ? <Napredak vrsta={izabrana} skladiste={skladiste} />
+            : ekran === 'trening' ? <Trening pocetak={Number(id)} vrsta={izabrana} skladiste={skladiste} />
+            : ekran === 'uporedi' ? <Uporedi key={id} id={id!} redni={redni} skladiste={skladiste} />
+            : ekran === 'kopija' ? <Kopija skladiste={skladiste} />
+            : ekran === 'igraci' ? <Igraci skladiste={skladiste} />
+            : ekran === 'podesavanja' ? <Podesavanja zastita={obrada.zastita} bezMreze={bezMreze} />
+            : <Pocetna skladiste={skladiste} obrada={obrada} bezMreze={bezMreze} />}
+        </HvatacGresaka>
       )}
     </main>
   );

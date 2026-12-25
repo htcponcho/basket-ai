@@ -13,6 +13,7 @@ import { Podesavanja } from './ekrani/Podesavanja.tsx';
 import { SacuvanaAnaliza } from './ekrani/SacuvanaAnaliza.tsx';
 import { Trening } from './ekrani/Trening.tsx';
 import { Uporedi } from './ekrani/Uporedi.tsx';
+import { Pad } from './HvatacGresaka.tsx';
 import { Ikonica } from './Ikonica.tsx';
 import { type Dvojezicno, type Jezik, promeniJezik } from './jezik.ts';
 import { PrikazLibele } from './Libela.tsx';
@@ -122,6 +123,7 @@ const EKRANI: Record<string, () => ReactElement> = {
     },
   ]))),
   kopija: () => <Kopija skladiste={skladiste(treninzi)} />,
+  ...Object.fromEntries(['istorija', 'kopija'].map((adresa) => [`pad ${adresa}`, () => <Pad greska={{ sr: 'a', en: 'b' }} adresa={adresa} />])),
   ...Object.fromEntries(['iPhone', 'Android Mobile'].flatMap((u) => ([null, 'treba', 'odbijena', 'ima'] as const).map((dozvola) => [
     `libela ${u} ${dozvola}`, () => {
       otvoriNa(u, true);

@@ -1,4 +1,5 @@
 /** Libela: nagib telefona iz njegovog senzora, da se stalak poravna pre snimanja. */
+import { zapamceno, zapamti } from './pamcenje.ts';
 
 const STEPEN = 180 / Math.PI;
 /** Do ovoliko stepeni ulevo ili udesno telefon stoji dovoljno pravo. Greška merenja uglova tela je više puta veća. */
@@ -95,7 +96,7 @@ export function zaSnimak(lista: Ocitavanje[], snimljeno: number, vodoravno: bool
 
 export function procitajOcitavanja(): Ocitavanje[] {
   try {
-    const l: unknown = JSON.parse(localStorage.getItem(KLJUC) ?? '[]');
+    const l: unknown = JSON.parse(zapamceno(KLJUC) ?? '[]');
     return Array.isArray(l)
       ? l.filter((o) => [o?.od, o?.doo, o?.nagib].every(Number.isFinite)).map((o) => ({ ...o, vodoravno: o.vodoravno === true }))
       : [];
@@ -104,6 +105,4 @@ export function procitajOcitavanja(): Ocitavanje[] {
   }
 }
 
-export function sacuvajOcitavanja(lista: Ocitavanje[]) {
-  localStorage.setItem(KLJUC, JSON.stringify(lista));
-}
+export const sacuvajOcitavanja = (lista: Ocitavanje[]): void => zapamti(KLJUC, JSON.stringify(lista));

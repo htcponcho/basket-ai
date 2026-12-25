@@ -3,6 +3,12 @@ const OD_1904 = 2_082_844_800;
 const MOOV = 0x6d6f6f76;
 const MVHD = 0x6d766864;
 
+/** Posle ovoga je sigurno pokvaren zapis. Još mnogo veći broj ne može ni da se ispiše kao datum. */
+export const NAJKASNIJE = Date.UTC(2100, 0);
+
+/** Vreme samog fajla, za snimak u kome ne piše kad je nastao. */
+export const vremeFajla = ({ lastModified }: Pick<File, 'lastModified'>): number => Math.min(Math.max(lastModified, 0), NAJKASNIJE);
+
 /**
  * Kada je snimak nastao, u milisekundama od 1970, iz zaglavlja mp4 fajla. Null kad tamo ne piše.
  * Vreme samog fajla nije pouzdano, jer se menja kad se snimak kopira ili podeli.
@@ -19,8 +25,8 @@ export async function vremeSnimanja(snimak: Blob): Promise<number | null> {
       if (m.byteLength < 24 || m.getUint32(4) !== MVHD) return null;
       const sekundi = m.getUint8(8) === 1 ? Number(m.getBigUint64(12)) : m.getUint32(12);
       const vreme = (sekundi - OD_1904) * 1000;
-      // Neki programi tu upišu nulu.
-      return vreme > Date.UTC(2010) ? vreme : null;
+      // Neki programi tu upišu nulu, a neki mesno vreme umesto svetskog, pa sme da bude i do dana unapred.
+      return vreme > Date.UTC(2010) && vreme < Date.now() + 86_400_000 ? vreme : null;
     }
     mesto += duzina;
   }

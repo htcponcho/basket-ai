@@ -79,7 +79,10 @@ export function sati(vreme: number): string {
 }
 
 const datumPo = (sr: Intl.DateTimeFormatOptions, en = sr) => (vreme: number): string =>
-  new Intl.DateTimeFormat(tr('sr-Latn', 'en-GB'), tr(sr, en)).format(vreme);
+  // Nemoguće vreme može da stigne iz adrese, a formatiranje bi tada oborilo ceo ekran.
+  Number.isNaN(new Date(vreme).getTime())
+    ? tr('nepoznat datum', 'unknown date')
+    : new Intl.DateTimeFormat(tr('sr-Latn', 'en-GB'), tr(sr, en)).format(vreme);
 
 /** Na primer: četvrtak, 24. decembar 2026. */
 export const datum = datumPo({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

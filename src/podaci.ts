@@ -4,6 +4,7 @@ import { izTeksta, type Kretnja, uTekst } from './obrada/kretnja.ts';
 import type { Vrsta } from './obrada/skok.ts';
 import type { Strana } from './obrada/tacke.ts';
 import type { Pogled } from './obrada/uglovi.ts';
+import { NAJKASNIJE } from './obrada/vreme.ts';
 
 export interface Igrac {
   id: string;
@@ -162,45 +163,63 @@ export function napraviKopiju(p: Podaci, sada: number): string {
   });
 }
 
-/** Čitanje nepoznatih podataka: svako polje mora da bude onakvo kakvo ga aplikacija pravi. */
+/**
+ * Čitanje nepoznatih podataka: svako polje mora da bude onakvo kakvo ga aplikacija pravi. Granice su mnogo šire od
+ * svega što može da se izmeri, pa se odbija samo nemoguće. Nemoguć datum bi, na primer, oborio svaki ekran na kome piše.
+ */
 type Zapis = Record<string, unknown>;
 function greska(): never {
   throw new Greska('Kopija je oštećena, pa ništa nije vraćeno.', 'The backup is damaged, so nothing was restored.');
 }
 const zapis = (v: unknown): Zapis => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Zapis) : greska());
-const niz = (v: unknown): unknown[] => (Array.isArray(v) ? v : greska());
+const niz = (v: unknown, najmanje: number, najvise: number): unknown[] =>
+  (Array.isArray(v) && v.length >= najmanje && v.length <= najvise ? v : greska());
 const tekst = (v: unknown, najduze = 2000): string => (typeof v === 'string' && v.length <= najduze ? v : greska());
-const broj = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : greska());
+const broj = (od: number, doo: number) => (v: unknown): number => (typeof v === 'number' && v >= od && v <= doo ? v : greska());
 const daNe = (v: unknown): boolean => (typeof v === 'boolean' ? v : greska());
 const iliNull = <T>(v: unknown, f: (v: unknown) => T): T | null => (v === null ? null : f(v));
 const jedno = <T extends string | number>(ponuda: readonly T[]) => (v: unknown): T => (ponuda.includes(v as T) ? (v as T) : greska());
+/** Null umesto greške, za ono bez čega ostatak kopije i dalje vredi. */
+const akoMoze = <T>(f: (v: unknown) => T) => (v: unknown): T | null => {
+  try {
+    return f(v);
+  } catch {
+    return null;
+  }
+};
 
 const STRANE = ['desna', 'leva'] as const;
-const oznaka = (v: unknown) => tekst(v, 100) || greska();
+const oblik = (o: RegExp) => (v: unknown): string => (o.test(tekst(v)) ? (v as string) : greska());
+/** Oznaka je i deo adrese ekrana, pa u njoj ne sme da bude znakova koji bi je presekli. */
+const oznaka = oblik(/^[\w.-]{1,100}$/);
+const vreme = broj(0, NAJKASNIJE);
+/** U sekundama, najviše dan pre ili posle. */
+const trenutak = broj(-86_400, 86_400);
 
-const mesecRodjenja = (v: unknown): string => (/^\d{4}-(0[1-9]|1[0-2])$/.test(tekst(v)) ? (v as string) : greska());
+const mesecRodjenja = oblik(/^(19|20)\d{2}-(0[1-9]|1[0-2])$/);
 
+/** Što ne može da se pročita ostaje neupisano, jer bi bez igrača propali i svi njegovi snimci. */
 const procitajIgraca = (v: unknown): Igrac => {
-  const z = bezSameGodine(zapis(v) as unknown as Igrac);
+  const z = zapis(v);
   return {
     id: oznaka(z.id),
-    ime: tekst(z.ime, 100),
-    rodjen: iliNull(z.rodjen, mesecRodjenja),
-    ruka: iliNull(z.ruka, jedno(STRANE)),
-    izmenjeno: broj(z.izmenjeno),
+    ime: akoMoze((ime) => tekst(ime, 100))(z.ime) || '?',
+    rodjen: akoMoze(mesecRodjenja)(z.rodjen),
+    ruka: akoMoze(jedno(STRANE))(z.ruka),
+    izmenjeno: akoMoze(vreme)(z.izmenjeno) ?? 0,
   };
 };
 
 const procitajSut = (v: unknown): SacuvanSut => {
   const z = zapis(v);
   return {
-    vreme: iliNull(z.vreme, broj),
-    dizanje: iliNull(z.dizanje, broj),
-    cucanj: iliNull(z.cucanj, broj),
+    vreme: iliNull(z.vreme, trenutak),
+    dizanje: iliNull(z.dizanje, trenutak),
+    cucanj: iliNull(z.cucanj, trenutak),
     rucno: daNe(z.rucno),
     nijeSut: daNe(z.nijeSut),
     ishod: iliNull(z.ishod, jedno(Object.keys(ISHODI) as Ishod[])),
-    mere: Object.fromEntries(Object.entries(zapis(z.mere)).map(([k, x]) => [tekst(k, 100), broj(x)])),
+    mere: Object.fromEntries(Object.entries(zapis(z.mere)).map(([k, x]) => [tekst(k, 100), broj(-1e9, 1e9)(x)])),
     kretnja: iliNull(z.kretnja, (k) => izTeksta(tekst(k, 50_000)) ?? greska()),
   };
 };
@@ -210,44 +229,60 @@ const procitajAnalizu = (v: unknown): Analiza => {
   return {
     id: oznaka(z.id),
     igrac: oznaka(z.igrac),
-    snimljeno: broj(z.snimljeno),
-    izmenjeno: broj(z.izmenjeno),
+    snimljeno: vreme(z.snimljeno),
+    izmenjeno: vreme(z.izmenjeno),
     pogled: jedno(['strana', 'spreda'] as const)(z.pogled),
     vrsta: iliNull(z.vrsta ?? null, jedno(Object.keys(VRSTE) as Vrsta[])),
     ruka: jedno(STRANE)(z.ruka),
     smer: jedno([1, -1] as const)(z.smer),
-    udaljenost: iliNull(z.udaljenost, broj),
-    nagib: iliNull(z.nagib, broj),
+    udaljenost: iliNull(z.udaljenost, broj(0, 100)),
+    nagib: iliNull(z.nagib, broj(-180, 180)),
     izvorNagiba: iliNull(z.izvorNagiba, jedno(['libela', 'pozadina', 'rucno'] as const)),
-    metoda: broj(z.metoda),
-    fps: broj(z.fps),
+    metoda: broj(1, 1000)(z.metoda),
+    fps: broj(0, 1e6)(z.fps),
     napomena: tekst(z.napomena, 5000),
-    sutevi: niz(z.sutevi).map(procitajSut),
+    sutevi: niz(z.sutevi, 1, 2000).map(procitajSut),
   };
 };
 
-/** Čita kopiju napravljenu u ovoj aplikaciji. Ako bilo šta ne valja, baca grešku i ništa se ne vraća. */
-export function procitajKopiju(sadrzaj: string): Podaci & { napravljena: number } {
+const tudja = () => new Greska('Ovaj fajl nije rezervna kopija iz ove aplikacije.', 'This file is not a backup from this app.');
+
+export interface Kopija extends Podaci {
+  napravljena: number;
+  /** Koliko snimaka u kopiji ne može da se pročita. */
+  ostecenih: number;
+}
+
+/** Kopija uvek počinje svojom oznakom, pa se tuđ fajl od nekoliko gigabajta odbija a da se i ne učita. */
+export async function otvoriKopiju(f: Blob): Promise<Kopija> {
+  if (!(await f.slice(0, 100).text()).includes(VRSTA)) throw tudja();
+  return procitajKopiju(await f.text());
+}
+
+/**
+ * Čita kopiju napravljenu u ovoj aplikaciji. Jedan pokvaren snimak se preskače, jer je kopija nekad jedino što je
+ * ostalo. Kad ne valja ništa, baca grešku.
+ */
+export function procitajKopiju(sadrzaj: string): Kopija {
   let v: unknown = null;
   try {
     v = JSON.parse(sadrzaj);
   } catch {
     // Nije ni JSON, pa se dole odbija kao i svaki drugi tuđ fajl.
   }
-  if (typeof v !== 'object' || v === null || (v as Zapis).vrsta !== VRSTA) {
-    throw new Greska('Ovaj fajl nije rezervna kopija iz ove aplikacije.', 'This file is not a backup from this app.');
-  }
+  if (typeof v !== 'object' || v === null || (v as Zapis).vrsta !== VRSTA) throw tudja();
   const z = v as Zapis;
-  if (broj(z.verzija) > VERZIJA) {
+  if (broj(1, Infinity)(z.verzija) > VERZIJA) {
     throw new Greska(
       'Kopija je iz novije verzije aplikacije. Osveži stranu, pa probaj ponovo.',
       'The backup is from a newer version of the app. Refresh the page and try again.',
     );
   }
-  const igraci = niz(z.igraci).map(procitajIgraca);
-  const analize = niz(z.analize).map(procitajAnalizu);
-  if (analize.some((a) => !igraci.some((i) => i.id === a.igrac))) greska();
-  return { igraci, analize, napravljena: broj(z.napravljena) };
+  const igraci = niz(z.igraci, 0, 1000).flatMap((i) => akoMoze(procitajIgraca)(i) ?? []);
+  const snimci = niz(z.analize, 0, 50_000);
+  const analize = snimci.flatMap((a) => akoMoze(procitajAnalizu)(a) ?? []).filter((a) => igraci.some((i) => i.id === a.igrac));
+  if (snimci.length && !analize.length) greska();
+  return { igraci, analize, napravljena: vreme(z.napravljena), ostecenih: snimci.length - analize.length };
 }
 
 export interface Spajanje {

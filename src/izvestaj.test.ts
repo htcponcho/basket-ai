@@ -76,6 +76,10 @@ describe('izveštaj', () => {
       .toEqual(['četvrtak, 24. decembar 2026.', '24. 12. 2026.', '24. 12.']);
   });
 
+  it('nemoguć datum ne obara ekran', () => {
+    for (const v of [NaN, 1e300, -9e15]) expect([datum(v), kratakDatum(v), danMesec(v)]).toEqual(Array(3).fill('nepoznat datum'));
+  });
+
   it('pravi tekst za kopiranje', () => {
     expect(tekstIzvestaja([['A', [['x', '1']]], ['B', [['y', '2']]]])).toBe('A\n- x: 1\n\nB\n- y: 2');
   });
