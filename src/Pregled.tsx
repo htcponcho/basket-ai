@@ -1,17 +1,19 @@
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { type Izbori, izracunaj, libelaZa, type OSutu, pocetniIzbori, vrednostiIz, zaIstoriju } from './analiza.ts';
+import { Izbor, IzborIshoda, IzborSuta, OSnimku } from './delovi.tsx';
 import { broj, opisNagiba, type Red, sati } from './izvestaj.ts';
-import { procitajOcitavanja, zaSnimak } from './libela.ts';
-import type { Nalaz } from './obrada/poruke.ts';
-import { izmeriSut, MERE_SUTA } from './obrada/sazetak.ts';
+import type { Nalaz, OpisSnimka } from './obrada/poruke.ts';
+import { MERE_SUTA } from './obrada/sazetak.ts';
 import { NAJVECI_NAGIB } from './obrada/nagib.ts';
 import { nacrtajSkelet, nacrtajUspravno } from './obrada/skelet.ts';
-import { nadjiTrenutke, pogodiRuku, sekunda } from './obrada/sutevi.ts';
+import { sekunda } from './obrada/sutevi.ts';
 import { druga, najblizaSlika, type Strana, tacka, uzmi } from './obrada/tacke.ts';
-import { izmeri, MERE, type Pogled } from './obrada/uglovi.ts';
+import { izmeri, MERE } from './obrada/uglovi.ts';
+import { oznakaSnimka } from './podaci.ts';
 import { Sazetak } from './Sazetak.tsx';
+import type { Skladiste } from './usePodaci.ts';
 
 const BRZINE: [number, string][] = [[1, '1×'], [1 / 2, '1/2'], [1 / 4, '1/4'], [1 / 8, '1/8']];
-const KLJUC_RUKE = 'glavna-ruka';
 /** Koliko puta se uveća šaka. Na ekranu telefona je inače visoka oko pola centimetra. */
 const UVECANJE = 4;
 /** Kad se libela i pozadina toliko razlikuju, stalak je možda pomeren posle libele. */
@@ -19,31 +21,6 @@ const RAZLIKA_NAGIBA = 1.5;
 
 /** Pregledač pušta video najmanje 0,0625 i najviše 16 puta brže, a van toga javlja grešku. */
 const brzinaPustanja = (b: number) => Math.min(16, Math.max(0.0625, b));
-
-function Izbor<V extends string | number>({ naziv, vrednost, ponuda, promeni }: {
-  naziv: string;
-  vrednost: V;
-  ponuda: [V, string][];
-  promeni: (v: V) => void;
-}) {
-  return (
-    <fieldset className="izbor">
-      <legend>{naziv}</legend>
-      {ponuda.map(([v, tekst]) => (
-        <label key={v}>
-          <input type="radio" name={naziv} checked={v === vrednost} onChange={() => promeni(v)} />
-          <span>{tekst}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
-/** Ručno upisana ruka važi i za sledeće snimke. Bez nje se ruka prepoznaje iz snimka. */
-export function upisanaRuka(): Strana | null {
-  const r = localStorage.getItem(KLJUC_RUKE);
-  return r === 'leva' || r === 'desna' ? r : null;
-}
 
 /** Vreme u odnosu na izbačaj, rečima. */
 function odIzbacaja(s: number): string {
@@ -57,51 +34,46 @@ export interface PregledRef {
 }
 
 /** Snimak sa skeletom, šut po šut i sliku po sliku, i ono što je izmereno. */
-export function Pregled({ snimak, snimljeno, nalaz, ref }: {
+export function Pregled({ snimak, opis, nalaz, skladiste, ref }: {
   snimak: File;
-  /** Kada je snimak nastao, u milisekundama od 1970. */
-  snimljeno: number;
+  opis: OpisSnimka;
   nalaz: Nalaz;
+  skladiste: Skladiste;
   ref: Ref<PregledRef>;
 }) {
   const { pokret, sutevi } = nalaz;
   const { vremena, usporenje } = pokret;
   const n = vremena.length;
 
-  /** Libela pre snimanja je pouzdanija od onoga što se vidi u pozadini. */
-  const [libela] = useState(() => zaSnimak(procitajOcitavanja(), snimljeno));
+  const id = oznakaSnimka(opis.snimljeno, opis.frejmovi.broj);
+  const sacuvana = skladiste.podaci!.analize.find((a) => a.id === id);
+  const [libela] = useState(() => libelaZa(opis, sacuvana));
+  const [r, setR] = useState(() =>
+    izracunaj(nalaz, libela, pocetniIzbori(nalaz, skladiste.aktivan, sacuvana?.udaljenost ?? null, sacuvana)),
+  );
+  const { izbori, o, nadjeni, trenuci } = r;
+  const { pogled, ruka } = izbori;
+  const zapis = useMemo(() => zaIstoriju(nalaz, opis, r, 0), [nalaz, opis, r]);
+  const vrednosti = useMemo(() => vrednostiIz(zapis), [zapis]);
+
+  const sacuvaj = (novo = r) => skladiste.sacuvajAnalizu(zaIstoriju(nalaz, opis, novo, Date.now()));
+  function promeni(deo: Partial<Izbori>) {
+    const novo = izracunaj(nalaz, libela, { ...izbori, ...deo });
+    setR(novo);
+    // Ono što je korisnik obrisao iz istorije se ne vraća samo od sebe.
+    if (sacuvana) sacuvaj(novo);
+  }
+  const promeniSut = (deo: Partial<OSutu>) =>
+    promeni({ sutevi: izbori.sutevi.map((s, k) => (k === izabran ? { ...s, ...deo } : s)) });
+
   const izPozadine = nalaz.osobine.nagib;
   const izmeren = libela?.nagib ?? izPozadine;
   const neslaganje = libela !== null && izPozadine !== null && Math.abs(libela.nagib - izPozadine) >= RAZLIKA_NAGIBA;
-  /** Nagib koji je korisnik sam podesio. Bez njega važi izmereni. */
-  const [mojNagib, setMojNagib] = useState<number | null>(null);
+  const mojNagib = izbori.nagib;
+  const setMojNagib = (nagib: number | null) => promeni({ nagib });
   const [proveravaNagib, setProveravaNagib] = useState(false);
-  const nagib = mojNagib ?? izmeren;
-  const o = useMemo(() => ({ ...nalaz.osobine, nagib }), [nalaz, nagib]);
-
-  const [pogled, setPogled] = useState<Pogled>(o.pogled);
-  const [ruka, setRuka] = useState<Strana>(() => upisanaRuka() ?? pogodiRuku(pokret, sutevi, o));
+  const { nagib } = o;
   const [izabran, setIzabran] = useState(0);
-  /** Izbačaji koje je korisnik sam pomerio, i šutevi za koje je rekao da nisu šutevi. */
-  const [ispravke, setIspravke] = useState<Record<number, number>>({});
-  const [izostavljeni, setIzostavljeni] = useState<number[]>([]);
-
-  const nadjeni = useMemo(() => sutevi.map((s) => nadjiTrenutke(pokret, s, ruka, pogled, o)), [pokret, sutevi, ruka, pogled, o]);
-  const trenuci = useMemo(
-    () =>
-      nadjeni.map((t, k) =>
-        ispravke[k] === undefined ? t : nadjiTrenutke(pokret, sutevi[k]!, ruka, pogled, o, ispravke[k]),
-      ),
-    [nadjeni, ispravke, pokret, sutevi, ruka, pogled, o],
-  );
-  /** Po meri, pa po šutu. */
-  const vrednosti = useMemo(
-    () =>
-      MERE_SUTA[pogled].map((m) =>
-        sutevi.map((s, k) => (izostavljeni.includes(k) ? null : izmeriSut(m, pokret, s, trenuci[k]!, ruka, pogled, o))),
-      ),
-    [pogled, sutevi, izostavljeni, pokret, trenuci, ruka, o],
-  );
 
   const deo = (k: number) => sutevi[k] ?? { od: 0, doo: n - 1 };
   const granice = useRef(deo(0));
@@ -126,11 +98,13 @@ export function Pregled({ snimak, snimljeno, nalaz, ref }: {
       ].join('; ')],
       ...sutevi.map((_, k): Red => {
         const { izbacaj, dizanje } = trenuci[k]!;
-        const pomeren = ispravke[k] !== undefined && nadjeni[k]!.izbacaj !== null
-          ? [`izbačaj ručno pomeren za ${broj(1000 * (sekunda(pokret, ispravke[k]!) - sekunda(pokret, nadjeni[k]!.izbacaj!)))} ms`]
+        const { izbacaj: rucno, nijeSut } = izbori.sutevi[k]!;
+        const nadjen = nadjeni[k]!.izbacaj;
+        const pomeren = rucno !== null && nadjen !== null
+          ? [`izbačaj ručno pomeren za ${broj(1000 * (sekunda(pokret, rucno) - sekunda(pokret, nadjen)))} ms`]
           : [];
         const naziv = `Šut ${k + 1}${izbacaj === null ? '' : `, izbačaj na ${broj(sekunda(pokret, izbacaj) - sekunda(pokret, 0), 2)} s`}`;
-        if (izostavljeni.includes(k)) return [naziv, 'nije šut'];
+        if (nijeSut) return [naziv, 'nije šut'];
         const kretanje = izbacaj === null || dizanje === null
           ? []
           : [`lopta kreće gore ${odIzbacaja(sekunda(pokret, dizanje) - sekunda(pokret, izbacaj))}`];
@@ -220,9 +194,11 @@ export function Pregled({ snimak, snimljeno, nalaz, ref }: {
     video.current!.playbackRate = brzinaPustanja(b * usporenje);
   }
 
-  function promeniRuku(r: Strana) {
-    setRuka(r);
-    localStorage.setItem(KLJUC_RUKE, r);
+  /** Igrač uvek šutira istom rukom, pa ispravka važi i za sledeće snimke. */
+  function promeniRuku(nova: Strana) {
+    promeni({ ruka: nova });
+    const igrac = skladiste.podaci!.igraci.find((i) => i.id === izbori.igrac);
+    if (igrac) skladiste.upisi({ igraci: [{ ...igrac, ruka: nova, izmenjeno: Date.now() }] });
   }
 
   function izaberiSut(k: number) {
@@ -234,7 +210,7 @@ export function Pregled({ snimak, snimljeno, nalaz, ref }: {
   const pozicija = pusta ? slika : klizac;
   const { od, doo } = deo(izabran);
   const trenutak = trenuci[izabran];
-  const izostavljen = izostavljeni.includes(izabran);
+  const oSutu = izbori.sutevi[izabran];
   const vreme = sekunda(pokret, pozicija);
 
   return (
@@ -270,12 +246,7 @@ export function Pregled({ snimak, snimljeno, nalaz, ref }: {
       </div>
 
       {sutevi.length > 0 && (
-        <Izbor
-          naziv="Šut"
-          vrednost={izabran}
-          ponuda={sutevi.map((_, k) => [k, izostavljeni.includes(k) ? `${k + 1} ✕` : String(k + 1)])}
-          promeni={izaberiSut}
-        />
+        <IzborSuta sutevi={izbori.sutevi} izabran={izabran} promeni={izaberiSut} />
       )}
 
       <div className="komande">
@@ -316,7 +287,30 @@ export function Pregled({ snimak, snimljeno, nalaz, ref }: {
             {uvecano ? 'Prikaži celu sliku' : 'Uvećaj pomoćnu šaku'}
           </button>
         )}
+        <Izbor naziv="Brzina" vrednost={brzina} ponuda={BRZINE} promeni={promeniBrzinu} />
       </div>
+
+      {oSutu && !oSutu.nijeSut && (
+        <IzborIshoda redni={izabran + 1} ishod={oSutu.ishod} promeni={(ishod) => promeniSut({ ishod })} />
+      )}
+
+      {oSutu && (
+        <section>
+          <h2>O snimku</h2>
+          <OSnimku
+            igraci={skladiste.podaci!.igraci}
+            igrac={izbori.igrac}
+            udaljenost={izbori.udaljenost}
+            napomena={izbori.napomena}
+            promeni={promeni}
+          />
+          {sacuvana ? (
+            <p className="dobro">Sačuvano u istoriji.</p>
+          ) : (
+            <button type="button" onClick={() => sacuvaj()}>Sačuvaj u istoriju</button>
+          )}
+        </section>
+      )}
 
       <details className="nagib" onToggle={(e) => setProveravaNagib(e.currentTarget.open)}>
         <summary>
@@ -354,30 +348,22 @@ export function Pregled({ snimak, snimljeno, nalaz, ref }: {
         )}
       </details>
 
-      {trenutak && (
+      {trenutak && oSutu && (
         <>
           <details>
             <summary>Izbačaj nije na pravom mestu, ili ovo nije šut</summary>
             <p>Nađi prvu sliku na kojoj lopta više ne dodiruje šaku, pa pritisni:</p>
-            <button type="button" onClick={() => setIspravke({ ...ispravke, [izabran]: slika })}>Izbačaj je na ovoj slici</button>
-            {ispravke[izabran] !== undefined && (
-              <button
-                type="button"
-                className="sporedno"
-                onClick={() => setIspravke(Object.fromEntries(Object.entries(ispravke).filter(([k]) => Number(k) !== izabran)))}
-              >
+            <button type="button" onClick={() => promeniSut({ izbacaj: slika })}>Izbačaj je na ovoj slici</button>
+            {oSutu.izbacaj !== null && (
+              <button type="button" className="sporedno" onClick={() => promeniSut({ izbacaj: null })}>
                 Vrati izbačaj koji je nađen
               </button>
             )}
-            <button
-              type="button"
-              className="sporedno"
-              onClick={() => setIzostavljeni(izostavljen ? izostavljeni.filter((k) => k !== izabran) : [...izostavljeni, izabran])}
-            >
-              {izostavljen ? 'Ipak jeste šut' : 'Ovo nije šut'}
+            <button type="button" className="sporedno" onClick={() => promeniSut({ nijeSut: !oSutu.nijeSut })}>
+              {oSutu.nijeSut ? 'Ipak jeste šut' : 'Ovo nije šut'}
             </button>
           </details>
-          {izostavljen ? (
+          {oSutu.nijeSut ? (
             <p>Ovo je označeno da nije šut, pa se ne računa.</p>
           ) : trenutak.izbacaj === null ? (
             <p>Izbačaj na ovom šutu nije nađen, pa nema brojeva. Možeš da ga postaviš iznad.</p>
@@ -388,12 +374,11 @@ export function Pregled({ snimak, snimljeno, nalaz, ref }: {
       )}
 
       <section className="podesavanja">
-        <Izbor naziv="Brzina" vrednost={brzina} ponuda={BRZINE} promeni={promeniBrzinu} />
         <Izbor naziv="Glavna ruka" vrednost={ruka} ponuda={[['desna', 'Desna'], ['leva', 'Leva']]} promeni={promeniRuku} />
         {pogled === 'spreda' && pokret.saka?.strana === ruka && (
           <p className="tiho">Pomoćna šaka je merena za drugu ruku. Da se izmeri ova, izaberi snimak ponovo.</p>
         )}
-        <Izbor naziv="Snimano" vrednost={pogled} ponuda={[['strana', 'Sa strane'], ['spreda', 'Spreda']]} promeni={setPogled} />
+        <Izbor naziv="Snimano" vrednost={pogled} ponuda={[['strana', 'Sa strane'], ['spreda', 'Spreda']]} promeni={(p) => promeni({ pogled: p })} />
       </section>
 
       <details open={!sutevi.length}>

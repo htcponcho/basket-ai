@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { broj, opisNagiba, preostalo, redoviObrade, redoviOpisa, tekstIzvestaja, trajanje, ukratko } from './izvestaj.ts';
+import { broj, opisNagiba, preostalo, redoviObrade, redoviOpisa, SUT, tekstIzvestaja, trajanje, ukratko, uzBroj } from './izvestaj.ts';
 import type { MerenjeObrade, OpisSnimka } from './obrada/poruke.ts';
 
 const opis: OpisSnimka = {
@@ -10,6 +10,12 @@ const opis: OpisSnimka = {
 };
 
 describe('izveštaj', () => {
+  it('slaže reč sa brojem', () => {
+    expect([0, 1, 2, 5, 11, 12, 21, 22, 112].map((n) => uzBroj(n, SUT))).toEqual([
+      '0 šuteva', '1 šut', '2 šuta', '5 šuteva', '11 šuteva', '12 šuteva', '21 šut', '22 šuta', '112 šuteva',
+    ]);
+  });
+
   it('piše brojeve i trajanje po naški', () => {
     expect(broj(3.14159, 2)).toBe('3,14');
     expect(trajanje(2.5)).toBe('2,5 s');

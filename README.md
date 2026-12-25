@@ -8,6 +8,8 @@ Web aplikacija za telefon koja iz snimka košarkaškog šuta meri pokret tela.
 - Libela pomaže da telefon na stalku stoji pravo. Bez nje nagib telefona nađe iz stubova i zgrada u pozadini i uračuna ga u uglove.
 - Uz svaki izmereni broj prikazuje orijentir iz stručnih izvora, kad postoji, i ostale šuteve sa istog snimka.
 - Prikazuje skelet preko snimka, sliku po sliku, a na snimku spreda i prste pomoćne ruke oko izbačaja.
+- Pamti igrače i istoriju: brojeve svakog šuta, udaljenost i da li je šut bio pogodak ili promašaj. Snimci i slike se ne čuvaju.
+- Podaci su samo na telefonu. Mogu da se izvezu u jedan fajl, obrišu i vrate.
 - Šta se meri, odakle su podaci i koliko merenje greši: [docs/struka.md](docs/struka.md).
 
 ## Pokretanje

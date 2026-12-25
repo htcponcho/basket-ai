@@ -60,6 +60,23 @@ export function sati(vreme: number): string {
   return `${v.getHours()}:${String(v.getMinutes()).padStart(2, '0')}`;
 }
 
+/** Na primer: četvrtak, 24. decembar 2026. */
+export const datum = (vreme: number): string =>
+  new Intl.DateTimeFormat('sr-Latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(vreme);
+
+/** Na primer: 24. 12. 2026. */
+export const kratakDatum = (vreme: number): string => new Intl.DateTimeFormat('sr-Latn', { dateStyle: 'short' }).format(vreme);
+
+/** Reč u obliku koji ide uz broj: 1 šut, 2 šuta, 5 šuteva. */
+export function uzBroj(n: number, [jedan, dva, pet]: readonly [string, string, string]): string {
+  const d = n % 10;
+  const s = n % 100;
+  if (d === 1 && s !== 11) return `${n} ${jedan}`;
+  return `${n} ${d >= 2 && d <= 4 && (s < 12 || s > 14) ? dva : pet}`;
+}
+export const SUT = ['šut', 'šuta', 'šuteva'] as const;
+export const SNIMAK = ['snimak', 'snimka', 'snimaka'] as const;
+
 export function redoviObrade(m: MerenjeObrade): Red[] {
   const { saka } = m;
   return [
