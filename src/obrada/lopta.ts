@@ -5,7 +5,7 @@
  * svakoj slici, nego se traži kosi hitac koji se najbolje poklapa sa svim slikama zajedno. Tako vrede i slike na
  * kojima je lopta mutna, slabo osvetljena ili delom van kadra. Koliko je to tačno: docs/struka.md, odeljak 5.
  */
-import { type Let, najblizaSlika, type Pokret, type Strana, tacka, uzmi } from './tacke.ts';
+import { type Let, medijana, najblizaSlika, type Pokret, type Strana, tacka, uzmi } from './tacke.ts';
 import type { Osobine } from './uglovi.ts';
 
 /** Umanjene slike oko jednog izbačaja, kako ih daje platno. Dovoljan je deo iznad šake. */
@@ -54,7 +54,10 @@ const NAJMANJE_VIDLJIVO = 0.25;
 const NAJMANJE_SLIKA = 5;
 /** Lopta mora da se vidi bar na putu dugom koliko njen prečnik. Na kraćem putu ugao promaši i nekoliko stepeni. */
 const NAJKRACI_PUT = 1;
-/** Koliko se lopta najmanje izdvaja od okoline, u zbiru tri boje, i koliko puta više nego isti krug pored nje. */
+/**
+ * Koliko se lopta najmanje izdvaja od okoline, u zbiru tri boje, i koliko puta više nego isti krug pored nje, ili na
+ * istom mestu pre nego što stigne i pošto ode. Kod pravih lopti je to bar pet puta, a kod podignute ruke ni dva.
+ */
 const NAJMANJI_KONTRAST = 6;
 const NAJMANJE_PUTA = 2.5;
 const NAJVECA_GRESKA = 3;
@@ -451,8 +454,12 @@ export function nadjiLet(ulaz: SlikeSuta, ruka: Ruka): Let | null {
   // Isti krug pored putanje, sa obe strane, mora da bude mnogo slabiji. Tako grane i prolaznici ne postanu lopta.
   const srednji = (q: number[]) => slike.reduce((z, s) => z + naMestu(s, q).k, 0) / slike.length;
   const pored = [-1, 1].map((strana) => srednji([x + (strana * 2.7 * r * vy) / v, y - (strana * 2.7 * r * vx) / v, vx, vy, r]));
+  // Kroz svako mesto lopta samo prođe, a podignuta ruka je tu i pre i posle. Zato se isto mesto gleda i na slikama
+  // na kojima je lopta bar jedan svoj prečnik ispred ili iza njega.
+  const bezLopte = [-1, 1].map((k) => medijana(slike.flatMap((u) =>
+    slike.filter((s) => k * (s.t - u.t) * v >= 2 * r).map((s) => kontrast(s.d, w, h, ...naPutanji(p, u.t), r).k))));
   const jasno = srednji(p);
-  if (jasno < 0.4 * jacina || jasno < NAJMANJE_PUTA * Math.max(...pored)) return null;
+  if (jasno < 0.4 * jacina || jasno < NAJMANJE_PUTA * Math.max(...pored, ...bezLopte)) return null;
 
   // Koliko se ugao menja kad se izostavi deo slika (jackknife), a delova je najviše osam.
   const ugao = (q: number[]) => Math.atan2(-q[3]!, q[2]! * ruka.smer) * STEPEN;

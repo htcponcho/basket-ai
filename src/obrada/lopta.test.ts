@@ -25,10 +25,12 @@ interface Zadato {
   fps?: number;
   /** Koliko se lopta razlikuje od pozadine, po boji. */
   jacina?: number;
+  /** Ruka koja stoji iznad mesta na kome je šaka nađena: koliko je duga i široka u dužinama trupa, nagib i do kada se vidi. */
+  podignuta?: { duga: number; siroka: number; nagib: number; doKad: number };
 }
 
 /** Lopta koja leti pod zadatim uglom brzinom 6 m/s, preko šarene pozadine sa šumom, a ispod nje se pomera ruka. */
-function sut({ ugao, smer = 1, iznad = 150, r = 0.21, otvorena = 0.006, fps = 120, jacina = 14 }: Zadato): [SlikeSuta, Ruka] {
+function sut({ ugao, smer = 1, iznad = 150, r = 0.21, otvorena = 0.006, fps = 120, jacina = 14, podignuta }: Zadato): [SlikeSuta, Ruka] {
   const trup = 88;
   const ruka: Ruka = { x: W / 2, y: iznad, trup, smer };
   const h = iznad + 26;
@@ -55,7 +57,10 @@ function sut({ ugao, smer = 1, iznad = 150, r = 0.21, otvorena = 0.006, fps = 12
       const pokriveno = Math.abs(x - sredina.x) > doLopte || Math.abs(y - sredina.y) > doLopte ? 0
         : deonica.reduce((z, m) => z + Math.min(1, Math.max(0, pr - Math.hypot(x - m.x, y - m.y) + 0.5)), 0) / 7;
       const naRuci = Math.abs(y - ruka.y) < 9 && Math.hypot(x - ruka.x - smer * 40 * Math.min(t, 0.2), y - ruka.y) < 9 ? 70 : 0;
-      for (let c = 0; c < 3; c++) slika[i * 4 + c] = pozadina[i]! + naRuci - jacina * pokriveno * (c + 0.5) + 6 * (sum() - 0.5);
+      const gore = (ruka.y - y) / trup;
+      const naPodignutoj = podignuta && t < podignuta.doKad && gore > 0 && gore < podignuta.duga
+        && Math.abs(x - ruka.x - gore * trup * Math.tan((podignuta.nagib * Math.PI) / 180)) < (podignuta.siroka * trup) / 2 ? 60 : 0;
+      for (let c = 0; c < 3; c++) slika[i * 4 + c] = pozadina[i]! + naRuci + naPodignutoj - jacina * pokriveno * (c + 0.5) + 6 * (sum() - 0.5);
       slika[i * 4 + 3] = 255;
     }
     return slika;
@@ -120,6 +125,11 @@ describe('let lopte', () => {
   it('kad lopta posle nekoliko slika izađe iz kadra, ili je nema, broja nema', () => {
     expect(izmeren({ ugao: 55, iznad: 52 })).toBeNull();
     expect(izmeren({ ugao: 55, jacina: 0 })).toBeNull();
+  });
+
+  it('podignuta ruka nije lopta, jer ostaje na istom mestu', () => {
+    expect(izmeren({ ugao: 80, jacina: 0, podignuta: { duga: 1, siroka: 0.3, nagib: 18, doKad: 0.062 } })).toBeNull();
+    expect(izmeren({ ugao: 80, jacina: 0, podignuta: { duga: 1.4, siroka: 0.24, nagib: 4, doKad: 0.045 } })).toBeNull();
   });
 
   it('kad se snimak završi odmah posle izbačaja, pozadina se ne zna', () => {
