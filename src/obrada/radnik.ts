@@ -9,7 +9,7 @@ import {
 import { type Dvojezicno, Greska, porukaGreske } from '../jezik.ts';
 import { blokadaRadi, pratiBlokirano } from '../zastita/provera.ts';
 import { brzinaKamere, opsezi, statistikaFrejmova, umanji, usporenje } from './frejmovi.ts';
-import { kadarSuta, nadjiLet, type SlikeSuta, uSnimku } from './lopta.ts';
+import { kadarNastavka, kadarSuta, nadjiLet, pratiDalje, type SlikeSuta, uSnimku } from './lopta.ts';
 import { nagibIzLinija, sabiracPozadine, uspravneLinije } from './nagib.ts';
 import type { MerenjeObrade, Odgovor, OpisSnimka, Procesor, Zahtev } from './poruke.ts';
 import { isecakSake, SAKA_POSLE_S, SAKA_PRE_S, upisiSaku } from './saka.ts';
@@ -28,6 +28,8 @@ const PREGLED_FPS = 10;
 const MERENJE_FPS = 120;
 /** Za okrenutost dlana se uzima srednja vrednost kroz 0,15–0,2 s, pa je dovoljno i upola manje slika. */
 const SAKA_FPS = 60;
+/** Za liniju leta do koša je dovoljno i toliko. */
+const LET_FPS = 60;
 
 /** Model iseca telo iz slike i smanjuje ga na 256×256, pa veća slika od ove samo troši vreme. */
 const NAJDUZA_STRANA = 960;
@@ -186,7 +188,8 @@ async function pratiLoptu(
   const ukupno = kadrovi.reduce((z, k) => z + k.slike.length, 0);
   const lopta: Let[] = [];
   let slika = 0;
-  for (const { slike: trazene, visina, razmera, ruka: saka, t } of kadrovi) {
+  /** Slike od vrha do `visina`, umanjene za `razmera`, sa vremenom od trenutka `t`. */
+  const procitaj = async (trazene: number[], visina: number, razmera: number, t: number): Promise<SlikeSuta> => {
     // Slika se umanjuje tačno za `razmera`, a poslednji red i kolona platna mogu da budu samo delom pokriveni.
     const [w, h] = [p.sirina * razmera, visina * razmera];
     const ulaz: SlikeSuta = { sirina: Math.ceil(w), visina: Math.ceil(h), vremena: [], rgba: [] };
@@ -197,10 +200,17 @@ async function pratiLoptu(
       ulaz.vremena.push(sekunda(p, najblizaSlika(p.vremena, uzorak.timestamp)) - t);
       ulaz.rgba.push(crtez.getImageData(0, 0, ulaz.sirina, ulaz.visina).data);
       uzorak.close();
-      if (++slika % 5 === 0) posalji({ vrsta: 'napredak', korak: 'lopta', uradjeno: slika, ukupno });
+      if (++slika % 5 === 0) posalji({ vrsta: 'napredak', korak: 'lopta', uradjeno: Math.min(slika, ukupno), ukupno });
     }
-    const l = nadjiLet(ulaz, saka);
-    if (l) lopta.push(uSnimku(l, razmera, t));
+    return ulaz;
+  };
+  for (const { slike: trazene, visina, razmera, ruka: saka, t } of kadrovi) {
+    const nadjen = nadjiLet(await procitaj(trazene, visina, razmera, t), saka);
+    if (!nadjen) continue;
+    const l = uSnimku(nadjen, razmera, t);
+    const nastavak = kadarNastavka(p, l, korakZa(opis, LET_FPS));
+    if (nastavak) l.dalje = pratiDalje(await procitaj(nastavak.slike, nastavak.visina, nastavak.razmera, 0), l, nastavak.razmera);
+    lopta.push(l);
   }
   p.lopta = lopta;
   return { sutevi: sutevi.length, nadjeno: lopta.length, slika, ukupnoMs: performance.now() - pocetak };

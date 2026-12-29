@@ -6,8 +6,9 @@ import { tr } from './jezik.ts';
 import type { Nalaz, OpisSnimka } from './obrada/poruke.ts';
 import { letSuta, mereZa } from './obrada/sazetak.ts';
 import { NAJVECI_NAGIB } from './obrada/nagib.ts';
-import { deoZaPrikaz, nacrtajSkelet, nacrtajUspravno } from './obrada/skelet.ts';
-import { druga, najblizaSlika, sekunda, type Strana, tacka, uzmi } from './obrada/tacke.ts';
+import { sirinaObruca, stizeDoKosa, type Tacka } from './obrada/obruc.ts';
+import { deoZaPrikaz, nacrtajLet, nacrtajObruc, nacrtajSkelet, nacrtajUspravno } from './obrada/skelet.ts';
+import { druga, najblizaSlika, sekunda, slikaOd, type Strana, tacka, uzmi } from './obrada/tacke.ts';
 import { izmeri, MERE } from './obrada/uglovi.ts';
 import { oznakaSnimka, POGLEDI, VRSTE } from './podaci.ts';
 import { NE_MOZE, Sazetak } from './Sazetak.tsx';
@@ -20,6 +21,8 @@ const UVECANJE = 4;
 const PLATNO = 1080;
 /** Kad se libela i pozadina toliko razlikuju, stalak je možda pomeren posle libele. */
 const RAZLIKA_NAGIBA = 1.5;
+/** Koliko dugo se snimak gleda pošto lopta stigne do koša. */
+const POSLE_KOSA_S = 0.6;
 
 /** Pregledač pušta video najmanje 0,0625 i najviše 16 puta brže, a van toga javlja grešku. */
 const brzinaPustanja = (b: number) => Math.min(16, Math.max(0.0625, b));
@@ -30,13 +33,15 @@ export interface PregledRef {
 }
 
 /** Snimak sa skeletom, šut po šut i sliku po sliku, i ono što je izmereno. */
-export function Pregled({ snimak, opis, nalaz, uneto, skladiste, ref }: {
+export function Pregled({ snimak, opis, nalaz, uneto, skladiste, obruc, setObruc, ref }: {
   snimak: File;
   opis: OpisSnimka;
   nalaz: Nalaz;
   /** Važi dok snimka nema u istoriji. */
   uneto: Uneto;
   skladiste: Skladiste;
+  obruc: Tacka | null;
+  setObruc: (o: Tacka | null) => void;
   ref: Ref<PregledRef>;
 }) {
   const { pokret, sutevi } = nalaz;
@@ -75,7 +80,20 @@ export function Pregled({ snimak, opis, nalaz, uneto, skladiste, ref }: {
   const { nagib } = o;
   const [izabran, setIzabran] = useState(0);
 
-  const deo = (k: number) => sutevi[k] ?? { od: 0, doo: n - 1 };
+  const letovi = useMemo(() => sutevi.map((s) => letSuta(pokret, s)), [pokret, sutevi]);
+  /** Kad lopta stigne do obeleženog obruča. */
+  const uKosu = (k: number): number | null => {
+    const izbacaj = trenuci[k]?.izbacaj ?? null;
+    if (!obruc || izbacaj === null) return null;
+    return stizeDoKosa(letovi[k], obruc, sirinaObruca(letovi.find((l) => l), nalaz.osobine), sekunda(pokret, izbacaj), izbori.udaljenost);
+  };
+  /** Šut se meri do 0,6 s posle izbačaja, a gleda se dok lopta ne stigne do koša. */
+  const deo = (k: number) => {
+    const s = sutevi[k];
+    if (!s) return { od: 0, doo: n - 1 };
+    const kraj = Math.max(uKosu(k) ?? 0, letovi[k]?.dalje?.at(-1)?.t ?? 0);
+    return { od: s.od, doo: Math.max(s.doo, Math.min(n - 1, slikaOd(pokret, kraj + POSLE_KOSA_S))) };
+  };
   const granice = useRef(deo(0));
   const video = useRef<HTMLVideoElement>(null);
   const platno = useRef<HTMLCanvasElement>(null);
@@ -88,6 +106,7 @@ export function Pregled({ snimak, opis, nalaz, uneto, skladiste, ref }: {
   const imaSaku = pogled === 'spreda' && pokret.saka?.strana === druga(ruka);
   const [zeliUvecano, setZeliUvecano] = useState(false);
   const uvecano = imaSaku && zeliUvecano;
+  const [obelezava, setObelezava] = useState(false);
 
   useImperativeHandle(ref, () => ({
     redovi: () => [
@@ -179,12 +198,28 @@ export function Pregled({ snimak, opis, nalaz, uneto, skladiste, ref }: {
     return () => v.cancelVideoFrameCallback(id);
   }, [vremena]);
 
+  const { od, doo } = deo(izabran);
+  useEffect(() => {
+    granice.current = { od, doo };
+  }, [od, doo]);
+
+  const letIzabranog = letovi[izabran];
+  const krajMerenja = sutevi[izabran]?.doo ?? n - 1;
+  const stigla = uKosu(izabran);
+  const ishod = izbori.sutevi[izabran]?.ishod ?? null;
   useEffect(() => {
     const p = platno.current!;
     const c = p.getContext('2d')!;
     c.clearRect(0, 0, p.width, p.height);
     // Uvećane linije bi prekrile prste, pa se crtaju tanje.
-    nacrtajSkelet(c, pokret, slika, ruka, uvecano ? 0.4 : 1);
+    const debljina = uvecano ? 0.4 : 1;
+    // Posle merenog dela telo je nađeno samo na ponekoj slici, pa bi skelet treperio.
+    if (slika <= krajMerenja) nacrtajSkelet(c, pokret, slika, ruka, debljina);
+    if (obruc) {
+      const stiglaJe = stigla !== null && ishod !== null && sekunda(pokret, slika) >= stigla - 1e-6;
+      nacrtajObruc(c, pokret, obruc, sirinaObruca(letovi.find((l) => l), nalaz.osobine), !stiglaJe ? 'ceka' : ishod === 'pogodak' ? 'pogodak' : 'promasaj');
+    }
+    if (letIzabranog) nacrtajLet(c, pokret, slika, letIzabranog, debljina);
     if (proveravaNagib) nacrtajUspravno(c, nagib ?? 0);
     const saka = uzmi(pokret.tacke, slika, tacka('saka', druga(ruka)));
     for (const { style } of [video.current!, p]) {
@@ -192,7 +227,7 @@ export function Pregled({ snimak, opis, nalaz, uneto, skladiste, ref }: {
       // Uvećava se oko šake. Gde ona nije nađena, ostaje prethodno mesto.
       if (!Number.isNaN(saka.x)) style.transformOrigin = `${(100 * saka.x) / pokret.sirina}% ${(100 * saka.y) / pokret.visina}%`;
     }
-  }, [pokret, slika, ruka, proveravaNagib, nagib, uvecano]);
+  }, [pokret, slika, ruka, proveravaNagib, nagib, uvecano, krajMerenja, obruc, stigla, ishod, letovi, letIzabranog, nalaz]);
 
   function pustiIliStani() {
     const v = video.current!;
@@ -221,11 +256,14 @@ export function Pregled({ snimak, opis, nalaz, uneto, skladiste, ref }: {
   }
 
   const pozicija = pusta ? slika : klizac;
-  const { od, doo } = deo(izabran);
   const trenutak = trenuci[izabran];
   const oSutu = izbori.sutevi[izabran];
   const vreme = sekunda(pokret, pozicija);
-  const prikaz = useMemo(() => deoZaPrikaz(pokret, od, doo), [pokret, od, doo]);
+  // Dok se obruč obeležava vidi se cela slika, jer je on obično uz njenu ivicu.
+  const prikaz = useMemo(
+    () => (obelezava ? { levo: 0, sirina: pokret.sirina } : deoZaPrikaz(pokret, od, doo, [...(letIzabranog?.dalje ?? []), ...(obruc ? [obruc] : [])])),
+    [pokret, od, doo, letIzabranog, obruc, obelezava],
+  );
   const celaSlika = { left: `${(-100 * prikaz.levo) / prikaz.sirina}%`, width: `${(100 * pokret.sirina) / prikaz.sirina}%` };
   const naPlatno = PLATNO / Math.min(pokret.sirina, pokret.visina);
 
@@ -264,6 +302,16 @@ export function Pregled({ snimak, opis, nalaz, uneto, skladiste, ref }: {
           style={celaSlika}
           width={Math.round(naPlatno * pokret.sirina)}
           height={Math.round(naPlatno * pokret.visina)}
+          className={obelezava ? 'obelezava' : undefined}
+          onClick={(e) => {
+            if (!obelezava) return;
+            const okvir = e.currentTarget.getBoundingClientRect();
+            setObruc({
+              x: ((e.clientX - okvir.left) / okvir.width) * pokret.sirina,
+              y: ((e.clientY - okvir.top) / okvir.height) * pokret.visina,
+            });
+            setObelezava(false);
+          }}
           aria-hidden="true"
         />
       </div>
@@ -303,6 +351,26 @@ export function Pregled({ snimak, opis, nalaz, uneto, skladiste, ref }: {
             <button type="button" className="sporedno" disabled={trenutak.izbacaj === null} onClick={() => idi(trenutak.izbacaj!)}>
               {tr('Izbačaj', 'Release')}
             </button>
+          </div>
+        )}
+        {pogled === 'strana' && sutevi.length > 0 && (
+          <div className="obruc">
+            <button type="button" className="sporedno" aria-pressed={obelezava} onClick={() => setObelezava(!obelezava)}>
+              {obelezava ? tr('Odustani', 'Cancel') : obruc ? tr('Pomeri obruč', 'Move the rim') : tr('Obeleži obruč', 'Mark the rim')}
+            </button>
+            {obruc && !obelezava && (
+              <button type="button" className="sporedno" onClick={() => setObruc(null)}>{tr('Ukloni obruč', 'Remove the rim')}</button>
+            )}
+            {(obelezava || (obruc && ishod === null)) && (
+              <p className="tiho" role="status">
+                {obelezava
+                  ? tr('Dodirni sredinu obruča na slici. Ako se obruč ne vidi, odustani.', 'Tap the middle of the rim in the picture. If the rim is not visible, cancel.')
+                  : tr(
+                    'Upiši ispod kako se šut završio, pa će obruč pozeleneti ili pocrveneti kad lopta stigne.',
+                    'Enter below how the shot ended, and the rim will turn green or red when the ball arrives.',
+                  )}
+              </p>
+            )}
           </div>
         )}
         {imaSaku && (

@@ -1,5 +1,8 @@
-import { mestoLopte } from './lopta.ts';
-import { type Deo, druga, type Let, OKO, PO_SACI, type Pokret, type Strana, STRANE, type T, tacka, uzmi } from './tacke.ts';
+import { putanjaLopte } from './lopta.ts';
+import type { Tacka } from './obruc.ts';
+import {
+  type Deo, druga, type Let, type MestoLopte, OKO, PO_SACI, type Pokret, sekunda, type Strana, STRANE, type T, tacka, uzmi,
+} from './tacke.ts';
 import { NAJMANJA_VIDLJIVOST } from './uglovi.ts';
 
 const RUKA: [Deo, Deo][] = [['rame', 'lakat'], ['lakat', 'saka'], ['saka', 'prsti']];
@@ -11,8 +14,7 @@ const PRSTI = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 1
 const GLAVNA_RUKA = '#ffb02e';
 const TELO = '#3df0b4';
 const LOPTA = '#fff';
-/** Putanja se vidi i kad se video zaustavi malo posle nego što je lopta izašla iz kadra. */
-const PUTANJA_POSLE_S = 0.5;
+const TRAG = '#7dff9b';
 
 /** Crta skelet preko platna. Glavna ruka je istaknuta. Delovi koje model slabo vidi se ne crtaju. */
 export function nacrtajSkelet(c: CanvasRenderingContext2D, p: Pokret, slika: number, glavna: Strana, debljina = 1): void {
@@ -52,39 +54,76 @@ export function nacrtajSkelet(c: CanvasRenderingContext2D, p: Pokret, slika: num
     for (const niz of PRSTI) niz.slice(1).forEach((k, i) => linija(prst(niz[i]!), prst(k), TELO, osnovna * 0.5));
   }
   c.restore();
-  const vreme = p.vremena[slika]! / p.usporenje;
-  const l = p.lopta?.find((x) => vreme >= x.t - 1e-6 && vreme <= x.doo + PUTANJA_POSLE_S);
-  if (l) nacrtajLoptu(c, l, vreme, kx, ky, osnovna);
 }
 
-/** Isprekidana putanja kojom je lopta prošla dok se videla, i krug na mestu gde je na ovoj slici. */
-function nacrtajLoptu(c: CanvasRenderingContext2D, l: Let, vreme: number, kx: number, ky: number, osnovna: number): void {
-  c.save();
-  c.lineCap = 'round';
-  const crtaj = (boja: string, siroko: number, crtice: number[]) => {
+/** Trag lopte od izbačaja do ove slike i krug na mestu gde je sada. Posle leta trag ostaje ceo. */
+export function nacrtajLet(c: CanvasRenderingContext2D, p: Pokret, slika: number, l: Let, debljina = 1): void {
+  const vreme = sekunda(p, slika);
+  if (vreme < l.t - 1e-6) return;
+  const [kx, ky] = [c.canvas.width / p.sirina, c.canvas.height / p.visina];
+  const siroko = Math.max(2, c.canvas.height / 260) * debljina;
+  const putanja = putanjaLopte(l);
+  const sada = mestoNaPutanji(putanja, vreme);
+  const trag = [...putanja.filter((m) => m.t < vreme), ...(sada ? [sada] : [])];
+  const crtaj = (boja: string, debelo: number) => {
     c.strokeStyle = boja;
-    c.lineWidth = siroko;
-    c.setLineDash(crtice);
+    c.lineWidth = debelo;
     c.stroke();
   };
-  const putanja = Array.from({ length: 21 }, (_, k) => mestoLopte(l, l.t + (k / 20) * (l.doo - l.t)));
+  c.save();
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
   c.beginPath();
-  putanja.forEach(({ x, y }, k) => (k ? c.lineTo(x * kx, y * ky) : c.moveTo(x * kx, y * ky)));
-  const crtice = [osnovna * 2.5, osnovna * 2.5];
-  crtaj('#000a', osnovna * 1.9, crtice);
-  crtaj(LOPTA, osnovna, crtice);
-  if (vreme <= l.doo + 1e-6) {
-    const { x, y } = mestoLopte(l, vreme);
+  trag.forEach(({ x, y }, k) => (k ? c.lineTo(x * kx, y * ky) : c.moveTo(x * kx, y * ky)));
+  crtaj('#000a', siroko * 2.6);
+  crtaj(TRAG, siroko * 1.5);
+  if (sada) {
     c.beginPath();
-    c.ellipse(x * kx, y * ky, l.r * kx, l.r * ky, 0, 0, 2 * Math.PI);
-    crtaj('#000a', osnovna * 1.9, []);
-    crtaj(LOPTA, osnovna, []);
+    c.ellipse(sada.x * kx, sada.y * ky, l.r * kx, l.r * ky, 0, 0, 2 * Math.PI);
+    crtaj('#000a', siroko * 1.9);
+    crtaj(LOPTA, siroko);
   }
   c.restore();
 }
 
-/** Vodoravan snimak je na telefonu sitan, pa se po širini prikazuje samo deo u kome je igrač tokom šuta. Uspravan se vidi ceo. */
-export function deoZaPrikaz(p: Pokret, od: number, doo: number): { levo: number; sirina: number } {
+/** Gde je lopta na putanji u datom trenutku, ili null kad je let prošao. */
+function mestoNaPutanji(putanja: MestoLopte[], t: number): MestoLopte | null {
+  const k = putanja.findIndex((m) => m.t >= t - 1e-6);
+  if (k < 0) return null;
+  const [a, b] = [putanja[Math.max(0, k - 1)]!, putanja[k]!];
+  const u = b.t > a.t ? (t - a.t) / (b.t - a.t) : 1;
+  return { t, x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y) };
+}
+
+/** Kako obruč izgleda dok lopta ne stigne, ili dok se ne upiše kako se šut završio, i posle toga. */
+export type BojaObruca = 'ceka' | 'pogodak' | 'promasaj';
+const OBRUC: Record<BojaObruca, string> = { ceka: '#fff', pogodak: '#2bea62', promasaj: '#ff4538' };
+
+/** Obruč preko snimka. Gleda se malo odozdo, pa je na slici spljošten. */
+export function nacrtajObruc(c: CanvasRenderingContext2D, p: Pokret, { x, y }: Tacka, sirina: number, boja: BojaObruca): void {
+  const [kx, ky] = [c.canvas.width / p.sirina, c.canvas.height / p.visina];
+  const siroko = Math.max(2, c.canvas.height / 260) * (boja === 'ceka' ? 1 : 2.2);
+  c.save();
+  c.beginPath();
+  c.ellipse(x * kx, y * ky, (sirina / 2) * kx, 0.13 * sirina * ky, 0, 0, 2 * Math.PI);
+  c.strokeStyle = '#000a';
+  c.lineWidth = siroko * 1.9;
+  c.stroke();
+  if (boja !== 'ceka') {
+    c.shadowColor = OBRUC[boja];
+    c.shadowBlur = siroko * 5;
+  }
+  c.strokeStyle = OBRUC[boja];
+  c.lineWidth = siroko;
+  c.stroke();
+  c.restore();
+}
+
+/**
+ * Vodoravan snimak je na telefonu sitan, pa se po širini prikazuje samo deo u kome je igrač tokom šuta, i ono što mora
+ * da stane pored njega: lopta u letu i obruč. Uspravan se vidi ceo.
+ */
+export function deoZaPrikaz(p: Pokret, od: number, doo: number, iOvo: Tacka[] = []): { levo: number; sirina: number } {
   // Levo i desno od kukova staju i ispružena ruka i početak leta lopte.
   const oko = 0.4 * p.visina;
   let [levo, desno] = [Infinity, -Infinity];
@@ -97,6 +136,10 @@ export function deoZaPrikaz(p: Pokret, od: number, doo: number): { levo: number;
     }
   }
   if (p.sirina <= p.visina || levo > desno) return { levo: 0, sirina: p.sirina };
+  for (const { x } of iOvo) {
+    levo = Math.min(levo, x - 0.12 * p.visina);
+    desno = Math.max(desno, x + 0.12 * p.visina);
+  }
   levo = Math.max(0, levo);
   return { levo, sirina: Math.min(p.sirina, desno) - levo };
 }

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Dvojezicno } from './jezik.ts';
 import type { Korak, MerenjeObrade, Nalaz, Odgovor, OpisSnimka } from './obrada/poruke.ts';
+import type { Tacka } from './obrada/obruc.ts';
 import type { Vrsta } from './obrada/skok.ts';
 import type { Strana } from './obrada/tacke.ts';
 import type { Pogled } from './obrada/uglovi.ts';
@@ -44,6 +45,8 @@ export function useObrada(naNalaz: (nalaz: Nalaz, opis: OpisSnimka) => void) {
   /** Dok korisnik ne izabere, važe vrsta i udaljenost iz ranije obrade istog snimka. */
   const [vrsta, setVrsta] = useState<Vrsta | null>(null);
   const [udaljenost, setUdaljenost] = useState<number | null | undefined>(undefined);
+  /** Gde je obruč na ovom snimku, kad ga korisnik obeleži. */
+  const [obruc, setObruc] = useState<Tacka | null>(null);
   const izabran = useRef<File | null>(null);
   const pocetak = useRef(0);
 
@@ -78,7 +81,7 @@ export function useObrada(naNalaz: (nalaz: Nalaz, opis: OpisSnimka) => void) {
 
   return {
     snimak, opis, obicanRadi, rad, obradjuje, rezultat, nemaSuteva, greska, zastita, blokirano,
-    vrsta, setVrsta, udaljenost, setUdaljenost,
+    vrsta, setVrsta, udaljenost, setUdaljenost, obruc, setObruc,
     izaberi(f: File) {
       izabran.current = f;
       setSnimak(f);
@@ -89,6 +92,7 @@ export function useObrada(naNalaz: (nalaz: Nalaz, opis: OpisSnimka) => void) {
       setGreska(null);
       setVrsta(null);
       setUdaljenost(undefined);
+      setObruc(null);
       setRad({ korak: 'citanje' });
       posalji({ vrsta: 'opis', snimak: f });
       obicnoPustanje(f).then((r) => izabran.current === f && setObicanRadi(r));

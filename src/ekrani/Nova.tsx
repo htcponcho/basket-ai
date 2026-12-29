@@ -69,6 +69,13 @@ function KakoSeSnima() {
           )}
         </li>
         <li>
+          <strong>{tr('Let lopte do koša', 'Ball flight to the basket')}</strong>
+          {tr(
+            ': za slobodna bacanja stavi telefon vodoravno, sa strane igrača, na 7,5 do 8 m. Obruč treba da stane uz ivicu kadra, a iznad njega bar još 1,5 m praznog. Ako ne staje, odmakni telefon, a ne okreći ga ka košu. Posle obrade dodirni „Obeleži obruč“.',
+            ': for free throws, place the phone sideways, to the side of the player, 7.5 to 8 m away. The rim should fit near the edge of the picture, with at least 1.5 m of empty space above it. If it does not fit, move the phone back instead of turning it toward the basket. After processing, tap “Mark the rim”.',
+          )}
+        </li>
+        <li>
           {tr(
             'Izaberi usporeni snimak (slow motion) u 1080p sa 120 slika u sekundi. Radi i običan snimak sa 60. Zum ostavi na 1x.',
             'Choose slow motion in 1080p at 120 frames per second. A normal clip at 60 also works. Leave the zoom at 1x.',
@@ -287,6 +294,8 @@ export function Nova({ obrada, skladiste }: { obrada: Obrada; skladiste: Skladis
           nalaz={rezultat.nalaz}
           uneto={{ vrsta: obrada.vrsta, udaljenost: obrada.udaljenost ?? null }}
           skladiste={skladiste}
+          obruc={obrada.obruc}
+          setObruc={obrada.setObruc}
         />
       )}
 

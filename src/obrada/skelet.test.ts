@@ -29,6 +29,15 @@ describe('deo snimka koji se prikazuje', () => {
     expect(trci.levo + trci.sirina).toBeLessThanOrEqual(1920);
   });
 
+  it('kad se vidi let ili je obeležen obruč, i oni stanu u prikaz', () => {
+    const sam = deoZaPrikaz(vodoravno, 0, 400);
+    const { levo, sirina } = deoZaPrikaz(vodoravno, 0, 400, [{ x: 1700, y: 300 }]);
+    expect(levo).toBe(sam.levo);
+    expect(levo + sirina).toBeGreaterThan(1750);
+    expect(levo + sirina).toBeLessThanOrEqual(1920);
+    expect(deoZaPrikaz(vodoravno, 0, 400, [{ x: 520, y: 100 }])).toEqual(sam);
+  });
+
   it('bez ijedne tačke se vidi ceo', () => {
     expect(deoZaPrikaz({ ...vodoravno, tacke: new Float32Array(vodoravno.tacke.length).fill(NaN) }, 0, 400)).toEqual({ levo: 0, sirina: 1920 });
   });

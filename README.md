@@ -7,6 +7,7 @@ Web aplikacija za telefon koja iz snimka košarkaškog šuta meri pokret tela.
 - Sama nađe svaki šut na snimku i njegove trenutke: kad lopta krene gore, najniži položaj tela i izbačaj. Radi za snimak sa strane i spreda, uspravan i vodoravan.
 - Uz snimak se bira vrsta šuta: iz mesta (i slobodna bacanja), skok šut ili iz kretanja. Istorija, trening i napredak se gledaju i po vrsti, a kad snimak više liči na neku drugu, aplikacija to napiše. Kad ima skoka, meri mu visinu, mesto doskoka i da li je lopta izbačena na vrhu.
 - Na snimku sa strane prati loptu posle izbačaja i meri ugao pod kojim izlazi iz šake. Ako se lopta ne vidi dovoljno dugo, to i napiše, umesto da pogađa.
+- Kad je ceo let u kadru, preko snimka crta liniju kojom je lopta išla do koša. Obruč se obeleži dodirom, pa pozeleni kad je upisan pogodak, a pocrveni kad je upisan promašaj.
 - Libela pomaže da telefon na stalku stoji pravo, i levo-desno i napred-nazad. Na iPhone-u prvo traži dozvolu za senzor, i na pravom iPhone-u još nije probana. Bez libele nagib telefona nađe iz stubova i zgrada u pozadini i uračuna ga u uglove.
 - Uz svaki izmereni broj prikazuje orijentir iz stručnih izvora, kad postoji, i ostale šuteve sa istog snimka.
 - Posle treninga daje jedan savet i vežbu, sa izvorom i pouzdanošću, i pokaže šta se od šuta do šuta najviše razlikuje.

@@ -35,6 +35,13 @@ export interface Saka {
   dlan: Float32Array;
 }
 
+/** Gde je sredina lopte u nekom trenutku, u pikselima i stvarnim sekundama. */
+export interface MestoLopte {
+  t: number;
+  x: number;
+  y: number;
+}
+
 /** Putanja lopte posle jednog izbačaja, kao kosi hitac. U pikselima i stvarnim sekundama, a naniže je pozitivno. */
 export interface Let {
   /** Vreme izbačaja, za koje važe mesto i brzina. */
@@ -50,6 +57,8 @@ export interface Let {
   slika: number;
   /** Koliko ugao šeta kad se izostavi deo slika, u stepenima. */
   greska: number;
+  /** Mesta na kojima je lopta viđena posle `doo`, dokle god se vidi: najdalje do koša. Služi samo za crtanje. */
+  dalje?: MestoLopte[];
 }
 
 export interface Pokret {

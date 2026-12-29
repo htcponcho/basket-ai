@@ -5,7 +5,7 @@
  * svakoj slici, nego se traži kosi hitac koji se najbolje poklapa sa svim slikama zajedno. Tako vrede i slike na
  * kojima je lopta mutna, slabo osvetljena ili delom van kadra. Koliko je to tačno: docs/struka.md, odeljak 5.
  */
-import { type Let, medijana, najblizaSlika, type Pokret, type Strana, tacka, uzmi } from './tacke.ts';
+import { type Let, medijana, type MestoLopte, najblizaSlika, type Pokret, type Strana, tacka, uzmi } from './tacke.ts';
 import type { Osobine } from './uglovi.ts';
 
 /** Umanjene slike oko jednog izbačaja, kako ih daje platno. Dovoljan je deo iznad šake. */
@@ -129,12 +129,15 @@ function mirnaPozadina({ vremena, rgba }: SlikeSuta): Uint8Array | null {
     const t = POZADINA_S[0] + i * razmak;
     return kasnije.reduce((a, b) => (Math.abs(vremena[b]! - t) < Math.abs(vremena[a]! - t) ? b : a));
   }))];
-  if (izabrane.length < 5) return null;
-  const pozadina = new Uint8Array(rgba[0]!.length);
-  const v = new Uint8Array(izabrane.length);
+  return izabrane.length < 5 ? null : srednjaSlika(izabrane.map((k) => rgba[k]!));
+}
+
+function srednjaSlika(slike: Uint8ClampedArray[]): Uint8Array {
+  const pozadina = new Uint8Array(slike[0]!.length);
+  const v = new Uint8Array(slike.length);
   for (let i = 0; i < pozadina.length; i++) {
     if (i % 4 === 3) continue;
-    for (let k = 0; k < v.length; k++) v[k] = rgba[izabrane[k]!]![i]!;
+    for (let k = 0; k < v.length; k++) v[k] = slike[k]![i]!;
     pozadina[i] = v.sort()[v.length >> 1]!;
   }
   return pozadina;
@@ -470,4 +473,134 @@ export function nadjiLet(ulaz: SlikeSuta, ruka: Ruka): Let | null {
   if (greska > NAJVECA_GRESKA) return null;
 
   return { t: 0, x, y, vx, vy, r, doo: slike.at(-1)!.t, slika: slike.length, greska };
+}
+
+/** Let do koša traje najviše oko 1,5 s, i sa trojke. */
+const NAJDUZI_LET_S = 1.8;
+/** Lopta je na slikama za praćenje do koša ovoliko piksela od sredine do ivice. */
+const R_DALJE = 9;
+/** Kraći nastavak se ne prati: lopta je tada izašla iz kadra, kao na uspravnom snimku. */
+const NAJKRACI_NASTAVAK_S = 0.1;
+/** Toliko dugo lopta sme da se ne vidi, na primer ispred reflektora, a da se praćenje ne prekine. */
+const PREKID_S = 0.1;
+/** Brzina se računa iz ovoliko poslednjih sekundi leta. */
+const PAMTI_S = 0.15;
+/** Otpor vazduha po metru puta: gustina 1,2 kg/m³, koeficijent 0,5, lopta od 0,24 m i 0,62 kg (naš račun). */
+const OTPOR = 0.022;
+
+/** Ubrzanje lopte zbog teže i otpora vazduha, u pikselima. */
+function ubrzanje(vx: number, vy: number, r: number): [number, number] {
+  const k = (OTPOR * PRECNIK_M * Math.hypot(vx, vy)) / (2 * r);
+  return [-k * vx, teza(r) - k * vy];
+}
+
+/** Slike na kojima se lopta prati posle prve četvrtine sekunde, i kako se umanjuju. */
+export interface Nastavak {
+  slike: number[];
+  visina: number;
+  razmera: number;
+}
+
+/** Null kad lopta odmah izađe iz kadra. Kad izađe samo preko gornje ivice, može i da se vrati. */
+export function kadarNastavka(p: Pokret, l: Let, korak: number): Nastavak | null {
+  const visina = Math.min(p.visina, Math.round(l.y + 4 * l.r));
+  let { x, y } = mestoLopte(l, l.doo);
+  let [vx, vy] = [l.vx, l.vy + teza(l.r) * (l.doo - l.t)];
+  const dt = 1 / 120;
+  let kraj = l.doo;
+  for (let t = l.doo; t < l.t + NAJDUZI_LET_S; t += dt) {
+    if (x < -l.r || x > p.sirina + l.r || y > visina) break;
+    if (y > 0) kraj = t;
+    const [ax, ay] = ubrzanje(vx, vy, l.r);
+    x += vx * dt;
+    y += vy * dt;
+    vx += ax * dt;
+    vy += ay * dt;
+  }
+  if (kraj - l.doo < NAJKRACI_NASTAVAK_S) return null;
+  const naVreme = (t: number) => najblizaSlika(p.vremena, t * p.usporenje);
+  const [od, doo] = [naVreme(l.doo) + korak, naVreme(kraj + PREKID_S)];
+  const slike = Array.from({ length: Math.max(0, Math.floor((doo - od) / korak) + 1) }, (_, k) => od + k * korak);
+  return slike.length < 5 ? null : { slike, visina, razmera: Math.min(1, R_DALJE / l.r) };
+}
+
+/**
+ * Prati loptu sliku po sliku, od mesta gde se `nadjiLet` završio. Traži se samo oko mesta na kome bi po dosadašnjem letu
+ * trebalo da bude. Kad udari u obruč ili tablu, naglo skrene i praćenje se tu završi. Let `l` i vremena su iz snimka,
+ * a slike su umanjene za `razmera`.
+ */
+export function pratiDalje({ sirina: w, visina: h, vremena, rgba }: SlikeSuta, l: Let, razmera: number): MestoLopte[] {
+  if (rgba.length < 5) return [];
+  const pozadina = srednjaSlika(Array.from({ length: Math.min(SLIKA_POZADINE, rgba.length) }, (_, k, n = Math.min(SLIKA_POZADINE, rgba.length)) =>
+    rgba[Math.round((k * (rgba.length - 1)) / (n - 1))]!));
+  const r = l.r * razmera;
+  // Početak leta je već izmeren, pa se odatle zna brzina.
+  const vidjeno: MestoLopte[] = Array.from({ length: 10 }, (_, k) => {
+    const t = l.doo - ((9 - k) / 9) * Math.min(PAMTI_S, l.doo - l.t);
+    const m = mestoLopte(l, t);
+    return { t, x: m.x * razmera, y: m.y * razmera };
+  });
+  const pocetak = vidjeno.length;
+  const jacine: number[] = [];
+  let brzina: [number, number] = [l.vx * razmera, (l.vy + teza(l.r) * (l.doo - l.t)) * razmera];
+
+  /** Mesto u trenutku `t` i brzina, po poslednjih `PAMTI_S` leta. */
+  const ocekuj = (t: number): { x: number; y: number } => {
+    const poslednje = vidjeno.at(-1)!.t;
+    const niz = vidjeno.filter((m) => m.t >= poslednje - PAMTI_S);
+    const a = ubrzanje(...brzina, r);
+    // Kad se oduzme ono što nose teža i otpor, ostaje prava linija kroz viđena mesta.
+    const prava = (mesto: (m: MestoLopte) => number, u: number): [number, number] => {
+      const q = niz.map((m) => ({ t: m.t - poslednje, v: mesto(m) - (u * (m.t - poslednje) ** 2) / 2 }));
+      const [st, sv] = [q.reduce((z, m) => z + m.t, 0) / q.length, q.reduce((z, m) => z + m.v, 0) / q.length];
+      const nagib = q.reduce((z, m) => z + (m.t - st) * (m.v - sv), 0) / q.reduce((z, m) => z + (m.t - st) ** 2, 0);
+      return [sv - nagib * st, nagib];
+    };
+    const [x, vx] = prava((m) => m.x, a[0]);
+    const [y, vy] = prava((m) => m.y, a[1]);
+    brzina = [vx, vy];
+    const d = t - poslednje;
+    return { x: x + vx * d + (a[0] * d * d) / 2, y: y + vy * d + (a[1] * d * d) / 2 };
+  };
+
+  let bezNje = 0;
+  for (let i = 0; i < rgba.length; i++) {
+    const t = vremena[i]!;
+    const gde = ocekuj(t);
+    const izmedjuSlika = i ? t - vremena[i - 1]! : 0;
+    // Iznad gornje ivice ne može da se vidi, ali se vraća.
+    if (gde.y < r) continue;
+    // Pri dnu isečka se vidi samo deo lopte, pa bi mesto bilo pomereno naviše.
+    if (gde.x < -r || gde.x > w + r || gde.y > h - r) break;
+    const d = razlika(rgba[i]!, pozadina);
+    const daleko = r * (1 + 8 * Math.max(0, t - vidjeno.at(-1)!.t - 0.02));
+    let naj = { x: gde.x, y: gde.y, k: -Infinity };
+    const probaj = (x: number, y: number) => {
+      const { k, vidljivo } = kontrast(d, w, h, x, y, r);
+      if (vidljivo >= 0.6 && k > naj.k) naj = { x, y, k };
+    };
+    for (let a = -daleko; a <= daleko; a += r / 4) {
+      for (let b = -daleko; b <= daleko; b += r / 4) if (Math.hypot(a, b) <= daleko) probaj(gde.x + a, gde.y + b);
+    }
+    for (let k = r / 8; k > 0.1; k /= 2) {
+      const { x, y } = naj;
+      for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]] as const) probaj(x + a * k, y + b * k);
+    }
+    if (naj.k >= Math.max(NAJMANJI_KONTRAST, jacine.length ? 0.35 * medijana(jacine) : 0)) {
+      vidjeno.push({ t, x: naj.x, y: naj.y });
+      jacine.push(naj.k);
+      bezNje = 0;
+    } else if ((bezNje += izmedjuSlika) > PREKID_S) break;
+  }
+  const dalje = vidjeno.slice(pocetak);
+  return dalje.length < 3 ? [] : dalje.map(({ t, x, y }) => ({ t, x: x / razmera, y: y / razmera }));
+}
+
+/** Sva mesta kroz koja je lopta prošla, od izbačaja dokle god se vidi. */
+export function putanjaLopte(l: Let): MestoLopte[] {
+  const pocetak = Array.from({ length: 21 }, (_, k) => {
+    const t = l.t + (k / 20) * (l.doo - l.t);
+    return { t, ...mestoLopte(l, t) };
+  });
+  return [...pocetak, ...(l.dalje ?? [])];
 }
