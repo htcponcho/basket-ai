@@ -11,6 +11,7 @@ Web aplikacija za telefon koja iz snimka košarkaškog šuta meri pokret tela.
 - Libela pomaže da telefon na stalku stoji pravo, i levo-desno i napred-nazad. Na iPhone-u prvo traži dozvolu za senzor, i na pravom iPhone-u još nije probana. Bez libele nagib telefona nađe iz stubova i zgrada u pozadini i uračuna ga u uglove.
 - Uz svaki izmereni broj prikazuje orijentir iz stručnih izvora, kad postoji, i ostale šuteve sa istog snimka.
 - Posle treninga daje jedan savet i vežbu, sa izvorom i pouzdanošću, i pokaže šta se od šuta do šuta najviše razlikuje.
+- Vodi spisak za vežbanje: šta se vežba sada, šta čeka i šta je sređeno. Nešto je sređeno tek kad je dobro na dva treninga zaredom, snimljena na isti način, a kad se posle opet pogorša, vraća se na spisak.
 - Poredi dva šuta nacrtana linijama, poravnata na trenutak izbačaja, a pogotke i promašaje tek kad ih ima dovoljno.
 - Prikazuje grafikone kroz treninge, samo za one snimljene pod istim uslovima, i piše da se nešto promenilo tek kad je to veće od slučajnog.
 - Radi i bez interneta, pošto se jednom preuzme (oko 54 MB), i može da se doda kao ikonica na telefon ili računar.

@@ -72,7 +72,8 @@ const najvecaGreska = (nadjeno: MestoLopte[], pravo: MestoLopte[]) =>
     return Math.hypot(n.x - m.x, n.y - m.y);
   }));
 
-describe('lopta do koša', () => {
+// Traže loptu na mnogo slika, pa na zauzetom računaru traju duže od uobičajenih pet sekundi.
+describe('lopta do koša', { timeout: 30_000 }, () => {
   const l = pocetak(52, 7.3);
   const let_ = hitac(52, 7.3, 1.1);
 

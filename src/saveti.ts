@@ -5,7 +5,7 @@
 import { broj } from './izvestaj.ts';
 import type { Dokaz } from './izvori.ts';
 import { type Dvojezicno, tr } from './jezik.ts';
-import type { SacuvanSut } from './podaci.ts';
+import { type Ishod, type SacuvanSut, ucinak } from './podaci.ts';
 import { barToliko } from './statistika.ts';
 import { type Grupa, NAJMANJE_SUTEVA, type Ocena, oceniSve } from './trening.ts';
 import { letLopte, raspon, velicina } from './obrada/sazetak.ts';
@@ -21,17 +21,56 @@ export interface Savet {
   dokaz: Dokaz;
 }
 
-interface Vidjeno {
+export interface Vidjeno {
   grupe: Grupa[];
   ocene: Ocena[];
   promasaji: SacuvanSut[];
 }
+
+export const pogledaj = (grupe: Grupa[]): Vidjeno => ({
+  grupe,
+  ocene: grupe.flatMap(oceniSve),
+  promasaji: grupe.flatMap((g) => g.sutevi.filter((s) => s.ishod !== null && s.ishod !== 'pogodak')),
+});
 
 interface Pravilo extends Omit<Savet, 'vidjeno'> {
   /** Od koliko godina se ovo ispravlja. Mlađima se samo pokaže. */
   odGodina?: number;
   /** Null kad ovo na treningu nije problem, ili ne može pouzdano da se vidi. */
   nadji: (v: Vidjeno) => string | null;
+  /**
+   * Kad ovo više nije viđeno kao problem: da li je zaista dobro, ili je samo na granici. Null kad na ovim šutevima
+   * ne može da se proveri. Traži se više nego da se problem ne vidi, jer merenje i samo šeta.
+   */
+  dobro: (v: Vidjeno, ranije: string[]) => boolean | null;
+  /** Na koje mere se odnosilo kad je viđeno. Potrebno je samo kad to nije uvek ista mera. */
+  prati?: (v: Vidjeno) => string[];
+  /** Gledaju se promašaji, pa je svejedno odakle je snimano. */
+  poPromasajima?: boolean;
+}
+
+/** Prosek je sa prave strane granice orijentira, bez popusta za grešku merenja. */
+const uOrijentiru = (mere: string[], strane: ('ispod' | 'iznad')[]) => ({ ocene }: Vidjeno): boolean | null => {
+  const izmereno = ocene.flatMap(({ mera, nalaz, orijentir }) => (mere.includes(mera.id) && nalaz && orijentir?.zona ? [{ p: nalaz.prosek, zona: orijentir.zona }] : []));
+  return izmereno.length
+    ? izmereno.every(({ p, zona }) => (!strane.includes('ispod') || p >= zona[0]) && (!strane.includes('iznad') || p <= zona[1]))
+    : null;
+};
+
+/** Takvih promašaja je najviše dva od pet, ili najviše jedan na bar deset upisanih šuteva. */
+const retkoPromasuje = (vrste: Ishod[]) => ({ grupe, promasaji }: Vidjeno): boolean | null => {
+  const poznati = promasaji.filter((s) => s.ishod !== 'promasaj');
+  const k = poznati.filter((s) => vrste.includes(s.ishod!)).length;
+  if (k <= 1 && poznati.length === promasaji.length && ucinak(grupe.flatMap((g) => g.sutevi)).upisano >= 10) return true;
+  return poznati.length >= 5 ? k / poznati.length <= 0.4 : null;
+};
+
+/** Koliko je šuteva na kojima se ruka spustila pre nego što lopta stigne do koša. Null kad je izmereno premalo. */
+function prekratko({ sutevi, udaljenost }: Grupa): { kratko: number; sve: number; treba: number } | null {
+  const trajanja = sutevi.flatMap((s) => s.mere['ruka-gore'] ?? []);
+  const treba = letLopte(udaljenost ?? 4.2);
+  // Merenje je tačno na desetinku sekunde.
+  return trajanja.length < NAJMANJE_SUTEVA ? null : { kratko: trajanja.filter((t) => t < treba - 0.1).length, sve: trajanja.length, treba };
 }
 
 /** Prosek je van orijentira više nego što merenje greši, i tako je na većini šuteva. */
@@ -93,6 +132,7 @@ export const PRAVILA: Pravilo[] = [
   {
     ...STAV,
     id: 'stav-uzak',
+    dobro: uOrijentiru(['stav'], ['ispod']),
     naslov: { sr: 'Stopala malo šire', en: 'Feet a little wider' },
     nadji: (v) => {
       const n = van(v, 'stav', 'ispod');
@@ -105,6 +145,7 @@ export const PRAVILA: Pravilo[] = [
   {
     ...STAV,
     id: 'stav-sirok',
+    dobro: uOrijentiru(['stav'], ['iznad']),
     naslov: { sr: 'Stopala malo bliže', en: 'Feet a little closer' },
     nadji: (v) => {
       const n = van(v, 'stav', 'iznad');
@@ -116,6 +157,7 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'trup',
+    dobro: uOrijentiru(['trup-izbacaj'], ['ispod', 'iznad']),
     naslov: { sr: 'Diži se pravo naviše', en: 'Rise straight up' },
     zasto: {
       sr: 'U istraživanju slobodnih bacanja su bolji šuteri pri izbačaju bili uspravniji. Treneri kažu da se telo naginje kad stopala nisu poravnata ili se pomoćna ruka spusti prerano.',
@@ -141,6 +183,7 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'doskok',
+    dobro: uOrijentiru(['doskok', 'doskok-u-stranu'], ['ispod', 'iznad']),
     naslov: { sr: 'Skoči pravo naviše i doskoči na isto mesto', en: 'Jump straight up and land in the same spot' },
     zasto: {
       sr: 'Treneri po doskoku procenjuju ravnotežu, a na nju se oslanja ceo šut. Izdaleka telo sme malo napred, ali ne nazad ni u stranu.',
@@ -172,6 +215,7 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'kasno',
+    dobro: uOrijentiru(['izbacaj-skok'], ['iznad']),
     naslov: { sr: 'Izbaci loptu na vrhu skoka ili malo pre njega', en: 'Release the ball at the top of the jump or just before it' },
     zasto: {
       sr: 'Treneri kažu da je to važnije što se šutira sa veće udaljenosti, jer tada skok pomaže da lopta stigne do koša. Kad telo već pada, sva snaga mora da dođe iz ruke.',
@@ -199,6 +243,10 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'ruka-gore',
+    dobro: ({ grupe }) => {
+      const r = grupe.flatMap((g) => prekratko(g) ?? []);
+      return r.length ? r.every(({ kratko, sve }) => kratko / sve <= 0.2) : null;
+    },
     naslov: { sr: 'Ruka ostaje gore dok lopta ne stigne do koša', en: 'Hold your follow-through until the ball reaches the basket' },
     zasto: {
       sr: 'Treneri posle stava prvo traže miran završni pokret. Kad se ruka odmah spusti, pokret često nije završen.',
@@ -215,15 +263,13 @@ export const PRAVILA: Pravilo[] = [
     izvori: [8, 10, 17],
     dokaz: 'treneri',
     nadji: ({ grupe }) => {
-      for (const { sutevi, udaljenost } of grupe) {
-        const trajanja = sutevi.flatMap((s) => s.mere['ruka-gore'] ?? []);
-        const treba = letLopte(udaljenost ?? 4.2);
-        // Merenje je tačno na desetinku sekunde.
-        const kratko = trajanja.filter((t) => t < treba - 0.1);
-        if (trajanja.length < NAJMANJE_SUTEVA || kratko.length / trajanja.length < 0.6) continue;
+      for (const g of grupe) {
+        const r = prekratko(g);
+        if (!r || r.kratko / r.sve < 0.6) continue;
+        const { kratko, sve, treba } = r;
         return tr(
-          `Na ${kratko.length} od ${trajanja.length} šuteva ruka se spustila pre nego što lopta stigne do koša, a za to joj treba oko ${broj(treba, 1)} s.`,
-          `In ${kratko.length} of ${trajanja.length} shots the hand came down before the ball reached the basket, which takes about ${broj(treba, 1)} s.`,
+          `Na ${kratko} od ${sve} šuteva ruka se spustila pre nego što lopta stigne do koša, a za to joj treba oko ${broj(treba, 1)} s.`,
+          `In ${kratko} of ${sve} shots the hand came down before the ball reached the basket, which takes about ${broj(treba, 1)} s.`,
         );
       }
       return null;
@@ -231,6 +277,7 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'lakat-posle',
+    dobro: uOrijentiru(['lakat-posle'], ['ispod']),
     naslov: { sr: 'Ispruži ruku do kraja', en: 'Straighten your arm all the way' },
     zasto: {
       sr: 'Nedovršen pokret je po trenerima čest uzrok kratkih šuteva. U istraživanju je ruka pri izbačaju bila ispružena oko 160° i kod boljih i kod slabijih šutera.',
@@ -256,6 +303,7 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'ravan',
+    dobro: uOrijentiru(['ugao-lopte'], ['ispod']),
     naslov: { sr: 'Podigni luk lopte', en: 'Put more arc on your shot' },
     zasto: {
       sr: 'Ravna lopta ima manji otvor obruča kroz koji može da prođe. Treneri kažu da je šut ravan kad je zglob šake ukočen ili kad se lopta gura ka košu umesto naviše.',
@@ -287,6 +335,8 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'kratki',
+    poPromasajima: true,
+    dobro: retkoPromasuje(['kratak']),
     naslov: { sr: 'Promašaji su kratki: priđi bliže i uzmi snagu iz nogu', en: 'Your misses are short: move closer and use your legs' },
     zasto: {
       sr: 'Kratki šutevi po trenerima dolaze od slabog rada nogu, nedovršenog pokreta ili neujednačenog ritma. Kod mlađih je to često samo manjak snage.',
@@ -306,6 +356,8 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'u-stranu',
+    poPromasajima: true,
+    dobro: retkoPromasuje(['levo', 'desno']),
     naslov: { sr: 'Promašaji idu u stranu: prvo stopala, pa lakat', en: 'Your misses go left or right: feet first, then the elbow' },
     zasto: {
       sr: 'Treneri kažu da lopta ide u stranu kad stopala nisu okrenuta ka košu ili lakat beži od tela.',
@@ -328,6 +380,7 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'glava',
+    dobro: uOrijentiru(['glava-dizanje'], ['ispod']),
     naslov: { sr: 'Pogled na obruč pre nego što lopta krene gore', en: 'Eyes on the rim before the ball starts up' },
     zasto: {
       sr: 'Vrhunski igrači su više pogađali kad su ranije i duže gledali u obruč. Kamera vidi samo glavu, ne i oči.',
@@ -353,6 +406,7 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'pomocna',
+    dobro: uOrijentiru(['pomocna-dlan-posle'], ['iznad']),
     naslov: { sr: 'Pomoćna ruka samo pridržava loptu', en: 'The guide hand only steadies the ball' },
     zasto: {
       sr: 'Treneri kažu: kad se dlan pomoćne ruke posle izbačaja okrene ka košu, palac je verovatno gurnuo loptu. Zbog toga lopta skreće levo ili desno.',
@@ -379,6 +433,7 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'pomocna-mesto',
+    dobro: uOrijentiru(['pomocna-na-lopti'], ['ispod']),
     naslov: { sr: 'Pomoćna šaka sa strane lopte', en: 'Guide hand on the side of the ball' },
     zasto: {
       sr: 'Treneri traže da pomoćna šaka stoji sa strane lopte i samo je pridržava. Koliko to menja šut, ne kaže nijedan izvor.',
@@ -405,6 +460,9 @@ export const PRAVILA: Pravilo[] = [
   },
   {
     id: 'isto',
+    prati: ({ ocene }) => najnejednakije(ocene).map((o) => o.mera.id),
+    dobro: ({ ocene }, ranije) =>
+      (ranije.every((id) => ocene.some((o) => o.mera.id === id && o.nalaz)) ? najnejednakije(ocene).length === 0 : null),
     naslov: { sr: 'Neka svaki šut bude isti', en: 'Make every shot the same' },
     zasto: {
       sr: 'U istraživanju su bolje pogađali igrači kojima brzina lopte manje varira. Za uglove tela nemamo tako dobar dokaz, ali treneri traže istu pripremu za svaki šut.',
@@ -443,6 +501,20 @@ export interface ZaTrening {
   nema: string | null;
 }
 
+/** Zašto se ovo u tom uzrastu ne ispravlja, ili null. */
+export function odlozeno(odGodina: number | undefined, uzrast: number | null): string | null {
+  if (odGodina === undefined || (uzrast !== null && uzrast >= odGodina)) return null;
+  return uzrast === null
+    ? tr(
+      `Ovo se ispravlja tek od ${odGodina}. godine, a mesec i godina rođenja nisu upisani.`,
+      `This is corrected only from the age of ${odGodina}, and the month and year of birth have not been entered.`,
+    )
+    : tr(
+      `Ovo se ispravlja tek od ${odGodina}. godine. Mlađima pomoćna ruka daje snagu koju još nemaju.`,
+      `This is corrected only from the age of ${odGodina}. For younger players the guide hand adds strength they do not have yet.`,
+    );
+}
+
 /** Uzrast je null kad mesec i godina rođenja nisu upisani. Tada se pomoćna ruka ne ispravlja, za slučaj da je dete. */
 export function savetZa(grupe: Grupa[], uzrast: number | null): ZaTrening {
   const najvise = Math.max(0, ...grupe.map((g) => g.sutevi.length));
@@ -455,35 +527,16 @@ export function savetZa(grupe: Grupa[], uzrast: number | null): ZaTrening {
       ),
     };
   }
-  const v: Vidjeno = {
-    grupe,
-    ocene: grupe.flatMap(oceniSve),
-    promasaji: grupe.flatMap((g) => g.sutevi.filter((s) => s.ishod !== null && s.ishod !== 'pogodak')),
-  };
+  const v = pogledaj(grupe);
   let savet: Savet | null = null;
   const kasnije: ZaTrening['kasnije'] = [];
-  for (const { nadji, odGodina, ...p } of PRAVILA) {
+  for (const { nadji, odGodina, id, naslov, zasto: razlog, vezba, izvori, dokaz } of PRAVILA) {
     const vidjeno = nadji(v);
     if (!vidjeno) continue;
-    const rano = odGodina !== undefined && (uzrast === null || uzrast < odGodina);
-    if (!savet && !rano) savet = { ...p, vidjeno };
-    else {
-      kasnije.push({
-        ...p,
-        vidjeno,
-        ...(rano && {
-          odlozeno: uzrast === null
-            ? tr(
-              `Ovo se ispravlja tek od ${odGodina}. godine, a mesec i godina rođenja nisu upisani.`,
-              `This is corrected only from the age of ${odGodina}, and the month and year of birth have not been entered.`,
-            )
-            : tr(
-              `Ovo se ispravlja tek od ${odGodina}. godine. Mlađima pomoćna ruka daje snagu koju još nemaju.`,
-              `This is corrected only from the age of ${odGodina}. For younger players the guide hand adds strength they do not have yet.`,
-            ),
-        }),
-      });
-    }
+    const p = { id, naslov, zasto: razlog, vezba, izvori, dokaz };
+    const zasto = odlozeno(odGodina, uzrast);
+    if (!savet && !zasto) savet = { ...p, vidjeno };
+    else kasnije.push({ ...p, vidjeno, ...(zasto && { odlozeno: zasto }) });
   }
   return {
     savet,

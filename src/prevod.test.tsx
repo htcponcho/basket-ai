@@ -86,6 +86,24 @@ const nedelje = Array.from({ length: 6 }, (_, i) => analiza(Array.from({ length:
   k < 2 * i + 1 ? 'pogodak' : 'kratak',
 )), { igrac: PRVI.id, snimljeno: POCETAK + 7 * i * DAN }));
 
+/** Treninzi posle kojih je na spisku za vežbanje po nešto u svakom stanju. */
+const uzSpisak = [
+  ...[0.6, 0.9, 1].map((stav, i) => spreda(i, stav, {})),
+  ...[1.6, 1, 1, 1.6].map((stav, i) => spreda(i, stav, { udaljenost: 6 })),
+  ...[[], [], uStranu, []].map((ishodi, i) => strana(i, ishodi, {})),
+  ...[-20, -7, 0].map((trup, i) => analiza(Array.from({ length: 5 }, () => sut({ 'trup-izbacaj': trup, 'glava-dizanje': i ? 5 : -30 })), {
+    igrac: PRVI.id, udaljenost: 5, snimljeno: POCETAK + i * DAN,
+  })),
+];
+
+/** Sređeno, pa opet na granici jednom i dvaput, i sređeno pa viđeno na snimku bez udaljenosti. */
+const uzPovratak = [
+  ...[0.6, 1, 1, 0.77, 0.77].map((stav, i) => spreda(i, stav, {})),
+  ...[-30, 5, 5, -30].map((glava, i) => analiza(Array.from({ length: 5 }, () => sut({ 'glava-dizanje': glava })), {
+    igrac: PRVI.id, udaljenost: i === 3 ? null : 5, snimljeno: POCETAK + i * DAN,
+  })),
+];
+
 const drugi: Igrac = { id: 'b', ime: 'Bb', rodjen: '2017-03', ruka: 'leva', izmenjeno: 1 };
 const skladiste = (analize: Analiza[], aktivan: Igrac = PRVI) =>
   ({ podaci: { igraci: [PRVI, drugi], analize }, aktivan }) as unknown as Skladiste;
@@ -138,6 +156,12 @@ const EKRANI: Record<string, () => ReactElement> = {
   igracIzmena: () => <Izmena igrac={drugi} sacuvaj={() => undefined} odustani={() => undefined} />,
   ...Object.fromEntries([0, 1, 2, 3].map((i) => [
     `trening ${i}`, () => <Trening pocetak={dan(POCETAK + i * DAN)} vrsta={null} skladiste={skladiste(treninzi)} />,
+  ])),
+  ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [
+    `spisak ${i}`, () => <Trening pocetak={dan(POCETAK + i * DAN)} vrsta={null} skladiste={skladiste([...uzSpisak, strana(4, [null], {})])} />,
+  ])),
+  ...Object.fromEntries([3, 4].map((i) => [
+    `povratak ${i}`, () => <Trening pocetak={dan(POCETAK + i * DAN)} vrsta={null} skladiste={skladiste(uzPovratak)} />,
   ])),
   treningVrste: () => <Trening pocetak={dan(POCETAK)} vrsta="mesto" skladiste={skladiste(treninzi)} />,
   treningDeteta: () => (
@@ -214,6 +238,8 @@ describe('prevod', () => {
         otvoriNa('Android Mobile', true);
         const html = renderToStaticMarkup(ekran());
         expect(html, ime).not.toMatch(/\[object|undefined|NaN/);
+        // Srpski datum se već završava tačkom, a udaljenost ume da ima svoju zagradu.
+        expect(html.replace(/<[^>]*>/g, ''), ime).not.toMatch(/[^.]\.\.(?!\.)|\)\)/);
         for (const r of reci(html)) mesta.set(r, ime);
       }
       return mesta;

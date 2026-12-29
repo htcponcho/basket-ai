@@ -1,13 +1,14 @@
 import { merenRanije } from '../analiza.ts';
 import { Kategorije, odakle, Zaglavlje } from '../delovi.tsx';
-import { broj, datum, POGODAK, PROMASAJ, SNIMAK, SUT, uzBroj } from '../izvestaj.ts';
+import { broj, danMesec, datum, POGODAK, PROMASAJ, SNIMAK, SUT, uzBroj } from '../izvestaj.ts';
 import { Izvori } from '../Izvori.tsx';
 import { type Dvojezicno, tr } from '../jezik.ts';
 import { raspon, velicina } from '../obrada/sazetak.ts';
 import type { Vrsta } from '../obrada/skok.ts';
-import { dan, imeIgraca, odVrste, POGLEDI, ucinak, uzrast, VRSTE, vrsteNa } from '../podaci.ts';
+import { type Analiza, dan, imeIgraca, odVrste, POGLEDI, ucinak, uzrast, VRSTE, vrsteNa } from '../podaci.ts';
 import { najnejednakije, savetZa } from '../saveti.ts';
 import { opisOrijentira, Traka } from '../Sazetak.tsx';
+import { DOBRIH_ZA_SREDJENO, spisakZa, type Stanje, type Stavka } from '../spisak.ts';
 import { type Grupa, grupisi, NAJMANJE_SUTEVA, type Ocena, oceniSve, poIshodu, slikaUSekundi, ZA_POREDJENJE } from '../trening.ts';
 import type { Skladiste } from '../usePodaci.ts';
 import { opisSuteva, Snimak } from './Istorija.tsx';
@@ -163,7 +164,150 @@ function PoIshodu({ grupa, naziv }: { grupa: Grupa; naziv: string }) {
   );
 }
 
-/** Svi snimci jednog dana, ili samo jedne vrste šuta: jedan savet, šta je ujednačeno i šta odstupa. */
+const STANJA: Record<Stanje, Dvojezicno | null> = {
+  vidjeno: null,
+  granica: { sr: 'na granici', en: 'borderline' },
+  dobro: { sr: 'dobro jednom', en: 'good once' },
+  nije: { sr: 'nije provereno', en: 'not checked' },
+  sredjeno: { sr: 'sređeno', en: 'fixed' },
+};
+
+/** Na primer: Viđeno 24. 12. spreda, iz mesta, sa 3 m. */
+function kadJeVidjeno({ kada, grupa, pravilo, drugde }: Stavka): string {
+  if (!grupa) return tr(`Viđeno ${danMesec(kada)}`, `Seen on ${danMesec(kada)}.`);
+  const mesto = pravilo.poPromasajima
+    ? [tr(VRSTE[grupa.vrsta]), odakle(grupa.udaljenost!, grupa.vrsta)].join(', ')
+    : nazivGrupe(grupa, [grupa]);
+  const malim = mesto[0]!.toLowerCase() + mesto.slice(1);
+  return drugde
+    ? tr(
+      `Viđeno ${danMesec(kada)} Proverava se na ovakvom snimku: ${malim}.`,
+      `Seen on ${danMesec(kada)}. It is checked on this kind of clip: ${malim}.`,
+    )
+    : tr(`Viđeno ${danMesec(kada)} ${malim}.`, `Seen on ${danMesec(kada)}: ${malim}.`);
+}
+
+/** Dokle se stiglo sa jednom stavkom, i šta treba da bi prešla dalje. Srpski datum se već završava tačkom. */
+function dokleJe(s: Stavka, danas: number): string | null {
+  const poslednji = s.dobro.at(-1);
+  const dalje = (): string => {
+    switch (s.stanje) {
+      case 'vidjeno':
+        return '';
+      case 'granica':
+        return tr(
+          'Od tada je bolje, ali je još na granici, pa se ne računa kao sređeno.',
+          'It is better since then, but still borderline, so it does not count as fixed.',
+        );
+      case 'dobro':
+        return (poslednji === danas
+          ? tr('Na ovom treningu je bilo dobro.', 'It was good in this session.')
+          : tr(`Dobro je bilo ${danMesec(poslednji!)}`, `It was good on ${danMesec(poslednji!)}.`))
+          + tr(' Kad bude dobro još jednom, prelazi u sređeno.', ' When it is good once more, it moves to fixed.');
+      case 'nije':
+        return s.pravilo.poPromasajima
+          ? tr(
+            'Od tada nema dovoljno upisanih promašaja sa tog mesta da bi se proverilo.',
+            'Since then there are not enough misses entered from that spot to check it.',
+          )
+          : tr(
+            `Od tada nema bar ${NAJMANJE_SUTEVA} šuteva snimljenih na isti način, pa ne može da se proveri.`,
+            `Since then there are not at least ${NAJMANJE_SUTEVA} shots filmed the same way, so it cannot be checked.`,
+          );
+      case 'sredjeno':
+        return tr(
+          `Dobro je bilo ${s.dobro.map((d) => danMesec(d)).join(' i ')}`,
+          `It was good on ${s.dobro.map((d) => danMesec(d)).join(' and ')}.`,
+        ) + (s.slabi.length
+          ? tr(
+            ` Pažnja: ${danMesec(s.slabi[0]!)} je opet bilo na granici. Ako tako bude i sledeći put, vraća se na spisak.`,
+            ` Watch out: on ${danMesec(s.slabi[0]!)} it was borderline again. If that happens next time too, it goes back on the list.`,
+          )
+          : '');
+    }
+  };
+  if (s.stanje === 'granica' && s.slabi.length) {
+    return tr(
+      `Ovo je već bilo sređeno, ali je ${s.slabi.map((d) => danMesec(d)).join(' i ')} opet bilo na granici, pa se vratilo.`,
+      `This was already fixed, but it was borderline again on ${s.slabi.map((d) => danMesec(d)).join(' and ')}, so it came back.`,
+    );
+  }
+  const vratiloSe = s.ponovo && s.stanje !== 'sredjeno' && tr('Ovo je već bilo sređeno, pa se vratilo.', 'This was already fixed, and it came back.');
+  return [vratiloSe, s.stanje !== 'vidjeno' && `${kadJeVidjeno(s)} ${dalje()}`].filter(Boolean).join(' ') || null;
+}
+
+function oznakaZa(s: Stavka): string | null {
+  if (s.odlozeno) return tr('čeka uzrast', 'waiting for age');
+  if (s.stanje === 'sredjeno' && s.slabi.length) return tr('opet na granici', 'borderline again');
+  if (s.ponovo && s.stanje !== 'sredjeno' && s.stanje !== 'dobro') return tr('vratilo se', 'came back');
+  const stanje = STANJA[s.stanje];
+  return stanje && tr(stanje);
+}
+
+function StavkaSpiska({ stavka: s, redni, danas, otvoreno }: { stavka: Stavka; redni: number | null; danas: number; otvoreno?: boolean }) {
+  const { naslov, vezba, izvori, dokaz } = s.pravilo;
+  const oznaka = oznakaZa(s);
+  const boja = oznaka && (s.stanje === 'sredjeno' ? (s.slabi.length ? 'van' : 'dobro') : s.ponovo && !s.odlozeno && s.stanje !== 'dobro' ? 'van' : '');
+  const dokle = dokleJe(s, danas);
+  return (
+    <details open={otvoreno}>
+      <summary>
+        <span className="redni" aria-hidden="true">{redni ?? '✓'}</span>
+        <span>{tr(naslov)}</span>
+        {oznaka && <span className={`oznaka ${boja}`}>{oznaka}</span>}
+      </summary>
+      {dokle && <p>{dokle}</p>}
+      {s.stanje === 'vidjeno' && <p>{s.vidjeno}</p>}
+      {s.odlozeno && <p>{s.odlozeno}</p>}
+      {s.stanje !== 'sredjeno' && !s.odlozeno && <ol>{vezba.map((v) => <li key={v.sr}>{tr(v)}</li>)}</ol>}
+      <Izvori brojevi={izvori} dokaz={dokaz} />
+    </details>
+  );
+}
+
+/** Šta se vežba sada, šta čeka i šta je sređeno, zaključno sa ovim treningom. */
+function SpisakZaVezbanje({ analize, danas, godina, savet, bezUdaljenosti }: {
+  analize: Analiza[];
+  danas: number;
+  godina: number | null;
+  /** Vežba za prvu stavku već piše u savetu iznad. */
+  savet: boolean;
+  bezUdaljenosti: boolean;
+}) {
+  const { sada, ceka, sredjeno } = spisakZa(analize, danas, godina);
+  if (!sada && !ceka.length && !sredjeno.length) return null;
+  return (
+    <section className="spisak">
+      <h2>{tr('Spisak za vežbanje', 'Practice list')}</h2>
+      <p className="tiho">
+        {tr(
+          'Treneri savetuju da se na jednom treningu radi samo na jednoj stvari. Redosled je po uzoru na trenere: prvo stav, pa završni pokret. To ne znači da prva stavka najviše kvari šut.',
+          'Coaches advise working on only one thing per session. The order follows coaches: the stance first, then the follow-through. It does not mean that the first item hurts the shot the most.',
+        )}
+      </p>
+      <h3>{tr('Sada se vežba', 'Working on now')}</h3>
+      {sada
+        ? <StavkaSpiska stavka={sada} redni={1} danas={danas} otvoreno={!savet} />
+        : <p>{tr('Za sada ništa.', 'Nothing for now.')}</p>}
+      <h3>{tr('Čeka', 'Waiting')}: {broj(ceka.length)}</h3>
+      {ceka.map((s, k) => <StavkaSpiska key={s.pravilo.id} stavka={s} redni={k + (sada ? 2 : 1)} danas={danas} />)}
+      <h3>{tr('Sređeno', 'Fixed')}: {broj(sredjeno.length)}</h3>
+      {sredjeno.map((s) => <StavkaSpiska key={s.pravilo.id} stavka={s} redni={null} danas={danas} />)}
+      <p className="tiho">
+        {tr(
+          `Stavka je sređena kad je dobra na ${DOBRIH_ZA_SREDJENO} treninga zaredom, snimljena sa istog mesta i sa iste udaljenosti kao kad je viđena. Ako se posle opet pogorša, vraća se na spisak.`,
+          `An item is fixed when it is good in ${DOBRIH_ZA_SREDJENO} sessions in a row, filmed from the same spot and shot from the same distance as when it was seen. If it gets worse again later, it goes back on the list.`,
+        )}
+        {bezUdaljenosti && ` ${tr(
+          'Na ovom treningu ima snimaka bez upisane udaljenosti. Upiši je, inače za njih ne može da se vidi šta je sređeno.',
+          'This session has clips with no distance entered. Add it, because otherwise the app cannot tell what is fixed for them.',
+        )}`}
+      </p>
+    </section>
+  );
+}
+
+/** Svi snimci jednog dana, ili samo jedne vrste šuta: jedan savet, spisak za vežbanje, šta je ujednačeno i šta odstupa. */
 export function Trening({ pocetak, vrsta: trazena, skladiste: { podaci, aktivan } }: {
   pocetak: number;
   vrsta: Vrsta | null;
@@ -177,7 +321,7 @@ export function Trening({ pocetak, vrsta: trazena, skladiste: { podaci, aktivan 
   const grupe = grupisi(analize);
   const saIshodom = grupisi(njegove).filter((g) => grupe.some((x) => x.uslovi === g.uslovi) && ucinak(g.sutevi).upisano > 0);
   const godina = uzrast(aktivan, pocetak);
-  const { savet, kasnije, nema } = savetZa(grupe, godina);
+  const { savet, nema } = savetZa(grupe, godina);
   const prvi = analize.find((a) => a.sutevi.some((s) => !s.nijeSut && s.kretnja));
   return (
     <>
@@ -226,20 +370,13 @@ export function Trening({ pocetak, vrsta: trazena, skladiste: { podaci, aktivan 
               </p>
             )}
           </section>
-          {kasnije.length > 0 && (
-            <details>
-              <summary>{tr('Još primećeno, za neki drugi trening', 'Also noticed, for another session')}: {broj(kasnije.length)}</summary>
-              <p className="tiho">
-                {tr('Treneri savetuju da se na jednom treningu radi samo na jednoj stvari.', 'Coaches advise working on only one thing per session.')}
-              </p>
-              {kasnije.map((k) => (
-                <div key={k.id}>
-                  <p><strong>{tr(k.naslov)}.</strong> {k.vidjeno} {k.odlozeno}</p>
-                  <Izvori brojevi={k.izvori} dokaz={k.dokaz} />
-                </div>
-              ))}
-            </details>
-          )}
+          <SpisakZaVezbanje
+            analize={odVrste(njegove, vrsta)}
+            danas={pocetak}
+            godina={godina}
+            savet={savet !== null}
+            bezUdaljenosti={grupe.some((g) => g.udaljenost === null)}
+          />
 
           <section className="sazetak">
             <h2>{tr('Doslednost i tehnika', 'Consistency and technique')}</h2>

@@ -107,7 +107,7 @@ Redosled ispravljanja kod mladih: prvo stav i ravnoteža, zatim završni pokret,
 
 ### Jedan savet po treningu
 
-Aplikacija ide redom kroz ovu listu i prvo što pouzdano vidi je savet, a ostalo se prikaže kao „još primećeno“. Vežbe su prepričane iz navedenih izvora. Redosled je naš, po uzoru na [8]: stav i ravnoteža, završni pokret, pa ostalo.
+Aplikacija ide redom kroz ovu listu i prvo što pouzdano vidi je savet, a ostalo čeka na spisku za vežbanje. Vežbe su prepričane iz navedenih izvora. Redosled je naš, po uzoru na [8]: stav i ravnoteža, završni pokret, pa ostalo.
 
 | Redom | Kad se javlja | Vežba | Odakle |
 |---|---|---|---|
@@ -128,6 +128,26 @@ Aplikacija ide redom kroz ovu listu i prvo što pouzdano vidi je savet, a ostalo
 Prerani izbačaj nije razlog za savet. Rad [29] raniji izbačaj izdaleka povezuje sa manjom preciznošću, ali od kog trenutka je prerano ne kaže nijedan izvor.
 
 Za mere sa orijentirom prosek mora da bude van orijentira više nego što merenje greši (odeljak 5), a tako mora da bude i na bar 60% šuteva. Sa manje od 5 šuteva nema saveta. Kad ništa ne odstupa, aplikacija to i napiše.
+
+### Spisak za vežbanje: šta se vežba sada, šta čeka i šta je sređeno
+
+Spisak (29.12.2026) se računa iz sačuvanih treninga, zaključno sa onim koji se gleda. Pravila smo odredili mi, jer nijedan izvor ne kaže posle koliko treninga je nešto naučeno.
+
+- **Sada se vežba** ono što je i savet sa tog treninga. Kad tada ništa nije viđeno, to je prva stavka koja još nije sređena.
+- **Čeka** sve ostalo: prvo ono što je viđeno na tom treningu, pa ono od ranije što još nije potvrđeno, a na kraju ono što se zbog uzrasta ne ispravlja.
+- **Sređeno** je kad je na dva treninga zaredom dobro. Porede se samo treninzi snimljeni na isti način: isti pogled, vrsta šuta, udaljenost, ruka i broj slika u sekundi, a sa bar 5 izmerenih šuteva. Snimak bez udaljenosti zato ne može da pokaže da je nešto sređeno.
+- **Vraća se** čim se posle toga ponovo vidi, i piše da se vratilo. Tada opet trebaju dva dobra treninga zaredom. Kad je samo na granici, prvi put to piše uz sređenu stavku, a drugi put zaredom se i ona vraća. Vraća se i kad je viđeno na snimku koji ne može da se poredi, na primer bez udaljenosti, i ostaje na spisku dok se ne proveri.
+
+„Dobro“ traži više nego da se problem ne vidi, a između je „na granici“, i to ne ide ni u dobro ni u loše:
+
+| Šta | Kad je viđeno | Kad je dobro |
+|---|---|---|
+| Mere sa orijentirom | Prosek je van njega više nego što merenje greši, i tako je na bar 60% šuteva | Prosek je u orijentiru, bez popusta za grešku |
+| Ruka se spusti rano | Na bar 60% šuteva | Na najviše 20% šuteva, na primer na jednom od pet |
+| Kratki promašaji, i promašaji u stranu | Bar 60% od bar 5 promašaja, i više nego slučajno | Najviše 40% od bar 5 promašaja, ili najviše jedan na bar 10 upisanih šuteva |
+| Šutevi se razlikuju | Neka mera varira više nego što merenje šeta | Na istim merama više ne varira |
+
+Zašto dva treninga, a ne jedan (naš račun, 6000 izmišljenih igrača po meri, za širinu stava, trup i lakat): kad se kod igrača ništa nije promenilo, posle jednog dobrog treninga bi u 6–7% slučajeva pogrešno pisalo da je sređeno, a posle dva u oko 1,5%. Ko se zaista popravio, to vidi odmah posle dva treninga u 73–92% slučajeva, a inače mu treba još koji. Kad se posle sređenog greška vrati, i to za tri greške merenja van orijentira, vraća se odmah u oko 96% slučajeva, a do drugog treninga skoro uvek. Kad je van samo za jednu grešku merenja, do drugog treninga se vrati u oko 85%. Onome ko je ostao dobar stavka se u ta dva treninga bez razloga vrati u 1–5% slučajeva (3000 izmišljenih igrača po slučaju). Račun pretpostavlja da merenje na svakom treningu pogreši onoliko koliko piše u odeljku 5.
 
 ### Šta kamera ne može da izmeri
 

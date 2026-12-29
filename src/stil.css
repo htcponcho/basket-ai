@@ -337,6 +337,13 @@ summary { cursor: pointer; padding: 0.25rem 0; color: var(--tisi); }
 .savet { border-color: var(--glavna); }
 .savet small { color: var(--glavna); font-weight: 600; }
 .savet h2 { font-size: 1.35rem; line-height: 1.25; }
+.spisak summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; padding: 0; color: var(--tekst); font-weight: 600; list-style: none; }
+.spisak summary::-webkit-details-marker { display: none; }
+.spisak summary::after { content: '▾' / ''; margin-left: auto; color: var(--tisi); }
+.spisak details[open] > summary::after { content: '▴' / ''; }
+.spisak summary > span:nth-child(2) { flex: 1; min-width: 60%; }
+.spisak .oznaka { order: 1; margin-left: 1.85rem; font-weight: 400; }
+.spisak .redni { min-width: 1.25rem; color: var(--glavna); font-variant-numeric: tabular-nums; }
 .ukratko { margin-top: 0.35rem; color: var(--glavna); font-weight: 600; }
 ul { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.3rem; }
 .izvori { font-size: 0.85rem; }
