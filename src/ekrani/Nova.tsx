@@ -64,8 +64,8 @@ function KakoSeSnima() {
           )}
           <strong>{tr('Spreda', 'From the front')}</strong>
           {tr(
-            ': tačno ispred igrača, ne ukoso. Vide se podlaktica, pomoćna ruka i kolena.',
-            ': directly in front of the player, not at an angle. You see the forearm, the guide hand and the knees.',
+            ': tačno ispred igrača, ne ukoso. Vide se lakat, podlaktica, pomoćna ruka i kolena.',
+            ': directly in front of the player, not at an angle. You see the elbow, the forearm, the guide hand and the knees.',
           )}
         </li>
         <li>

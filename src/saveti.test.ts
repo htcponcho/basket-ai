@@ -10,7 +10,7 @@ import { grupisi } from './trening.ts';
 
 const DOBRO_STRANA = { 'ugao-lopte': 60, 'glava-dizanje': 10, 'koleno-cucanj': 110, 'lakat-posle': 170, 'trup-izbacaj': 0, ritam: 0.3, 'ruka-gore': 1.2 };
 const DOBRO_SPREDA = {
-  'podlaktica-pre': 10, 'podlaktica-izbacaj': 10, 'pomocna-na-lopti': 0, 'pomocna-pusta': 0.05, 'pomocna-dlan-posle': 0,
+  'lakat-u-stranu': 0, 'podlaktica-pre': 10, 'podlaktica-izbacaj': 10, 'pomocna-na-lopti': 0, 'pomocna-pusta': 0.05, 'pomocna-dlan-posle': 0,
   'pomocna-saka-posle': 0, 'kolena-cucanj': 1.2, stav: 1, 'trup-bocno-izbacaj': 0, 'glava-bocno-izbacaj': 0, 'ruka-gore': 1.2,
 };
 const DOBAR_SKOK = { ...DOBRO_STRANA, 'izbacaj-skok': 0, doskok: 0, 'visina-skoka': 0.3 };

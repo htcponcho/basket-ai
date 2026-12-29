@@ -17,6 +17,8 @@ interface Zadato {
   cucanj?: number;
   /** Koliko pre izbačaja pomoćna ruka stane. */
   pomocna?: number;
+  /** Koliko je lakat šuterske ruke u stranu dok je šaka iznad ramena, u širinama ramena. Važi za snimak spreda. */
+  lakat?: number;
   /** Nagib glave dok lopta ne krene gore, 0,6 s pre izbačaja. Posle toga se glava podiže. */
   glava?: number;
   ruka?: Strana;
@@ -29,7 +31,7 @@ interface Zadato {
 const izmedju = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 export function suter({
-  izbacaji, drzi = 1, koleno = 105, cucanj = 0.25, pomocna = 0.06, glava = 10, ruka = 'desna', pogled = 'strana', fps = 120,
+  izbacaji, drzi = 1, koleno = 105, cucanj = 0.25, pomocna = 0.06, lakat = 0.1, glava = 10, ruka = 'desna', pogled = 'strana', fps = 120,
   usporenje = 1, trajanje = 4,
 }: Zadato): Pokret {
   const n = Math.round(fps * trajanje);
@@ -68,7 +70,7 @@ export function suter({
       const saka = rame - TRUP * (s === ruka ? glavna : visinaPomocne);
       upisi('uho', s, x / 3, rame - 100);
       upisi('rame', s, x, rame);
-      upisi('lakat', s, x * 1.2, (rame + saka) / 2);
+      upisi('lakat', s, x * (pogled === 'spreda' && s === ruka && glavna > 0 ? 1 + 2 * lakat : 1.2), (rame + saka) / 2);
       upisi('saka', s, x, saka);
       upisi('prsti', s, x, saka - 30);
       upisi('mali', s, x, saka - 30);

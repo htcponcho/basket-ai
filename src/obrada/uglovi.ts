@@ -200,6 +200,12 @@ export const KA_POMOCNOJ: Dvojezicno = { sr: 'ka pomoćnoj ruci', en: 'toward th
 export const NAPRED: Dvojezicno = { sr: 'napred', en: 'forward' };
 export const NAZAD: Dvojezicno = { sr: 'nazad', en: 'backward' };
 
+/** Položaj u širinama ramena. Manje od 0,05 je kod odrasle osobe oko 1,5 cm, a toliko merenje ne vidi. */
+const uSirinamaRamena = (plus: Dvojezicno, minus: Dvojezicno) => (v: number) =>
+  Math.abs(v) < 0.05
+    ? tr('pravo', 'straight')
+    : `${broj(Math.abs(v), 2)} ${tr('širine ramena', 'shoulder widths')} ${tr(v > 0 ? plus : minus)}`;
+
 const NAGIB_U_STRANU = saSmerom(KA_SUTERSKOJ, KA_POMOCNOJ);
 const OD_LOPTE = saSmerom({ sr: 'od lopte', en: 'away from the ball' }, { sr: 'ka lopti', en: 'toward the ball' });
 const OD_USPRAVNOG: Dvojezicno = { sr: 'Otklon od uspravnog položaja.', en: 'Lean away from vertical.' };
@@ -279,6 +285,19 @@ const SPREDA: Mera[] = [
       koristi: [g('lakat'), g('saka')],
     }),
     ispis: podlaktica(saSmerom({ sr: 'od glave', en: 'away from the head' }, KA_GLAVI)),
+  },
+  {
+    id: 'lakat-bocno',
+    naziv: { sr: 'Lakat šuterske ruke', en: 'Shooting elbow' },
+    objasnjenje: {
+      sr: 'Koliko je lakat u stranu od linije ramena. „Pravo“ znači da je u liniji ramena.',
+      en: 'How far the elbow is to the side of the shoulder line. “Straight” means it is in line with the shoulder.',
+    },
+    racunaj: ({ glavna: g, stranaGlavne, o }) => ({
+      v: ((g('lakat').x - g('rame').x) * stranaGlavne) / o.ramena,
+      koristi: [g('lakat'), g('rame')],
+    }),
+    ispis: uSirinamaRamena({ sr: 'u stranu', en: 'out to the side' }, KA_GLAVI),
   },
   {
     id: 'pomocna-saka',

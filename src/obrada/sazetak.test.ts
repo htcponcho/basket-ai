@@ -3,7 +3,7 @@ import { promeniJezik } from '../jezik.ts';
 import { suter } from './proba-suter.ts';
 import { izmeriSut, MERE_SUTA, odDo, raspon, velicina } from './sazetak.ts';
 import { nadjiSuteve, nadjiTrenutke, type Sut } from './sutevi.ts';
-import { type Let, PO_SACI, type Pokret, sekunda, type Strana } from './tacke.ts';
+import { type Let, PO_SACI, PO_SLICI, POLJA, type Pokret, sekunda, type Strana, tacka } from './tacke.ts';
 import { osobine, type Pogled } from './uglovi.ts';
 
 const mera = (pogled: Pogled, id: string) => MERE_SUTA[pogled].find((m) => m.id === id)!;
@@ -45,6 +45,39 @@ describe('mere jednog šuta', () => {
 
   it('prsti pomoćne ruke se mere posle izbačaja', () => {
     expect(meri(suter({ izbacaji: [2], pogled: 'spreda' }), 'spreda', 'pomocna-saka-posle')).toBeCloseTo(0);
+  });
+
+  it('lakat u stranu: najviše od visine ramena do izbačaja, za obe ruke', () => {
+    for (const ruka of ['desna', 'leva'] as const) {
+      for (const lakat of [-0.1, 0, 0.3]) {
+        expect(meri(suter({ izbacaji: [2], pogled: 'spreda', ruka, lakat }), 'spreda', 'lakat-u-stranu', ruka)).toBeCloseTo(lakat, 5);
+      }
+    }
+  });
+
+  it('lakat u stranu: ne računa se dok je lopta nisko ni posle izbačaja, a jedna loša slika ne menja broj', () => {
+    const p = suter({ izbacaji: [2], pogled: 'spreda', lakat: 0.2 });
+    /** Pomera lakat za još pola širine ramena u stranu, na slikama između dva vremena. */
+    const pomeren = (od: number, doo: number): Pokret => {
+      const tacke = Float32Array.from(p.tacke);
+      for (let i = 0; i < p.vremena.length; i++) {
+        if (sekunda(p, i) >= od && sekunda(p, i) <= doo) tacke[i * PO_SLICI + tacka('lakat', 'desna') * POLJA]! -= 100;
+      }
+      return { ...p, tacke };
+    };
+    const lakat = (pp: Pokret) => meri(pp, 'spreda', 'lakat-u-stranu');
+    // Šaka prelazi rame oko 0,45 s pre izbačaja.
+    expect(lakat(pomeren(1, 1.5))).toBeCloseTo(0.2, 5);
+    expect(lakat(pomeren(2.05, 3))).toBeCloseTo(0.2, 5);
+    expect(lakat(pomeren(1.8, 1.81))).toBeCloseTo(0.2, 5);
+    expect(lakat(pomeren(1.75, 1.9))).toBeCloseTo(0.7, 5);
+  });
+
+  it('lakat u stranu: kad se lakat ne vidi, nema broja', () => {
+    const p = suter({ izbacaji: [2], pogled: 'spreda' });
+    const tacke = Float32Array.from(p.tacke);
+    for (let i = 0; i < p.vremena.length; i++) tacke[i * PO_SLICI + tacka('lakat', 'desna') * POLJA + 2] = 0.3;
+    expect(meri({ ...p, tacke }, 'spreda', 'lakat-u-stranu')).toBeNull();
   });
 
   it('dlan pomoćne ruke: dok je na lopti i posle izbačaja', () => {
@@ -141,6 +174,8 @@ describe('prikaz', () => {
     expect(raspon(mera('spreda', 'podlaktica-izbacaj'), [-2, 3])).toBe('2° ka glavi do 3° od glave');
     expect(raspon(mera('spreda', 'pomocna-pusta'), [0.031, 0.052])).toBe('0,03 do 0,05 s pre izbačaja');
     expect(raspon(mera('spreda', 'pomocna-na-lopti'), [-50, -37])).toBe('37° do 50° ispred lopte');
+    expect(raspon(mera('spreda', 'lakat-u-stranu'), [0.31, 0.02, 0.35])).toBe('pravo do 0,35 širine ramena u stranu');
+    expect(raspon(mera('spreda', 'lakat-u-stranu'), [0.31, 0.35])).toBe('0,31 do 0,35 širine ramena u stranu');
     expect(raspon(mera('strana', 'ruka-gore'), [0.91, 0.93])).toBe('0,9 s');
     expect(raspon(mera('strana', 'trup-izbacaj'), [0.2, -0.4])).toBe('pravo');
     expect(raspon(mera('strana', 'glava-dizanje'), [-4, 0, -2])).toBe('pravo do 4° nadole');

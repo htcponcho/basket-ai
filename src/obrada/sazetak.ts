@@ -89,6 +89,19 @@ function oko(id: string, s: Slucaj, slika: number | null): number | null {
   return iliNista(medijana(izmedju(id, s, t - 0.05, t + 0.05)));
 }
 
+/**
+ * Koliko najviše lakat ode u stranu od linije ramena, od kad šaka pređe visinu ramena do izbačaja. Pre toga je lopta kod
+ * struka i oba lakta stoje malo sa strane. Desetina najvećih vrednosti se preskače, da jedna loša slika ne odluči.
+ */
+function lakatUStranu(s: Slucaj): number | null {
+  const v: number[] = [];
+  for (let i = s.izbacaj; i >= s.sut.od && !(visinaSake(s.p, i, s.ruka, s.o) < 0); i--) {
+    const x = naSlici('lakat-bocno', s, i);
+    if (x !== null) v.push(x);
+  }
+  return v.length < 5 ? null : v.sort((a, b) => a - b)[Math.round(0.9 * (v.length - 1))]!;
+}
+
 /** Koliko dugo posle izbačaja šaka ostaje visoko. Kad se snimak završi pre toga, ne zna se. */
 function rukaGore({ p, sut, izbacaj, ruka, o }: Slucaj): number | null {
   const t = sekunda(p, izbacaj);
@@ -345,6 +358,25 @@ const PO_RUCI: MeraSuta['krajevi'] = [{ sr: 'pomoćna', en: 'guide' }, { sr: 'š
 
 const SPREDA: MeraSuta[] = [
   {
+    id: 'lakat-u-stranu',
+    naziv: { sr: 'Lakat u stranu', en: 'Elbow flare' },
+    objasnjenje: {
+      sr: 'Koliko najviše lakat pobegne u stranu od linije ramena, od kad šaka sa loptom pređe visinu ramena do izbačaja. „Pravo“ znači da ostaje u liniji ramena. Kod odrasle osobe je 0,10 širine ramena oko 3 cm. Treneri traže loptu iznad ramena i lakat ispod lopte. Koliko sme da odstupi ne kaže nijedan izvor, a jedan trener smatra da je lakat prirodno malo u stranu. Kad je ovde „pravo“, a podlaktica nagnuta ka glavi, lakat je na mestu, a ka glavi je otišla šaka. Telefon mora da stoji tačno ispred igrača: ako stoji 10° ukoso, broj se promeni za oko 0,15, a na 15° za oko 0,25. Mera još nije proverena na snimku na kome je lakat namerno izbačen u stranu, pa broj uporedi sa onim što vidiš.',
+      en: 'The farthest the elbow drifts out from the shoulder line, from the moment the hand with the ball passes shoulder height until release. “Straight” means it stays in line with the shoulder. In an adult, 0.10 shoulder widths is about 3 cm. Coaches want the ball above the shoulder and the elbow under the ball. None of the sources says how far off it may be, and one coach thinks the elbow is naturally a little out. When this says “straight” but the forearm leans toward the head, the elbow is in place and it is the hand that has moved toward the head. The phone must stand directly in front of the player: if it stands at an angle of 10°, the number changes by about 0.15, and at 15° by about 0.25. This has not been checked yet on a clip where the elbow is flared on purpose, so compare the number with what you see.',
+    },
+    orijentir: {
+      tekst: { sr: 'u liniji ramena, a dozvoljeno odstupanje izvori ne navode', en: 'in line with the shoulder; the sources give no allowed distance' },
+      izvori: [9, 18, 20, 46], dokaz: 'treneri',
+    },
+    osa: [-0.5, 1],
+    krajevi: PO_GLAVI,
+    greska: 0.1,
+    sum: 0.02,
+    nema: { sr: 'lakat se ne vidi dovoljno, ili je snimak obrađen ranije', en: 'the elbow is not visible enough, or the clip was processed earlier' },
+    ispis: ispis('spreda', 'lakat-bocno'),
+    racunaj: lakatUStranu,
+  },
+  {
     id: 'podlaktica-pre',
     naziv: { sr: 'Podlaktica dok se lopta diže', en: 'Forearm as the ball goes up' },
     objasnjenje: {
@@ -563,7 +595,7 @@ export function izmeriSut(
 
 /** Samo broj i jedinica, bez smera: „3°“ ili „0,1 s“. */
 export const velicina = (m: MeraSuta, v: number): string =>
-  m.ispis(v).match(/^[\d.,]+(°| stopala| foot lengths| cm| s)?/)?.[0] ?? '';
+  m.ispis(v).match(/^[\d.,]+(°| stopala| foot lengths| širine ramena| shoulder widths| cm| s)?/)?.[0] ?? '';
 
 /** Promena u smeru u kom se desila, bez ponavljanja smera: „sa 47° na 11° ka košu“. */
 export function odDo(m: MeraSuta, od: number, doo: number): string {

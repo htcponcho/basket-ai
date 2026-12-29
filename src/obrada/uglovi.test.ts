@@ -122,6 +122,19 @@ describe('mere spreda', () => {
     expect(meri('spreda', 'podlaktica-bocno', telo('spreda', { 'lakat:leva': [620, 380], 'saka:leva': [570, 330] }), 'leva')).toBeCloseTo(-45);
   });
 
+  it('lakat u stranu je pozitivan i za desnu i za levu ruku, a 1 je širina ramena', () => {
+    const lakat = (izmene: Parameters<typeof telo>[1], ruka: Strana) => meri('spreda', 'lakat-bocno', telo('spreda', izmene), ruka);
+    // Ramena su na 420 i 580, dakle 160 piksela.
+    expect(lakat({ 'lakat:desna': [420, 380] }, 'desna')).toBeCloseTo(0);
+    expect(lakat({ 'lakat:desna': [372, 380] }, 'desna')).toBeCloseTo(0.3);
+    expect(lakat({ 'lakat:leva': [628, 380] }, 'leva')).toBeCloseTo(0.3);
+    expect(lakat({ 'lakat:desna': [452, 380] }, 'desna')).toBeCloseTo(-0.2);
+    // Kad ode samo šaka, a lakat ostane u liniji ramena, naginje se podlaktica, a ne beži lakat.
+    const samoSaka = { 'lakat:desna': [420, 380], 'saka:desna': [470, 330] } as const;
+    expect(lakat({ ...samoSaka } as never, 'desna')).toBeCloseTo(0);
+    expect(meri('spreda', 'podlaktica-bocno', telo('spreda', { ...samoSaka } as never))).toBeCloseTo(-45);
+  });
+
   it('prsti pomoćne ruke od lopte su pozitivni i kad je pomoćna leva i kad je desna', () => {
     // Pomoćna ruka dešnjaka je na desnoj strani slike, pa je „od lopte“ udesno.
     const desnjak = { 'saka:leva': [560, 300], 'prsti:leva': [590, 270], 'mali:leva': [610, 250] } as const;

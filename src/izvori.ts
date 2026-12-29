@@ -136,6 +136,11 @@ export const IZVORI: Record<number, Izvor> = {
     'Hal Wissel, drills for shooting off the dribble',
     'https://www.coachesclipboard.net/youth/WisselShootingShootingDrills2.html',
   ),
+  46: treneri(
+    "Coach's Clipboard, osnove šuta",
+    "Coach's Clipboard, shooting fundamentals",
+    'https://www.coachesclipboard.net/Shooting.html',
+  ),
 };
 
 /** Koliko je nešto dokazano. Ovo je naša procena iz pročitanih radova: docs/struka.md, odeljak 2. */

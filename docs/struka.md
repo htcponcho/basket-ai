@@ -18,6 +18,7 @@ Sakupljeno 23.12.2026, dopunjeno 25.12.2026. Ocena „koliko je dokazano“ je n
 | Šta merimo | Kamera | Nalaz | Koliko je dokazano |
 |---|---|---|---|
 | Bočno odstupanje podlaktice od vertikale, na početku šuta | spreda | Bolji 7,9° ± 7,2, slabiji 19,8° ± 17,6. Jedini ugao koji je razlikovao i pogodak od promašaja [3]. Rad [4] nije našao razliku: 35,3° ± 8,3 i 35,2° ± 6,9, a pri izbačaju 13,6° i 13,1° | Slabo: radovi se ne slažu ni oko razlike ni oko uobičajene vrednosti |
+| Lakat u stranu: koliko je lakat od linije ramena, u širinama ramena | spreda | Treneri: lopta ispred i iznad ramena šuterske ruke, a lakat uz telo [20], lakat tačno ispod lopte [18] i iznad palca noge [9], ne sme da „beži“ od tela [40]. Tom Nordland smatra da je lakat prirodno 4–6 inča (10–15 cm) u stranu i da na njega ne treba misliti, a ne piše od čega se to meri [46]. Radovi mere samo nagib podlaktice [3], [4], a nijedan od pročitanih ne meri lakat u odnosu na rame | Slabo: samo treneri, i ne slažu se. Dozvoljeno odstupanje nismo našli |
 | Ugao lakta na početku šuta | sa strane | Bolji 71,9° ± 5,6, slabiji 80,5° ± 6,3 [3]. Rad [4] nije našao razliku: 85,1° ± 20,6 i 78,0° ± 27,4 | Slabo: radovi se ne slažu |
 | Savijenost kolena u pripremi | sa strane | Bolji 108,5° ± 9,8, slabiji 117,9° ± 16,3 [3]. Isto za trojke [5]. Rad [4] nije našao razliku: 113,3° ± 9,1 i 107,3° ± 14,9 | Slabo za razliku, ali se radovi slažu oko uobičajene vrednosti |
 | Mirnoća pokreta (brzina opružanja kolena) | sa strane | Bolji šutiraju smirenije: 213°/s naspram 269°/s [4] | Srednje |
@@ -49,6 +50,7 @@ Orijentir važi samo u navedenom trenutku šuta, jer isti ugao u drugom trenutku
 | Pomoćna šaka na lopti | 0,25–0,1 s pre izbačaja | sa strane lopte, do 30° | Opis trenera [18], [26]. Dozvoljenih 30° smo odredili mi |
 | Dlan pomoćne ruke | prvih 0,2 s posle izbačaja | u stranu, do 30° | Opis trenera [22], [23], [24]. Dozvoljenih 30° smo odredili mi |
 | Prsti pomoćne ruke | prvih 0,12 s posle izbačaja | prsti naviše, do 30° u stranu | Opis trenera [18], [19], [25]. Dozvoljenih 30° smo odredili mi |
+| Lakat u stranu | od kad šaka pređe visinu ramena do izbačaja, najviše što ode u stranu | u liniji ramena, bez broja | Sledi iz opisa trenera: lopta iznad ramena [20] i lakat ispod lopte [18]. Koliko sme da odstupi ne kaže nijedan izvor, pa aplikacija ne piše ni da je dobro ni da nije |
 | Koleno | najniži položaj, pre nego što telo krene naviše | oko 100–125° | Proseci grupa su 107–118°, a u ovom rasponu je oko dve trećine ispitanika (naš račun iz proseka i rasipanja) [3], [4] |
 | Lakat | najviše u prvih 0,25 s posle izbačaja | 160° ili više | Pri samom izbačaju je bio oko 160° i kod boljih i kod slabijih [4], a posle toga se ruka još malo ispruži. Sam trenutak izbačaja ne koristimo, jer ga i nalazimo po ispružanju ruke |
 | Koleno, skok šut i šut iz kretanja | najniži položaj, dok su stopala na podu | oko 100–120° | U tom rasponu je 58–80% ispitanika, zavisno od rada i udaljenosti (naš račun iz proseka i rasipanja) [29], [30], [31]. Iz mesta i posle koraka tehnika je bila ista [31] |
@@ -169,7 +171,13 @@ Za mere sa orijentirom prosek mora da bude van orijentira više nego što merenj
   | Vreme od najnižeg položaja do izbačaja | 0,02 s |
   | Kad pomoćna ruka pušta loptu | 0,01 s |
   | Razmak kolena, širina stava | 0,05 i 0,03 |
+  | Lakat u stranu | 0,02 širine ramena |
 
+- **Lakat u stranu** (29.12.2026) je vodoravno rastojanje lakta od ramena, podeljeno razmakom ramena. Ramena su na našem snimku razmaknuta 0,61 dužine trupa, pa je kod odrasle osobe 0,1 oko 3 cm (naš račun, trup od 0,52 m). Uzima se vrednost od koje je 90% slika manje, da jedna loša slika ne odluči.
+  - Dok je lopta kod struka oba lakta stoje malo sa strane, na našem snimku 0,07–0,2, pa se meri tek od kad šaka pređe visinu ramena. Kad se računalo od samog početka dizanja, broj je na istom snimku šetao od 0,06 do 0,16, a ovako od 0,05 do 0,11.
+  - Snimak 2, telefon ispred igrača, pet šuteva: 0,05–0,11. Podlaktica je tada oko 30° ka glavi, a šaka oko 0,3 širine ramena bliže glavi nego rame. Lakat je dakle na mestu, a lopta je ispred glave umesto iznad ramena. **Zato nagnuta podlaktica sama ne znači da lakat beži.**
+  - Snimak 5, ista osoba isto veče, ali telefon vidno ukoso: 0,31–0,35 na svih pet šuteva. Račun kaže da toliko može da napravi samo mesto telefona: lakat je tada 25–30 cm ispred ramena, pa ga 10° ukoso pomeri za oko 0,15, a 15° za oko 0,25. Kad telefon stoji tačno ispred, ostaje još 0,03–0,09 u stranu, jer je lakat bliži telefonu od ramena.
+  - Uobičajena greška od 0,1 je naša procena iz tog računa i greške modela, a ne merenje. **Nije provereno** na snimku na kome je lakat namerno izbačen u stranu.
 - **Lakat na početku šuta** zbog toga ne sme da se poredi sa vrednostima iz radova (oko 72° [3]) dok se ova greška ne ispravi ili ne potvrdi na boljem snimku. Poređenje igrača sa samim sobom je u redu.
 - **Nagib glave** se računa po liniji od uha do spoljnog ugla oka. Kad se gleda pravo ispred sebe ta linija ide oko 15° naviše, pa se toliko oduzima. Nula je određena po dršci naočara na našim snimcima. Ona ide skoro kao linija od vrha uha do korena nosa, a ta linija je kod 40 odraslih, dok gledaju pravo, u proseku na 1° od vodoravne [21]. Drška je nekoliko stepeni strmija, a i među ljudima postoji razlika od oko 5° [21], pa kod drugog igrača nula može da bude pomerena za toliko. Dok igrač na našim snimcima između šuteva gleda u loptu u rukama, mera (sa uračunatim nagibom telefona) pokazuje od 13° nadole do pravo, a kad lopta krene naviše 11–17° nagore.
 - **Nagib telefona** (25.12.2026) ne piše u snimku, pa se traži na slici. Sabere se do 12 slika, izbaci sve što se pomera, a od ostalog se uzmu prave, skoro uspravne ivice: stubovi, prozori, vrata, zgrade. Važi nagib oko koga se slažu bar tri takve stvari, ili dve dugačke. Kad ih nema ili tvrde različito, piše da nagib nije poznat i ništa se ne oduzima. Od naše ručne procene se na pet snimaka razlikuje 0–0,3°. Od 60 slika koje smo namerno zakrenuli za 2–7° na 56 je pogodio uz grešku do 0,5°, a za četiri je rekao da ne zna. To ipak ne znači da je nagib toliko tačan: na snimcima sa strane stubovi pokazuju 1,7–1,9°, a ivičnjak oko 0,5°, pa nešto od toga nije pravo i iz snimka ne može da se vidi šta. Svi snimci su sa istog igrališta, pa ovo treba proveriti i na drugom. Može i ručno da se podesi. Nagib napred ili nazad se iz slike ne traži, nego se telefon ispravi po libeli. Dok ga ima, uspravne stvari se u slici razilaze, pa se zato gleda nagib na mestu igrača. Na našim snimcima sa strane trup je pri izbačaju 4–9° nazad ako se veruje stubovima, a oko 1° više ako se veruje ivičnjaku.
@@ -255,6 +263,7 @@ Aplikacija postoji na srpskom i engleskom, a nazivi su provereni na internetu za
 | završni pokret | follow-through | ruka ostaje gore i ispružena posle izbačaja | [39] | [20], [42] |
 | doskok | landing | | [36] | „land“ [34] |
 | vrh skoka | top of the jump | | naš opis | [43] |
+| lakat u stranu | elbow flare | lakat se udaljava od linije ramena | „lakat ne beži od tela“ [40] | [9], [18] |
 | zglob šake, podlaktica | wrist, forearm | | [37] | [20] |
 | obruč, tabla | rim, backboard | | [37] | [20] |
 | širina ramena | shoulder width | razmak stopala | [39] | [20], [43] |
@@ -305,6 +314,7 @@ Promenjeno zbog ove provere:
 33. Coach's Clipboard, James Gels, skok šut (trenerski članak): https://www.coachesclipboard.net/youth/JumpShot.html
 34. Pro Skills Basketball, Brendan Winters, ravnoteža u šutu (trenerski članak): https://proskillsbasketball.com/?p=1561
 35. Hal Wissel, vežbe šuta posle driblinga (trenerske vežbe): https://www.coachesclipboard.net/youth/WisselShootingShootingDrills2.html
+46. Coach's Clipboard, James Gels, osnove šuta, prenosi i mišljenje Toma Nordlanda o laktu (trenerski članak): https://www.coachesclipboard.net/Shooting.html
 
 Izvori samo za nazive, ne i za to kako treba šutirati:
 

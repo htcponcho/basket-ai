@@ -70,7 +70,7 @@ const strana = (i: number, ishodi: (Ishod | null)[], a: Partial<Analiza>) => ana
   'izbacaj-skok': 0.12, doskok: -1.2, 'visina-skoka': 0.3,
 }, ishod)), { igrac: PRVI.id, snimljeno: POCETAK + i * DAN, ...a });
 const spreda = (i: number, stav: number, a: Partial<Analiza>) => analiza(Array.from({ length: 5 }, () => sut({
-  'podlaktica-pre': 10, 'podlaktica-izbacaj': -10, 'pomocna-na-lopti': -50, 'pomocna-pusta': 0.05, 'pomocna-dlan-posle': 60, 'pomocna-saka-posle': 10,
+  'lakat-u-stranu': 0.3, 'podlaktica-pre': 10, 'podlaktica-izbacaj': -10, 'pomocna-na-lopti': -50, 'pomocna-pusta': 0.05, 'pomocna-dlan-posle': 60, 'pomocna-saka-posle': 10,
   'kolena-cucanj': 1.2, stav, 'trup-bocno-izbacaj': 5, 'glava-bocno-izbacaj': -5, 'doskok-u-stranu': 1, 'visina-skoka': 0.3, 'ruka-gore': 0.3,
 }, null)), { igrac: PRVI.id, pogled: 'spreda', snimljeno: POCETAK + i * DAN, ...a });
 const kratki: Ishod[] = ['kratak', 'kratak', 'kratak', 'kratak', 'dugacak', 'promasaj', 'pogodak', 'pogodak', 'pogodak', 'pogodak', 'pogodak'];
